@@ -1,0 +1,86 @@
+<Window x:Class="GeoStudio.UI.Dialogs.RasterCompressionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:GeoStudio.UI.Components"
+        Title="Enhanced Compression Wavelet (ECW) &amp; Raster Compressor"
+        Height="510" Width="720" MinHeight="460" MinWidth="640"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC" Foreground="#0F172A"
+        FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Form Parameters Card -->
+        <Border Grid.Row="0" Style="{StaticResource DialogCard}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Input Raster Picker -->
+                    <components:LayerPicker x:Name="PickerRaster"
+                        Label="Input Raster Dataset (All Raster Formats):"
+                        BrowseTitle="Select Any Raster or Image File"
+                        BrowseFilter="All Supported Rasters &amp; Images (*.tif;*.tiff;*.ecw;*.jp2;*.j2k;*.img;*.sid;*.dem;*.asc;*.vrt;*.nc;*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.tif;*.tiff;*.ecw;*.jp2;*.j2k;*.img;*.sid;*.dem;*.asc;*.vrt;*.nc;*.jpg;*.jpeg;*.png;*.bmp;*.webp|Wavelet Rasters (*.ecw;*.jp2;*.j2k;*.sid)|*.ecw;*.jp2;*.j2k;*.sid|GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.dem;*.asc;*.vrt)|*.tif;*.tiff;*.dem;*.asc;*.vrt|Images (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp|All Files (*.*)|*.*"
+                        SelectionChanged="PickerRaster_SelectionChanged"/>
+
+                    <!-- Output Format Selection -->
+                    <TextBlock Text="Compression Format:" FontWeight="SemiBold" FontSize="12" Foreground="#1E293B" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="ComboFormat" Height="32" Margin="0,0,0,6"
+                              SelectionChanged="ComboFormat_SelectionChanged">
+                        <ComboBoxItem Tag="Ecw" Content="Enhanced Compression Wavelet (.ecw) — GDAL / JP2 Wavelet Fallback" IsSelected="True"/>
+                        <ComboBoxItem Tag="Jp2Wavelet" Content="JPEG2000 Wavelet (.jp2) — Open-Standard Wavelet (OpenJPEG)"/>
+                        <ComboBoxItem Tag="CloudOptimizedGeoTiff" Content="Cloud-Optimized GeoTIFF (.tif) — COG + DEFLATE + Overviews"/>
+                        <ComboBoxItem Tag="GeoTiffDeflate" Content="GeoTIFF — DEFLATE (Lossless, Tiled)"/>
+                        <ComboBoxItem Tag="GeoTiffZstd" Content="GeoTIFF — ZSTD (High Speed &amp; Compression)"/>
+                        <ComboBoxItem Tag="GeoTiffLzw" Content="GeoTIFF — LZW (Lossless, Universal)"/>
+                        <ComboBoxItem Tag="GeoTiffJpeg" Content="GeoTIFF — JPEG (Lossy RGB Imagery)"/>
+                        <ComboBoxItem Tag="GlobalMapperEcwScript" Content="Global Mapper Script (.gms) — Native ECW Export"/>
+                    </ComboBox>
+                    <TextBlock x:Name="TxtDriverNote" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                    <!-- Compression Ratio & Lossless Row -->
+                    <Grid x:Name="PanelRatio" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="Target Compression Ratio:" FontWeight="SemiBold" FontSize="12" Foreground="#1E293B"/>
+                                <TextBlock x:Name="TxtRatioValue" Text=" 10 : 1" FontWeight="Bold" FontSize="12" Foreground="#0284C7"/>
+                            </StackPanel>
+                            <Slider x:Name="SliderRatio" Minimum="2" Maximum="50" Value="10" TickFrequency="2" IsSnapToTickEnabled="True"
+                                    ValueChanged="SliderRatio_ValueChanged"/>
+                        </StackPanel>
+                        <CheckBox x:Name="ChkLossless" Grid.Column="1" Content="Lossless" VerticalAlignment="Center" Margin="0,8,12,0"
+                                  Checked="ChkLossless_Changed" Unchecked="ChkLossless_Changed"/>
+                    </Grid>
+
+                    <!-- Options Checkboxes -->
+                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <CheckBox x:Name="ChkBuildOverviews" Content="Build Pyramid Overviews (GeoTIFF)" IsChecked="True" Margin="0,0,18,4"/>
+                        <CheckBox x:Name="ChkWorldFile" Content="Generate World File (.tfw / .j2w)" IsChecked="False" Margin="0,0,18,4"/>
+                        <CheckBox x:Name="ChkAddToMap" Content="Add Output to Map Canvas" IsChecked="True" Margin="0,0,0,4"/>
+                    </WrapPanel>
+
+                    <!-- Output Path Picker -->
+                    <components:OutputPathPicker x:Name="PickerOutput"
+                        Label="Output Compressed Raster:"
+                        DialogTitle="Save Compressed Raster"
+                        HelperText="Preserves spatial projection, geotransform, and band metadata across supported formats."/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 2. Progress and Actions Footer Component -->
+        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1"
+            ActionText="🗜 Compress Raster"
+            ActionBackground="#0284C7"
+            StatusText="Select any raster file to compress."
+            RunClick="BtnRunCompress_Click"
+            CancelClick="BtnCancel_Click"/>
+    </Grid>
+</Window>

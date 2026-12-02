@@ -1,0 +1,128 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Raster.SelectProjectionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Select Control Point Projection"
+        Width="400" Height="500"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#F0F0F0" Foreground="#111827"
+        FontFamily="Segoe UI" FontSize="12">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0" Background="#F0F0F0" BorderBrush="#D1D5DB">
+            <TabItem Header="Projection">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Projection Header + EPSG -->
+                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Projection:" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtEpsgLabel" Grid.Column="1" Text="EPSG: 4326 (GCS_WGS_1984)"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#111827"/>
+                    </Grid>
+
+                    <ComboBox x:Name="ComboProjection" Grid.Row="1" Height="24" Margin="0,0,0,8"
+                              SelectionChanged="ComboProjection_SelectionChanged">
+                        <ComboBoxItem Content="Geographic (Latitude/Longitude)" Tag="GEO"/>
+                        <ComboBoxItem Content="UTM" Tag="UTM"/>
+                        <ComboBoxItem Content="Kalianpur 1975 / India Zone I" Tag="EPSG:24378"/>
+                        <ComboBoxItem Content="Kalianpur 1975 / India Zone IIa" Tag="EPSG:24379"/>
+                        <ComboBoxItem Content="WGS 84 / Pseudo-Mercator" Tag="EPSG:3857"/>
+                    </ComboBox>
+
+                    <!-- File & EPSG Buttons -->
+                    <Grid Grid.Row="2" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Load From File..." Height="24"
+                                Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"
+                                Click="BtnLoadPrj_Click"/>
+                        <Button Grid.Column="2" Content="Save To File..." Height="24"
+                                Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"
+                                Click="BtnSavePrj_Click"/>
+                    </Grid>
+
+                    <Button Grid.Row="3" Content="Search by EPSG Code" Height="24" Margin="0,0,0,10"
+                            Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"
+                            Click="BtnSearchEpsg_Click"/>
+
+                    <!-- Zone -->
+                    <TextBlock Grid.Row="4" Text="Zone:" Margin="0,0,0,3"/>
+                    <ComboBox x:Name="ComboZone" Grid.Row="5" Height="24" Margin="0,0,0,8"
+                              SelectionChanged="ComboZone_SelectionChanged"/>
+
+                    <!-- Datum -->
+                    <TextBlock Grid.Row="6" Text="Datum:" Margin="0,0,0,3"/>
+                    <Grid Grid.Row="7" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="90"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="ComboDatum" Grid.Column="0" Height="24"
+                                  SelectionChanged="ComboDatum_SelectionChanged">
+                            <ComboBoxItem Content="WGS84" Tag="WGS84" IsSelected="True"/>
+                            <ComboBoxItem Content="Everest 1956 (India)" Tag="EVEREST"/>
+                            <ComboBoxItem Content="Kalianpur 1975" Tag="KALIANPUR"/>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Add Datum..." Height="24" IsEnabled="False"
+                                Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"/>
+                    </Grid>
+
+                    <!-- Planar Units & Parameters -->
+                    <StackPanel Grid.Row="8" Margin="0,0,0,4">
+                        <TextBlock Text="Planar Units:" Margin="0,0,0,3"/>
+                        <ComboBox x:Name="ComboUnits" Height="24" Margin="0,0,0,8">
+                            <ComboBoxItem Content="ARC DEGREES" Tag="DEG"/>
+                            <ComboBoxItem Content="METERS" Tag="M"/>
+                        </ComboBox>
+                        <TextBlock Text="Parameters:" Margin="0,0,0,2"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="GridParams" Grid.Row="9"
+                              AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="None"
+                              Background="White" BorderBrush="#9CA3AF" BorderThickness="1" RowHeaderWidth="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Attribute" Binding="{Binding Attribute}" Width="165"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="OK" Width="76" Height="26" IsDefault="True" Margin="0,0,6,0"
+                    Background="#E5E7EB" BorderBrush="#0078D7" BorderThickness="1.5"
+                    Click="BtnOk_Click"/>
+            <Button Content="Cancel" Width="76" Height="26" IsCancel="True" Margin="0,0,6,0"
+                    Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"/>
+            <Button Content="Help" Width="76" Height="26"
+                    Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"
+                    Click="BtnHelp_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

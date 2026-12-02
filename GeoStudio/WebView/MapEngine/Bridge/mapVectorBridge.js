@@ -204,7 +204,14 @@ function handleAddVectorLayer(msg) {
   const useGpu = (msg.useGpu !== undefined) ? !!msg.useGpu : (isHeavy || true);
 
   const isPointLayer = !!(
-    (msg.name && (msg.name.toLowerCase().includes('centroid') || msg.name.toLowerCase().includes('point') || msg.name.toLowerCase().includes('node') || msg.name.toLowerCase().includes('vertex'))) ||
+    (msg.name && (
+      msg.name.toLowerCase().includes('centroid') ||
+      msg.name.toLowerCase().includes('point') ||
+      msg.name.toLowerCase().includes('tree') ||
+      msg.name.toLowerCase().includes('treetop') ||
+      msg.name.toLowerCase().includes('node') ||
+      msg.name.toLowerCase().includes('vertex')
+    )) ||
     msg.isPoint === true
   );
   const isStreamLayer = !!(
@@ -231,6 +238,17 @@ function handleAddVectorLayer(msg) {
     });
     vLayer.set('gpuAccelerated', true);
     vLayer.set('renderMode', 'webgl');
+  } else if (isPointLayer) {
+    // Point datasets (Tree tops, nodes, survey points) render directly and crisply on canvas with no rasterization blur
+    vLayer = new ol.layer.Vector({
+      source: vSource,
+      style: styleFn,
+      renderOrder: null,
+      declutter: false,
+      zIndex: layerZIndex
+    });
+    vLayer.set('gpuAccelerated', true);
+    vLayer.set('renderMode', 'canvas');
   } else if (useGpu) {
     // Hardware-accelerated GPU Vector Layer (ol.layer.VectorImage)
     // imageRatio 1.0 saves 55% canvas area over 1.5; renderOrder: null skips O(N log N) sorting
@@ -339,8 +357,20 @@ function handleAddVectorLayer(msg) {
         totalMs: (msg.fileLoadMs || 0) + renderMs,
         type: 'Vector'
       });
-      // Delegate heavy datasets (500+ features) to pure WebGL GPU shaders
-      if (window.GeoStudioWebGLVector && feats.length > 500 && msg.url) {
+      // Check if dataset contains point features
+      let hasPointGeoms = isPointLayer;
+      if (feats && feats.length > 0) {
+        for (let i = 0; i < Math.min(feats.length, 20); i++) {
+          const g = feats[i].getGeometry();
+          if (g && typeof g.getType === 'function' && g.getType().includes('Point')) {
+            hasPointGeoms = true;
+            break;
+          }
+        }
+      }
+
+      // Delegate heavy datasets (500+ features) to pure WebGL GPU shaders (polygons and lines only)
+      if (window.GeoStudioWebGLVector && feats.length > 500 && msg.url && !hasPointGeoms) {
         fetch(msg.url).then(r => r.json()).then(geoJson => {
           const uploaded = window.GeoStudioWebGLVector.upload(layerId, geoJson, baseColor);
           if (uploaded) {

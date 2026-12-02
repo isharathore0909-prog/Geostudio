@@ -11,7 +11,7 @@ namespace GeoStudio.UI.Views.Ribbon
             InitializeComponent();
         }
 
-        private MainWindow? Main => Application.Current.MainWindow as MainWindow;
+        private MainWindow? Main => (Window.GetWindow(this) as MainWindow) ?? (Application.Current.MainWindow as MainWindow);
 
         public void SwitchTab(string tabName)
         {
@@ -41,9 +41,11 @@ namespace GeoStudio.UI.Views.Ribbon
         private void BtnLidarClassifyGround_Click(object s, RoutedEventArgs e) => Main?.BtnLidarClassifyGround_Click(s, e);
         private void BtnLidarClassifyVeg_Click(object s, RoutedEventArgs e) => Main?.BtnLidarClassifyVeg_Click(s, e);
         private void BtnLidarClassifyBuildings_Click(object s, RoutedEventArgs e) => Main?.BtnLidarClassifyBuildings_Click(s, e);
+        private void BtnLidarClassifyBuildingsVector_Click(object s, RoutedEventArgs e) => Main?.BtnLidarClassifyBuildingsVector_Click(s, e);
         private void BtnLidarFilterClasses_Click(object s, RoutedEventArgs e) => Main?.BtnLidarFilterClasses_Click(s, e);
         private void MenuLidarDtm_Click(object s, RoutedEventArgs e) => Main?.MenuLidarDtm_Click(s, e);
         private void MenuLidarChm_Click(object s, RoutedEventArgs e) => Main?.MenuLidarChm_Click(s, e);
+        private void BtnLidarDetectTrees_Click(object s, RoutedEventArgs e) => Main?.BtnLidarDetectTrees_Click(s, e);
         private void BtnLidarThin_Click(object s, RoutedEventArgs e) => Main?.BtnLidarThin_Click(s, e);
         private void ComboSnapping_SelectionChanged(object s, SelectionChangedEventArgs e) => Main?.ComboSnapping_SelectionChanged(s, e);
         private void MenuClipVector_Click(object s, RoutedEventArgs e) => Main?.MenuClipVector_Click(s, e);
@@ -53,6 +55,8 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuDissolve_Click(object s, RoutedEventArgs e) => Main?.MenuDissolve_Click(s, e);
         private void MenuVoronoi_Click(object s, RoutedEventArgs e) => Main?.MenuVoronoi_Click(s, e);
         private void MenuClipRaster_Click(object s, RoutedEventArgs e) => Main?.MenuClipRaster_Click(s, e);
+        private void MenuCompressRaster_Click(object s, RoutedEventArgs e) => Main?.MenuCompressRaster_Click(s, e);
+        private void MenuToposheetTool_Click(object s, RoutedEventArgs e) => Main?.MenuToposheetTool_Click(s, e);
         private void MenuRasterStats_Click(object s, RoutedEventArgs e) => Main?.MenuRasterStats_Click(s, e);
         private void MenuNdvi_Click(object s, RoutedEventArgs e) => Main?.MenuNdvi_Click(s, e);
         private void MenuNdwi_Click(object s, RoutedEventArgs e) => Main?.MenuNdwi_Click(s, e);
@@ -94,6 +98,12 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuLulcIntelligence_Click(object s, RoutedEventArgs e)
         {
             var win = new GeoStudio.UI.Dialogs.Raster.LulcIntelligenceWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+
+        private void MenuFloodMapping_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.FloodMappingWindow { Owner = Application.Current.MainWindow };
             win.ShowDialog();
         }
 

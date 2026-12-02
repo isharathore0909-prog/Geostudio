@@ -7,16 +7,18 @@ Entry point: bootstraps QGIS engine then launches the main window.
 import sys
 import os
 
+from core.shared.qgis_env import configure_proj_gdal_env, find_qgis_root
+
 # ── Bootstrap QGIS environment ──────────────────────────────────────────────
-QGIS_ROOT = r"C:\Program Files\QGIS 3.40.14"
+QGIS_ROOT = find_qgis_root() or r"C:\Program Files\QGIS 3.40.14"
 QGIS_APP  = os.path.join(QGIS_ROOT, "apps", "qgis-ltr")
 QGIS_PY   = os.path.join(QGIS_ROOT, "apps", "Python312")
 
-# Add DLL directories for Windows Python 3.8+
+configure_proj_gdal_env(add_qgis_plugins=True)
+
+# Add Qt5 and Python312 DLL directories for Windows Python 3.8+
 if hasattr(os, 'add_dll_directory'):
     for dll_dir in [
-        os.path.join(QGIS_ROOT, "bin"),
-        os.path.join(QGIS_APP, "bin"),
         os.path.join(QGIS_ROOT, "apps", "Qt5", "bin"),
         QGIS_PY,
         os.path.join(QGIS_PY, "Scripts"),
@@ -38,10 +40,8 @@ for p in [
     if p not in sys.path:
         sys.path.insert(0, p)
 
-# Set QGIS prefix path & environment variables
+# Set QGIS prefix path & Qt environment variables
 os.environ["QGIS_PREFIX_PATH"]  = QGIS_APP
-os.environ["GDAL_DATA"]         = os.path.join(QGIS_ROOT, "share", "gdal")
-os.environ["PROJ_LIB"]          = os.path.join(QGIS_ROOT, "share", "proj")
 os.environ["QT_PLUGIN_PATH"]    = os.path.join(QGIS_ROOT, "apps", "Qt5", "plugins")
 os.environ["QT_LOGGING_RULES"]   = "*.debug=false;qt.qpa.*=false;qt.core.mimetype.*=false;" + os.environ.get("QT_LOGGING_RULES", "")
 

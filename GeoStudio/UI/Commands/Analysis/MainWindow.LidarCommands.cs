@@ -1,16 +1,48 @@
+using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using GeoStudio.Python;
 using GeoStudio.DuckDB;
 using GeoStudio.Models;
+using GeoStudio.UI.Services;
 
 namespace GeoStudio
 {
     public partial class MainWindow
     {
         #region LiDAR Point Cloud Controls & Classifiers
+        private bool TryGetPointCloudLayer(out LayerItem ptLayer, out string lasFile, string dialogTitle = "LiDAR Classifier")
+        {
+            var found = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
+            if (found != null && !string.IsNullOrEmpty(found.FilePath) && File.Exists(found.FilePath))
+            {
+                ptLayer = found;
+                lasFile = found.FilePath;
+                return true;
+            }
+            ptLayer = null!;
+            lasFile = string.Empty;
+            MessageBox.Show("Please load a LAS/LAZ point cloud first.", dialogTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
+
+        private void SelectClassificationColorBy()
+        {
+            if (ComboLidarColorBy == null) return;
+            for (int i = 0; i < ComboLidarColorBy.Items.Count; i++)
+            {
+                if (ComboLidarColorBy.Items[i] is ComboBoxItem cbi && (cbi.Content?.ToString()?.Contains("Classification") ?? false))
+                {
+                    ComboLidarColorBy.SelectedIndex = i;
+                    break;
+                }
+            }
+        }
+
         internal void ComboLidarColorBy_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isInitialized || TxtStatus == null || ComboLidarColorBy == null) return;
@@ -22,14 +54,7 @@ namespace GeoStudio
                 if (text.Contains("Auto-Classify"))
                 {
                     BtnLidarClassifyGround_Click(sender, e);
-                    for (int i = 0; i < ComboLidarColorBy.Items.Count; i++)
-                    {
-                        if (ComboLidarColorBy.Items[i] is ComboBoxItem cbi && (cbi.Content?.ToString()?.Contains("Classification") ?? false))
-                        {
-                            ComboLidarColorBy.SelectedIndex = i;
-                            break;
-                        }
-                    }
+                    SelectClassificationColorBy();
                     return;
                 }
 
@@ -80,13 +105,7 @@ namespace GeoStudio
 
         internal void BtnLidarClassifyGround_Click(object sender, RoutedEventArgs e)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "LiDAR Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
 
             TxtStatus.Text = "Running Auto-Classify Ground (SMRF / HAG)...";
 
@@ -100,17 +119,7 @@ namespace GeoStudio
                 _lidarClassifiedWithSmrf = true;
                 _activeLidarClassificationState = "ground";
                 TxtStatus.Text = "Ground & canopy auto-classified to ASPRS Standards (Class 2 Ground, Class 3/4/5 Veg)";
-                if (ComboLidarColorBy != null)
-                {
-                    for (int i = 0; i < ComboLidarColorBy.Items.Count; i++)
-                    {
-                        if (ComboLidarColorBy.Items[i] is ComboBoxItem cbi && (cbi.Content?.ToString()?.Contains("Classification") ?? false))
-                        {
-                            ComboLidarColorBy.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
+                SelectClassificationColorBy();
             }
 
             // 2. Background task to generate persistent classified file on disk & reload
@@ -141,13 +150,7 @@ namespace GeoStudio
 
         internal void BtnLidarClassifyBuildings_Click(object sender, RoutedEventArgs e)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "LiDAR Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
 
             TxtStatus.Text = "Classifying building structures & rooftops...";
 
@@ -172,17 +175,7 @@ namespace GeoStudio
                 _lidarClassifiedWithSmrf = true;
                 _activeLidarClassificationState = "buildings";
                 PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
-                if (ComboLidarColorBy != null)
-                {
-                    for (int i = 0; i < ComboLidarColorBy.Items.Count; i++)
-                    {
-                        if (ComboLidarColorBy.Items[i] is ComboBoxItem cbi && (cbi.Content?.ToString()?.Contains("Classification") ?? false))
-                        {
-                            ComboLidarColorBy.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
+                SelectClassificationColorBy();
             }
 
             _ = Task.Run(async () =>
@@ -209,15 +202,108 @@ namespace GeoStudio
             });
         }
 
+        internal void BtnLidarClassifyBuildingsVector_Click(object sender, RoutedEventArgs e)
+        {
+            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "Building Classifier")) return;
+
+            string? footprintFile = FileDialogHelper.PromptOpen(
+                "Vector Files (*.shp;*.geojson;*.gpkg;*.json)|*.shp;*.geojson;*.gpkg;*.json|All Files (*.*)|*.*",
+                "Select Building Footprints Vector Layer");
+            if (string.IsNullOrEmpty(footprintFile)) return;
+
+            TxtStatus.Text = "Classifying buildings from vector footprints (WhiteboxTools)...";
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var res = await PythonPipelineService.ExecuteTaskAsync(
+                        "classify_buildings_vector",
+                        lasFile,
+                        param1: footprintFile,
+                        onProgress: (pct, msg) =>
+                        {
+                            Dispatcher.Invoke(() => TxtStatus.Text = $"Building Vector Classification: {pct}% {msg}");
+                        });
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
+                        {
+                            TxtStatus.Text = "LiDAR: Building footprints classification complete (Class 6).";
+                            if (ptLayer != null)
+                            {
+                                ptLayer.FilePath = res.OutputFilePath;
+                                ptLayer.Name = Path.GetFileName(res.OutputFilePath);
+                            }
+                            PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
+                            MessageBox.Show($"Building classification complete!\nOutput: {res.OutputFilePath}", "Building Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            TxtStatus.Text = $"Building classification failed: {res.ErrorMessage}";
+                            MessageBox.Show($"Classification failed: {res.ErrorMessage}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        TxtStatus.Text = $"Building classification error: {ex.Message}";
+                    });
+                }
+            });
+        }
+
+        internal void BtnLidarDetectTrees_Click(object sender, RoutedEventArgs e)
+        {
+            if (!TryGetPointCloudLayer(out _, out string lasFile, "Tree Detection")) return;
+
+            TxtStatus.Text = "Detecting individual tree tops and heights (Fast CHM Peak Engine)...";
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var res = await PythonPipelineService.ExecuteTaskAsync(
+                        "individual_tree_detection",
+                        lasFile,
+                        param1: "1.5",
+                        param2: "2.0",
+                        onProgress: (pct, msg) =>
+                        {
+                            Dispatcher.Invoke(() => TxtStatus.Text = $"Detecting Trees: {pct}% {msg}");
+                        });
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
+                        {
+                            TxtStatus.Text = $"Tree detection complete: {Path.GetFileName(res.OutputFilePath)}";
+                            LoadVectorFile(res.OutputFilePath, customColor: "#10B981");
+                            MessageBox.Show($"Individual tree detection complete!\nTree vector layer loaded: {Path.GetFileName(res.OutputFilePath)}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            TxtStatus.Text = $"Tree detection failed: {res.ErrorMessage}";
+                            MessageBox.Show($"Tree detection failed: {res.ErrorMessage}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Error);
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        TxtStatus.Text = $"Tree detection error: {ex.Message}";
+                    });
+                }
+            });
+        }
+
         internal void BtnLidarClassifyVeg_Click(object sender, RoutedEventArgs e)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "LiDAR Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
 
             TxtStatus.Text = "Classifying vegetation canopy & danger trees...";
 
@@ -232,17 +318,7 @@ namespace GeoStudio
                 _activeLidarClassificationState = "veg";
                 PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
                 TxtStatus.Text = "Vegetation classified into Low (3), Medium (4), and High (5) canopy";
-                if (ComboLidarColorBy != null)
-                {
-                    for (int i = 0; i < ComboLidarColorBy.Items.Count; i++)
-                    {
-                        if (ComboLidarColorBy.Items[i] is ComboBoxItem cbi && (cbi.Content?.ToString()?.Contains("Classification") ?? false))
-                        {
-                            ComboLidarColorBy.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
+                SelectClassificationColorBy();
             }
 
             _ = Task.Run(async () =>
@@ -282,12 +358,7 @@ namespace GeoStudio
 
         public void OpenLidarFilterDialog(IEnumerable<byte>? initialSelection = null)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            if (ptLayer == null || string.IsNullOrEmpty(ptLayer.FilePath) || !File.Exists(ptLayer.FilePath))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "Classification Filter", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out var ptLayer, out _, "Classification Filter")) return;
 
             if (initialSelection == null && ptLayer.LidarClasses != null && ptLayer.LidarClasses.Count > 0)
             {
@@ -319,13 +390,7 @@ namespace GeoStudio
 
         internal async void BtnLidarThin_Click(object sender, RoutedEventArgs e)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "Point Density Thinning", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "Point Density Thinning")) return;
 
             TxtStatus.Text = "Thinning point density by 50%...";
             try
@@ -397,73 +462,49 @@ namespace GeoStudio
             }
         }
 
-        internal async void MenuLidarDtm_Click(object sender, RoutedEventArgs e)
+        private async Task GenerateLidarSurfaceAsync(
+            string title,
+            string progressPrefix,
+            string initialStatus,
+            string loadedLabel,
+            Func<string, Action<int, string>, string> generator)
         {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "Bare-Earth DTM", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            if (!TryGetPointCloudLayer(out _, out string lasFile, title)) return;
 
-            TxtStatus.Text = "Generating Bare-Earth Digital Terrain Model (DTM)...";
+            TxtStatus.Text = initialStatus;
             try
             {
-                string dtmPath = await Task.Run(() =>
-                {
-                    return LasSurfaceRasterizerService.GenerateDtmRaster(lasFile, targetResolution: 2048, (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() => TxtStatus.Text = $"LiDAR DTM: {pct}% {msg}");
-                    });
-                });
+                string outPath = await Task.Run(() =>
+                    generator(lasFile, (pct, msg) => Dispatcher.Invoke(() => TxtStatus.Text = $"{progressPrefix}: {pct}% {msg}")));
 
-                if (File.Exists(dtmPath))
+                if (File.Exists(outPath))
                 {
-                    await LoadRasterFile(dtmPath);
-                    TxtStatus.Text = $"Bare-Earth DTM loaded: {Path.GetFileName(dtmPath)}";
+                    await LoadRasterFile(outPath);
+                    TxtStatus.Text = $"{loadedLabel} loaded: {Path.GetFileName(outPath)}";
                 }
             }
             catch (Exception ex)
             {
-                TxtStatus.Text = $"LiDAR DTM error: {ex.Message}";
-                MessageBox.Show($"Failed to generate DTM: {ex.Message}", "LiDAR DTM Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                TxtStatus.Text = $"{progressPrefix} error: {ex.Message}";
+                MessageBox.Show($"Failed to generate {title}: {ex.Message}", $"{progressPrefix} Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        internal async void MenuLidarDtm_Click(object sender, RoutedEventArgs e)
+            => await GenerateLidarSurfaceAsync(
+                "Bare-Earth DTM",
+                "LiDAR DTM",
+                "Generating Bare-Earth Digital Terrain Model (DTM)...",
+                "Bare-Earth DTM",
+                (las, cb) => LasSurfaceRasterizerService.GenerateDtmRaster(las, targetResolution: 2048, cb));
 
         internal async void MenuLidarChm_Click(object sender, RoutedEventArgs e)
-        {
-            var ptLayer = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud);
-            string? lasFile = ptLayer?.FilePath;
-            if (string.IsNullOrEmpty(lasFile) || !File.Exists(lasFile))
-            {
-                MessageBox.Show("Please load a LAS/LAZ point cloud first.", "Canopy Height Model", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            TxtStatus.Text = "Generating Canopy Height Model (CHM = DSM - DTM)...";
-            try
-            {
-                string chmPath = await Task.Run(() =>
-                {
-                    return LasSurfaceRasterizerService.GenerateChmRaster(lasFile, targetResolution: 2048, (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() => TxtStatus.Text = $"LiDAR CHM: {pct}% {msg}");
-                    });
-                });
-
-                if (File.Exists(chmPath))
-                {
-                    await LoadRasterFile(chmPath);
-                    TxtStatus.Text = $"Canopy Height Model loaded: {Path.GetFileName(chmPath)}";
-                }
-            }
-            catch (Exception ex)
-            {
-                TxtStatus.Text = $"LiDAR CHM error: {ex.Message}";
-                MessageBox.Show($"Failed to generate CHM: {ex.Message}", "LiDAR CHM Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
+            => await GenerateLidarSurfaceAsync(
+                "Canopy Height Model",
+                "LiDAR CHM",
+                "Generating Canopy Height Model (CHM = DSM - DTM)...",
+                "Canopy Height Model",
+                (las, cb) => LasSurfaceRasterizerService.GenerateChmRaster(las, targetResolution: 2048, cb));
 
         internal void MenuLidarElevation_Click(object sender, RoutedEventArgs e)
         {

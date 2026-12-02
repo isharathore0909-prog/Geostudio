@@ -26,6 +26,8 @@ namespace GeoStudio.Models
         public string EngineType { get; set; } = "Python";
         public List<string> Dependencies { get; set; } = new();
         public List<string> AssociatedRibbonPanels { get; set; } = new();
+        public bool IsBuiltIn { get; set; } = true;
+        public string? InstallPath { get; set; }
 
         private PluginStatus _status = PluginStatus.NotInstalled;
         public PluginStatus Status

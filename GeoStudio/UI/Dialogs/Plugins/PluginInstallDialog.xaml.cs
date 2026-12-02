@@ -55,6 +55,13 @@ namespace GeoStudio.UI.Dialogs.Plugins
 
         private async void BtnUninstall_Click(object sender, RoutedEventArgs e)
         {
+            var confirm = MessageBox.Show(
+                $"Are you sure you want to uninstall '{_plugin.Name}'?",
+                "Confirm Uninstall",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
             BtnUninstall.IsEnabled = false;
             BtnUninstall.Content = "Uninstalling...";
             try

@@ -40,46 +40,14 @@ namespace GeoStudio.DuckDB
 
                 bool hasRgb = rgbOffset > 0;
 
-                SpatialReference? srcSrs = null;
-                CoordinateTransformation? ct = null;
+                using var crsTransform = GeoStudio.Raster.Core.GdalCrsHelper.CreateToWgs84Transform(
+                    header.CrsWkt,
+                    header.EpsgCode,
+                    fallbackEpsg: (header.IsProjected || Math.Abs(header.MinX) > 180 || Math.Abs(header.MaxY) > 90) ? 32643 : 0);
+                CoordinateTransformation? ct = crsTransform?.Ct;
                 try
                 {
                     GdalRasterService.Initialize();
-                    if (!string.IsNullOrEmpty(header.CrsWkt))
-                    {
-                        srcSrs = new SpatialReference(header.CrsWkt);
-                        srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                    }
-                    else if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
-                    {
-                        srcSrs = new SpatialReference("");
-                        srcSrs.ImportFromEPSG(header.EpsgCode.Value);
-                        srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                    }
-                    else if (header.IsProjected || Math.Abs(header.MinX) > 180 || Math.Abs(header.MaxY) > 90)
-                    {
-                        srcSrs = new SpatialReference("");
-                        srcSrs.ImportFromEPSG(32643);
-                        srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                    }
-                    else
-                    {
-                        srcSrs = new SpatialReference("");
-                        srcSrs.ImportFromEPSG(4326);
-                        srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                    }
-
-                    if (srcSrs != null)
-                    {
-                        using var dstSrs = new SpatialReference("");
-                        dstSrs.ImportFromEPSG(4326);
-                        dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-                        if (srcSrs.IsSame(dstSrs, null) == 0)
-                        {
-                            ct = new CoordinateTransformation(srcSrs, dstSrs);
-                        }
-                    }
                 }
                 catch (Exception ex)
                 {

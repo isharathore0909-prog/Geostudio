@@ -6,40 +6,10 @@ Communicates progress and JSON results back to the .NET host process.
 """
 
 import os
-
-for qgis_bin in [r"C:\Program Files\QGIS 3.40.14\bin", r"C:\Program Files\QGIS 3.40.14\apps\qgis-ltr\bin"]:
-    if os.path.exists(qgis_bin):
-        try:
-            os.add_dll_directory(qgis_bin)
-        except Exception:
-            pass
-        os.environ["PATH"] = qgis_bin + os.pathsep + os.environ.get("PATH", "")
-
-# Ensure QGIS PROJ definitions take priority over any system or PostgreSQL installations
-for proj_dir in [
-    r"C:\Program Files\QGIS 3.40.14\share\proj",
-    r"C:\Program Files\QGIS 3.40.14\apps\proj\share\proj"
-]:
-    if os.path.exists(proj_dir):
-        os.environ["PROJ_LIB"] = proj_dir
-        os.environ["PROJ_DATA"] = proj_dir
-        break
-
 import sys
 import argparse
 import traceback
 import importlib
-
-# Ensure PythonEngine is on sys.path for UI modules (MapLayout, etc.)
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-for _cand in [
-    os.path.abspath(os.path.join(_script_dir, "..", "..", "PythonEngine")),
-    os.path.abspath(os.path.join(_script_dir, "..", "PythonEngine")),
-    os.path.abspath(os.path.join(_script_dir, "PythonEngine")),
-    r"D:\GEO MAP\GeoStudio\PythonEngine"
-]:
-    if os.path.isdir(_cand) and _cand not in sys.path:
-        sys.path.insert(0, _cand)
 
 import common
 from common import report_progress, report_result
@@ -53,6 +23,8 @@ TASK_MODULE_MAP = {
     "launch_3d": ("lidar_tasks", "task_launch_3d"),
     "classify_ground": ("lidar_tasks", "task_classify_ground"),
     "classify_buildings": ("lidar_tasks", "task_classify_buildings"),
+    "classify_buildings_vector": ("lidar_tasks", "task_classify_buildings_vector"),
+    "individual_tree_detection": ("lidar_tasks", "task_individual_tree_detection"),
     "classify_veg": ("lidar_tasks", "task_classify_veg"),
     "thin": ("lidar_tasks", "task_thin_pointcloud"),
 
@@ -74,6 +46,9 @@ TASK_MODULE_MAP = {
     "split_window_lst": ("landsat_tasks", "task_landsat_lst"),
     "lulc": ("lulc_tasks", "task_lulc_intelligence"),
     "lulc_intelligence": ("lulc_tasks", "task_lulc_intelligence"),
+    "flood_s1": ("flood_s1_tasks", "task_flood_s1"),
+    "toposheet_georeference": ("toposheet_tasks", "task_toposheet_georeference"),
+    "soi_calc": ("toposheet_tasks", "task_soi_calc"),
 
     # Vector & Attribute Geoprocessing Tasks
     "transpose_fields": ("vector_tasks", "task_transpose_fields"),

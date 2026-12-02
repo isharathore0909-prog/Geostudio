@@ -1,5 +1,6 @@
 using System;
 using OSGeo.OSR;
+using GeoStudio.Raster.Core;
 
 namespace GeoStudio.PointCloud
 {
@@ -17,35 +18,19 @@ namespace GeoStudio.PointCloud
 
     internal sealed class CrsTransform : IDisposable
     {
-        public SpatialReference Src = null!, Dst = null!;
-        public CoordinateTransformation Ct = null!;
-        public bool Assumed;
+        private readonly Wgs84CrsTransform _inner;
+        public CoordinateTransformation Ct => _inner.Ct;
+        public bool Assumed => _inner.AssumedFallback;
+
+        private CrsTransform(Wgs84CrsTransform inner) => _inner = inner;
 
         public static CrsTransform? Create(LasCrsInfo crs, double minX, double maxX, double minY, double maxY)
         {
-            SpatialReference? src = null;
-            bool assumed = false;
-            if (!string.IsNullOrWhiteSpace(crs.Wkt)) src = new SpatialReference(crs.Wkt);
-            else if (crs.Epsg is > 0) { src = new SpatialReference(""); src.ImportFromEPSG(crs.Epsg.Value); }
-            else if (crs.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
-            {
-                src = new SpatialReference(""); src.ImportFromEPSG(32643); assumed = true;
-            }
-            if (src == null) return null;
-            src.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-            var dst = new SpatialReference("");
-            dst.ImportFromEPSG(4326);
-            dst.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-            if (src.IsSame(dst, null) != 0 || !(src.IsProjected() == 1 || crs.IsProjected))
-            {
-                src.Dispose(); dst.Dispose();
-                return null;
-            }
-            return new CrsTransform { Src = src, Dst = dst, Ct = new CoordinateTransformation(src, dst), Assumed = assumed };
+            int fallback = (crs.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90) ? 32643 : 0;
+            var wgs = GdalCrsHelper.CreateToWgs84Transform(crs.Wkt, crs.Epsg, fallbackEpsg: fallback, requireProjected: !crs.IsProjected);
+            return wgs != null ? new CrsTransform(wgs) : null;
         }
 
-        public void Dispose() { Ct?.Dispose(); Src?.Dispose(); Dst?.Dispose(); }
+        public void Dispose() => _inner.Dispose();
     }
 }

@@ -7,10 +7,11 @@ Multi-threaded SMRF ground classification and HAG vegetation/building segmentati
 import os
 import json
 import time
-import shutil
-import subprocess
 import tempfile
 from typing import Optional, Dict, Any
+
+from core.shared.qgis_env import find_pdal_executable, get_qgis_subprocess_env
+from core.shared.subprocess_utils import run_hidden_subprocess, popen_hidden_subprocess
 
 
 def check_classification_status(file_path: str) -> Dict[str, Any]:
@@ -19,33 +20,14 @@ def check_classification_status(file_path: str) -> Dict[str, Any]:
     Returns dict with: 'is_unclassified' (bool), 'max_class' (int), 'min_class' (int).
     """
     try:
-        qgis_root = r"C:\Program Files\QGIS 3.40.14"
-        pdal_candidates = [
-            os.path.join(qgis_root, "bin", "pdal.exe"),
-            os.path.join(qgis_root, "apps", "qgis-ltr", "bin", "pdal.exe"),
-            shutil.which("pdal"),
-        ]
-        pdal_exe = next((p for p in pdal_candidates if p and os.path.exists(p)), None)
+        pdal_exe = find_pdal_executable()
         if not pdal_exe:
             return {'is_unclassified': False, 'max_class': 0}
 
-        env = os.environ.copy()
-        proj_dir = os.path.join(qgis_root, "share", "proj")
-        if os.path.exists(proj_dir):
-            env["PROJ_LIB"] = proj_dir
-            env["PROJ_DATA"] = proj_dir
-
-        startupinfo = None
-        cflags = 0
-        if os.name == 'nt':
-            startupinfo = subprocess.STARTUPINFO()
-            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-
-        res = subprocess.run(
+        env = get_qgis_subprocess_env()
+        res = run_hidden_subprocess(
             [pdal_exe, 'info', '--stats', '--dimensions=Classification', file_path],
-            capture_output=True, text=True, env=env,
-            startupinfo=startupinfo, creationflags=cflags, timeout=15
+            capture_output=True, text=True, env=env, timeout=15
         )
         if res.returncode == 0:
             data = json.loads(res.stdout)
@@ -73,39 +55,18 @@ def classify_point_cloud(input_path: str, output_path: Optional[str] = None, pro
             base = input_path[:-9]
         output_path = f"{base}_classified.copc.laz"
 
-    qgis_root = r"C:\Program Files\QGIS 3.40.14"
-    pdal_exe = os.path.join(qgis_root, "bin", "pdal.exe")
-    if not os.path.exists(pdal_exe):
-        pdal_exe = shutil.which("pdal")
+    pdal_exe = find_pdal_executable()
     if not pdal_exe:
         raise RuntimeError("PDAL executable not found.")
 
-    env = os.environ.copy()
-    bin_dir = os.path.join(qgis_root, "bin")
-    qgis_bin = os.path.join(qgis_root, "apps", "qgis-ltr", "bin")
-    env["PATH"] = f"{bin_dir};{qgis_bin};" + env.get("PATH", "")
-    proj_dir = os.path.join(qgis_root, "share", "proj")
-    gdal_dir = os.path.join(qgis_root, "share", "gdal")
-    if os.path.exists(proj_dir):
-        env["PROJ_LIB"] = proj_dir
-        env["PROJ_DATA"] = proj_dir
-    if os.path.exists(gdal_dir):
-        env["GDAL_DATA"] = gdal_dir
+    env = get_qgis_subprocess_env()
 
     is_geographic = False
     utm_epsg = 32643
     try:
-        startupinfo = None
-        cflags = 0
-        if os.name == 'nt':
-            startupinfo = subprocess.STARTUPINFO()
-            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-
-        sum_res = subprocess.run(
+        sum_res = run_hidden_subprocess(
             [pdal_exe, 'info', '--summary', input_path],
-            capture_output=True, text=True, env=env,
-            startupinfo=startupinfo, creationflags=cflags, timeout=15
+            capture_output=True, text=True, env=env, timeout=15
         )
         if sum_res.returncode == 0:
             s_data = json.loads(sum_res.stdout)
@@ -192,24 +153,12 @@ def classify_point_cloud(input_path: str, output_path: Optional[str] = None, pro
     with open(pipe_path, "w", encoding="utf-8") as f:
         json.dump(stages, f, indent=2)
 
-    startupinfo = None
-    cflags = 0
-    if os.name == 'nt':
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-
     try:
         from PyQt5.QtWidgets import QApplication
     except ImportError:
         QApplication = None
 
-    proc = subprocess.Popen(
-        [pdal_exe, 'pipeline', pipe_path],
-        env=env,
-        startupinfo=startupinfo,
-        creationflags=cflags
-    )
+    proc = popen_hidden_subprocess([pdal_exe, 'pipeline', pipe_path], env=env)
 
     start_t = time.time()
     while proc.poll() is None:

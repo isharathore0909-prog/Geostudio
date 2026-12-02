@@ -68,8 +68,21 @@
 
         <!-- 4. Footer Bar -->
         <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="20,12">
-            <Button HorizontalAlignment="Right" Content="Done" Width="85" Height="30" Click="BtnClose_Click"
-                    Background="#F1F5F9" Foreground="#334155" FontWeight="SemiBold" FontSize="11.5" BorderThickness="1" BorderBrush="#CBD5E1" Cursor="Hand"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button x:Name="BtnInstallFromFile" Content="📥 Install Plugin from File (.zip)..." Height="30" Padding="14,4" Click="BtnInstallFromFile_Click"
+                            Background="#2563EB" Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="11.5" BorderThickness="0" Cursor="Hand"/>
+                    <Button x:Name="BtnRefresh" Content="🔄 Refresh" Height="30" Padding="12,4" Margin="8,0,0,0" Click="BtnRefresh_Click"
+                            Background="#F1F5F9" Foreground="#334155" FontSize="11.5" BorderThickness="1" BorderBrush="#CBD5E1" Cursor="Hand"/>
+                </StackPanel>
+                <Button Grid.Column="2" HorizontalAlignment="Right" Content="Done" Width="85" Height="30" Click="BtnClose_Click"
+                        Background="#F1F5F9" Foreground="#334155" FontWeight="SemiBold" FontSize="11.5" BorderThickness="1" BorderBrush="#CBD5E1" Cursor="Hand"/>
+            </Grid>
         </Border>
     </Grid>
 </Window>

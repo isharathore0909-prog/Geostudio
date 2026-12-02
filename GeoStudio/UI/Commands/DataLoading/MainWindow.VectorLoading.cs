@@ -69,6 +69,7 @@ namespace GeoStudio
 
             int featureCount = 0;
             double[]? bounds = null;
+            bool detectedPointGeom = false;
             var attributeFields = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
@@ -102,14 +103,54 @@ namespace GeoStudio
                                 }
 
                                 if (idx++ > 3000) break;
-                                if (feat.TryGetProperty("geometry", out var geom) && geom.TryGetProperty("coordinates", out var coords))
+                                if (feat.TryGetProperty("geometry", out var geom))
                                 {
-                                    ExtractBounds(coords, ref minX, ref minY, ref maxX, ref maxY);
+                                    if (geom.TryGetProperty("type", out var typeEl))
+                                    {
+                                        string? gType = typeEl.GetString();
+                                        if (gType != null && gType.Contains("Point", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            detectedPointGeom = true;
+                                        }
+                                    }
+                                    if (geom.TryGetProperty("coordinates", out var coords))
+                                    {
+                                        ExtractBounds(coords, ref minX, ref minY, ref maxX, ref maxY);
+                                    }
                                 }
                             }
                             if (!double.IsInfinity(minX) && !double.IsInfinity(minY))
                             {
                                 bounds = new double[] { minX, minY, maxX, maxY };
+                                if (Math.Abs(minX) > 180 || Math.Abs(minY) > 90)
+                                {
+                                    // Projected coordinates detected in GeoJSON (e.g. UTM meters). Auto-reproject to WGS84 (EPSG:4326)
+                                    try
+                                    {
+                                        GdalRasterService.Initialize();
+                                        using var geoDs = Gdal.OpenEx(filePath, 4, null, null, null);
+                                        if (geoDs != null)
+                                        {
+                                            string tempPath = cacheFilePath + ".proj_tmp";
+                                            if (File.Exists(tempPath)) File.Delete(tempPath);
+                                            var translateOpts = new GDALVectorTranslateOptions(new[] {
+                                                "-f", "GeoJSON",
+                                                "-t_srs", "EPSG:4326",
+                                                "-lco", "COORDINATE_PRECISION=7",
+                                                "-skipfailures"
+                                            });
+                                            using (var outDs = Gdal.wrapper_GDALVectorTranslateDestName(tempPath, geoDs, translateOpts, null, null)) { }
+                                            if (File.Exists(tempPath) && new FileInfo(tempPath).Length > 0)
+                                            {
+                                                File.Move(tempPath, cacheFilePath, true);
+                                            }
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        Debug.WriteLine($"Projected GeoJSON auto-reproject failed: {ex.Message}");
+                                    }
+                                }
                             }
                         }
                     }
@@ -126,6 +167,15 @@ namespace GeoStudio
                             {
                                 using var ogrLayer = srcDs.GetLayer(0);
                                 featureCount = (int)ogrLayer.GetFeatureCount(1);
+                                try
+                                {
+                                    var gTypeStr = ogrLayer.GetGeomType().ToString();
+                                    if (gTypeStr.Contains("Point", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        detectedPointGeom = true;
+                                    }
+                                }
+                                catch { }
 
                                 Envelope env = new Envelope();
                                 ogrLayer.GetExtent(env, 1);
@@ -259,10 +309,15 @@ namespace GeoStudio
                 filePath.Contains("stream", StringComparison.OrdinalIgnoreCase) ||
                 filePath.Contains("drainage", StringComparison.OrdinalIgnoreCase));
 
-            bool isPointOrCentroid = layerName.Contains("centroid", StringComparison.OrdinalIgnoreCase) ||
+            bool isPointOrCentroid = detectedPointGeom ||
+                layerName.Contains("centroid", StringComparison.OrdinalIgnoreCase) ||
                 layerName.Contains("point", StringComparison.OrdinalIgnoreCase) ||
+                layerName.Contains("tree", StringComparison.OrdinalIgnoreCase) ||
+                layerName.Contains("treetop", StringComparison.OrdinalIgnoreCase) ||
+                filePath.Contains("treetop", StringComparison.OrdinalIgnoreCase) ||
                 filePath.Contains("centroid", StringComparison.OrdinalIgnoreCase) ||
-                filePath.Contains("point", StringComparison.OrdinalIgnoreCase);
+                filePath.Contains("point", StringComparison.OrdinalIgnoreCase) ||
+                filePath.Contains("tree", StringComparison.OrdinalIgnoreCase);
 
             int vectorZIndex = isPointOrCentroid ? 30 : (isDrainageStream ? 25 : 12);
 

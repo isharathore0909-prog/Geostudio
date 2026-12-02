@@ -1,0 +1,17 @@
+{
+  "id": "geostudio.toposheet_tool",
+  "name": "Survey of India (SOI) Toposheet Georeferencer & Cropper",
+  "version": "1.0.0",
+  "category": "Raster & Remote Sensing",
+  "iconEmoji": "🗺️",
+  "description": "Complete 7-step workflow: Ingest scanned toposheets (JPG/PNG/TIFF), rectify using SOI grid indexing or GCPs, assign coordinate systems (WGS84, UTM, Everest), crop to administrative boundaries or neatline, and export to GeoTIFF & Global Mapper (.gms).",
+  "downloadSizeMb": 5.0,
+  "engineType": "Python",
+  "dependencies": [
+    "gdal",
+    "numpy"
+  ],
+  "associatedRibbonPanels": [
+    "PanelRibbonRaster"
+  ]
+}

@@ -42,7 +42,8 @@
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Ground" Tag="/Resources/Icons/classify_ground.png" ToolTip="Classify Ground Points" Click="BtnLidarClassifyGround_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Vegetation" Tag="/Resources/Icons/classify_veg.png" ToolTip="Classify Vegetation Points" Click="BtnLidarClassifyVeg_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Buildings" Tag="/Resources/Icons/classify_buildings.png" ToolTip="Classify Building Footprints" Click="BtnLidarClassifyBuildings_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Buildings" Tag="/Resources/Icons/classify_buildings.png" ToolTip="Classify Building Footprints (Geometric)" Click="BtnLidarClassifyBuildings_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Bldg Polys" Tag="/Resources/Icons/classify_buildings.png" ToolTip="Classify Buildings from Vector Polygons (Whitebox)" Click="BtnLidarClassifyBuildingsVector_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Filter &amp; Export" Tag="/Resources/Icons/classify_ground.png" ToolTip="Interactive Classification Visibility Filter &amp; Export (.LAS)" Click="BtnLidarFilterClasses_Click"/>
                 </StackPanel>
                 <TextBlock Text="Classification" Style="{StaticResource RustGisGroupLabel}"/>
@@ -54,6 +55,7 @@
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="LiDAR DTM" Tag="/Resources/Icons/elevation.png" ToolTip="Generate DTM from Point Cloud" Click="MenuLidarDtm_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="CHM Canopy" Tag="/Resources/Icons/classify_veg.png" ToolTip="Generate Canopy Height Model" Click="MenuLidarChm_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Tree Tops" Tag="/Resources/Icons/classify_veg.png" ToolTip="Individual Tree Detection &amp; Heights (Whitebox)" Click="BtnLidarDetectTrees_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Thinning" Tag="/Resources/Icons/thin.png" ToolTip="Intelligent Point Thinning" Click="BtnLidarThin_Click"/>
                 </StackPanel>
                 <TextBlock Text="Surfaces &amp; Filters" Style="{StaticResource RustGisGroupLabel}"/>
@@ -106,7 +108,9 @@
         <StackPanel x:Name="PanelRibbonRaster" Orientation="Horizontal" Visibility="Collapsed">
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/map_layout.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip Raster" Tag="/Resources/Icons/clip.png" ToolTip="Clip Raster to Polygon Extent" Click="MenuClipRaster_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="ECW / Compress" Tag="/Resources/Icons/configure.png" ToolTip="Enhanced Compression Wavelet (ECW / JP2 / COG / GeoTIFF) for All Raster Formats" Click="MenuCompressRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Statistics" Tag="/Resources/Icons/identify.png" ToolTip="Histogram &amp; Band Statistics" Click="MenuRasterStats_Click"/>
                 </StackPanel>
                 <TextBlock Text="Raster Tools" Style="{StaticResource RustGisGroupLabel}"/>
@@ -124,6 +128,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="NBR" Tag="/Resources/Icons/nbr.png" ToolTip="Normalized Burn Ratio (Wildfire &amp; Burn Severity)" Click="MenuNbr_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="False Color" Tag="/Resources/Icons/false_color.png" ToolTip="Standard Infrared False-Color Composite (NIR / Red / Green)" Click="MenuFalseColor_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/classify_veg.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Flood Map" Tag="/Resources/Icons/ndwi.png" ToolTip="Sentinel-1 SAR Deep Learning Flood Mapping (.pth / Otsu)" Click="MenuFloodMapping_Click"/>
                     <Button x:Name="BtnRibbonLandsatLst" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Landsat LST" Tag="/Resources/Icons/elevation.png" ToolTip="Landsat Calibration &amp; Split-Window Thermal LST" Click="MenuLandsatLst_Click"/>
                 </StackPanel>
                 <TextBlock Text="Spectral &amp; Land Cover" Style="{StaticResource RustGisGroupLabel}"/>

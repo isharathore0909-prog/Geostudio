@@ -105,7 +105,11 @@ namespace GeoStudio
             if (PanelRibbonSettings != null) PanelRibbonSettings.Visibility = tabName == "Settings" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonPlugins != null) PanelRibbonPlugins.Visibility = tabName == "Plugins" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonVector != null) PanelRibbonVector.Visibility = tabName == "Vector" ? Visibility.Visible : Visibility.Collapsed;
-            if (PanelRibbonRaster != null) PanelRibbonRaster.Visibility = tabName == "Raster" ? Visibility.Visible : Visibility.Collapsed;
+            if (PanelRibbonRaster != null)
+            {
+                PanelRibbonRaster.Visibility = tabName == "Raster" ? Visibility.Visible : Visibility.Collapsed;
+                if (tabName == "Raster") PanelRibbonRaster.IsEnabled = true;
+            }
             if (PanelRibbonSatellite != null)
             {
                 PanelRibbonSatellite.Visibility = tabName == "Satellite" ? Visibility.Visible : Visibility.Collapsed;

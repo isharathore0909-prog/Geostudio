@@ -207,6 +207,10 @@
       lineCount = lineVerts.length / 6;
     }
 
+    if (polyCount === 0 && lineCount === 0) {
+      return false; // Dataset contains no polygon or line features (e.g. point cloud or tree tops)
+    }
+
     // Clean up old VBOs if layer reloaded while preserving current opacity / visibility
     let currentOpacity = 1.0;
     let currentVisible = true;

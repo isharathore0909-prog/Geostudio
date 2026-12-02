@@ -14,8 +14,8 @@ namespace GeoStudio
         {
             var dlg = new OpenFileDialog
             {
-                Title = "Open 100GB+ BigTIFF, GeoTIFF or DEM Raster",
-                Filter = "GeoTIFF & BigTIFF (*.tif;*.tiff;*.dem;*.asc;*.vrt)|*.tif;*.tiff;*.dem;*.asc;*.vrt|All Files (*.*)|*.*"
+                Title = "Open Raster, DEM, or Image",
+                Filter = GeoStudio.Raster.RasterCompressionService.AllRasterOpenFilter
             };
 
             if (dlg.ShowDialog() == true)
@@ -24,8 +24,69 @@ namespace GeoStudio
             }
         }
 
+        private static bool IsStandardImageFile(string path)
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            return ext is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".webp";
+        }
+
+        private static bool HasImageGeoreferencing(string path)
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(path) ?? string.Empty;
+                string stem = Path.GetFileNameWithoutExtension(path);
+                string[] worldExts = { ".jgw", ".jpgw", ".pgw", ".pngw", ".bpw", ".bmpw", ".wld" };
+                foreach (var wext in worldExts)
+                {
+                    if (File.Exists(Path.Combine(dir, stem + wext)))
+                        return true;
+                }
+
+                GeoStudio.Raster.GdalCacheManager.Initialize();
+                using var ds = OSGeo.GDAL.Gdal.Open(path, OSGeo.GDAL.Access.GA_ReadOnly);
+                if (ds == null) return false;
+
+                if (!string.IsNullOrWhiteSpace(ds.GetProjectionRef())) return true;
+                if (ds.GetGCPCount() > 0) return true;
+
+                double[] gt = new double[6];
+                ds.GetGeoTransform(gt);
+                bool isIdentity = Math.Abs(gt[0]) < 1e-9 && Math.Abs(gt[1] - 1.0) < 1e-9 &&
+                                  Math.Abs(gt[2]) < 1e-9 && Math.Abs(gt[3]) < 1e-9 &&
+                                  Math.Abs(gt[4]) < 1e-9 && (Math.Abs(gt[5] - 1.0) < 1e-9 || Math.Abs(gt[5] + 1.0) < 1e-9);
+                return !isIdentity;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public async System.Threading.Tasks.Task LoadRasterFile(string selectedFile)
         {
+            bool viewImageOnly = false;
+            if (IsStandardImageFile(selectedFile) && !HasImageGeoreferencing(selectedFile))
+            {
+                var choiceDlg = new GeoStudio.UI.Dialogs.Raster.ImageLoadChoiceDialog(selectedFile)
+                {
+                    Owner = this
+                };
+                if (choiceDlg.ShowDialog() != true || choiceDlg.SelectedAction == GeoStudio.UI.Dialogs.Raster.ImageLoadAction.Cancel)
+                {
+                    return;
+                }
+
+                if (choiceDlg.SelectedAction == GeoStudio.UI.Dialogs.Raster.ImageLoadAction.Rectify)
+                {
+                    var rectifier = new GeoStudio.UI.Dialogs.Raster.ToposheetGeoreferenceWindow(this, selectedFile);
+                    rectifier.Show();
+                    return;
+                }
+
+                viewImageOnly = true;
+            }
+
             try
             {
                 var sw = Stopwatch.StartNew();
@@ -40,6 +101,16 @@ namespace GeoStudio
                     TxtStatus.Text = $"Opening BigTIFF via GDAL: {Path.GetFileName(selectedFile)}...";
 
                     var meta = await System.Threading.Tasks.Task.Run(() => GdalRasterService.InspectMetadata(selectedFile));
+
+                    if (viewImageOnly)
+                    {
+                        double aspect = meta.Height / Math.Max(1.0, (double)meta.Width);
+                        double halfW = 0.5;
+                        double halfH = 0.5 * aspect;
+                        meta.BoundingBox = new[] { 78.0 - halfW, 22.0 - halfH, 78.0 + halfW, 22.0 + halfH };
+                        meta.Projection = "Unreferenced (Image Only)";
+                        meta.IsElevation = false;
+                    }
 
                     long fileLoadMs = sw.ElapsedMilliseconds;
                     _activeRasterFilePath = selectedFile;

@@ -9,7 +9,9 @@ import os
 import json
 import numpy as np
 
-from common import report_progress, report_result
+from common import report_progress, report_result, parse_json_param
+from core.shared.raster_io import write_geotiff
+from core.shared.qgis_env import configure_proj_gdal_env
 
 
 def task_satellite_index(args):
@@ -93,14 +95,8 @@ def task_satellite_index(args):
             scaled = (np.clip(arr, p2, p98) - p2) / (p98 - p2) * 255.0
             return np.nan_to_num(scaled, nan=0.0).astype(np.uint8)
 
-        out_ds = driver.Create(out_path, x_size, y_size, 3, gdal.GDT_Byte, ["COMPRESS=DEFLATE"])
-        out_ds.SetGeoTransform(geo_xform)
-        out_ds.SetProjection(proj_ref)
-        out_ds.GetRasterBand(1).WriteArray(stretch(arr_r))
-        out_ds.GetRasterBand(2).WriteArray(stretch(arr_g))
-        out_ds.GetRasterBand(3).WriteArray(stretch(arr_b))
-        out_ds.FlushCache()
-        out_ds = None
+        rgb_arr = np.stack([stretch(arr_r), stretch(arr_g), stretch(arr_b)], axis=0)
+        write_geotiff(out_path, rgb_arr, geo_xform, proj_ref, dtype=gdal.GDT_Byte, compress="DEFLATE", tiled=False)
         ds = None
 
         report_progress(100, "False Color composite generated successfully")
@@ -151,15 +147,8 @@ def task_satellite_index(args):
         result = np.clip(result, -1.0, 1.0)
 
     report_progress(85, f"Writing output GeoTIFF for {index_name}...")
-    out_ds = driver.Create(out_path, x_size, y_size, 1, gdal.GDT_Float32, ["COMPRESS=DEFLATE"])
-    out_ds.SetGeoTransform(geo_xform)
-    out_ds.SetProjection(proj_ref)
-    band_out = out_ds.GetRasterBand(1)
-    band_out.SetNoDataValue(-9999.0)
-    result = np.nan_to_num(result, nan=-9999.0)
-    band_out.WriteArray(result)
-    out_ds.FlushCache()
-    out_ds = None
+    result = np.nan_to_num(result, nan=-9999.0).astype(np.float32)
+    write_geotiff(out_path, result, geo_xform, proj_ref, dtype=gdal.GDT_Float32, nodata=-9999.0, compress="DEFLATE", tiled=False)
     ds = None
 
     report_progress(100, f"{index_name} calculation finished successfully")
@@ -271,28 +260,20 @@ def task_viewshed(args):
     from osgeo import gdal, osr
     gdal.UseExceptions()
 
-    # Safety for PROJ database lookup across Windows environments
-    for p in [r"C:\Program Files\QGIS 3.40.14\share\proj", r"C:\Program Files\QGIS 3.40.14\apps\proj\share\proj"]:
-        if os.path.exists(p):
-            os.environ["PROJ_LIB"] = p
-            os.environ["PROJ_DATA"] = p
-            try:
-                osr.SetPROJSearchPaths([p])
-            except Exception:
-                pass
-            break
+    configure_proj_gdal_env(add_qgis_plugins=False)
+    proj_lib = os.environ.get("PROJ_LIB")
+    if proj_lib:
+        try:
+            osr.SetPROJSearchPaths([proj_lib])
+        except Exception:
+            pass
 
     dem_path = args.input
     if not dem_path or not os.path.exists(dem_path):
         raise FileNotFoundError(f"Input DEM raster not found: {dem_path}")
 
     # Parse parameters
-    params = {}
-    if args.param1:
-        try:
-            params = json.loads(args.param1)
-        except Exception:
-            pass
+    params = parse_json_param(args.param1)
 
     out_path = args.output
     if not out_path:

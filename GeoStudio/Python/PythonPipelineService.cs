@@ -79,12 +79,14 @@ namespace GeoStudio.Python
                 return new PipelineResult { Success = false, ErrorMessage = $"Bridge script not found: {bridgeScript}" };
             }
 
+            static string EscapeArg(string value) => value.Replace("\"", "\\\"");
+
             var args = $"\"{bridgeScript}\" --task {task}";
             if (!string.IsNullOrEmpty(inputFile)) args += $" --input \"{inputFile}\"";
             if (!string.IsNullOrEmpty(outputFile)) args += $" --output \"{outputFile}\"";
             if (!string.IsNullOrEmpty(mode)) args += $" --mode {mode}";
-            if (!string.IsNullOrEmpty(param1)) args += $" --param1 \"{param1}\"";
-            if (!string.IsNullOrEmpty(param2)) args += $" --param2 \"{param2}\"";
+            if (!string.IsNullOrEmpty(param1)) args += $" --param1 \"{EscapeArg(param1)}\"";
+            if (!string.IsNullOrEmpty(param2)) args += $" --param2 \"{EscapeArg(param2)}\"";
 
             var startInfo = new ProcessStartInfo
             {
@@ -151,9 +153,12 @@ namespace GeoStudio.Python
                                 if (root.TryGetProperty("data", out var data))
                                 {
                                     result.OutputData = data.ToString();
-                                    if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("output_file", out var ofProp))
+                                    if (data.ValueKind == JsonValueKind.Object)
                                     {
-                                        result.OutputFilePath = ofProp.GetString();
+                                        if (data.TryGetProperty("output_file", out var ofProp))
+                                            result.OutputFilePath = ofProp.GetString();
+                                        else if (data.TryGetProperty("output_geotiff", out var ogProp))
+                                            result.OutputFilePath = ogProp.GetString();
                                     }
                                 }
                             }

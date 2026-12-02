@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 using GeoStudio.Models;
 
 namespace GeoStudio.UI.Services
@@ -51,14 +52,52 @@ namespace GeoStudio.UI.Services
 
             if (_mainWindow is MainWindow mw)
             {
-                el = mw.RibbonTools?.FindName(name) as UIElement;
-                if (el != null) return el;
-                el = mw.RibbonAnalysis?.FindName(name) as UIElement;
-                if (el != null) return el;
-                el = mw.RibbonLayer?.FindName(name) as UIElement;
-                if (el != null) return el;
-                el = mw.RibbonGeneral?.FindName(name) as UIElement;
-                if (el != null) return el;
+                if (mw.RibbonTools != null)
+                {
+                    el = mw.RibbonTools.FindName(name) as UIElement;
+                    if (el != null) return el;
+                }
+                if (mw.RibbonAnalysis != null)
+                {
+                    el = mw.RibbonAnalysis.FindName(name) as UIElement;
+                    if (el != null) return el;
+                }
+                if (mw.RibbonLayer != null)
+                {
+                    el = mw.RibbonLayer.FindName(name) as UIElement;
+                    if (el != null) return el;
+                }
+                if (mw.RibbonGeneral != null)
+                {
+                    el = mw.RibbonGeneral.FindName(name) as UIElement;
+                    if (el != null) return el;
+                }
+            }
+
+            // Fallback: visual tree scan if WPF namescopes are decoupled
+            try
+            {
+                return FindVisualChildByName(_mainWindow, name);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private UIElement? FindVisualChildByName(DependencyObject parent, string name)
+        {
+            if (parent == null) return null;
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is FrameworkElement fe && fe.Name == name)
+                {
+                    return fe;
+                }
+                var result = FindVisualChildByName(child, name);
+                if (result != null) return result;
             }
             return null;
         }

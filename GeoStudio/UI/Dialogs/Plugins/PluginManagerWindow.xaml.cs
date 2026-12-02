@@ -81,6 +81,44 @@ namespace GeoStudio.UI.Dialogs.Plugins
 
         private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 
+        private async void BtnInstallFromFile_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Select Plugin Package Archive",
+                Filter = "GeoStudio Plugin Packages (*.zip;*.geoplugin)|*.zip;*.geoplugin|All Files (*.*)|*.*",
+                CheckFileExists = true
+            };
+
+            if (dlg.ShowDialog() == true)
+            {
+                if (btn != null) btn.IsEnabled = false;
+                try
+                {
+                    var result = await _service.InstallFromZipAsync(dlg.FileName);
+                    if (result.Success)
+                    {
+                        MessageBox.Show(result.Message, "Plugin Installed", MessageBoxButton.OK, MessageBoxImage.Information);
+                        LoadPlugins();
+                    }
+                    else
+                    {
+                        MessageBox.Show(result.Message, "Installation Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
+                finally
+                {
+                    if (btn != null) btn.IsEnabled = true;
+                }
+            }
+        }
+
+        private void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            LoadPlugins();
+        }
+
         protected override void OnClosed(EventArgs e)
         {
             _service.PluginStatusChanged -= OnPluginStatusChanged;

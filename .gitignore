@@ -35,3 +35,8 @@ ENV/
 ## OS generated files
 .DS_Store
 Thumbs.db
+
+## Local data, models, and misc
+sample_data/
+models/
+--help

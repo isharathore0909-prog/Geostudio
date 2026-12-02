@@ -16,6 +16,17 @@ namespace GeoStudio.UI.Components
         {
             if (DataContext is PluginManifest plugin)
             {
+                if (plugin.IsInstalled)
+                {
+                    var confirm = MessageBox.Show(
+                        $"Are you sure you want to uninstall '{plugin.Name}'?",
+                        "Confirm Uninstall",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question);
+
+                    if (confirm != MessageBoxResult.Yes) return;
+                }
+
                 BtnAction.IsEnabled = false;
                 try
                 {

@@ -53,34 +53,22 @@ def find_sibling_band(base_path: str, candidates: list) -> str | None:
 
 def align_shapes(arr, target_shape):
     """Aligns 2D numpy array to target (height, width) if resolutions differ."""
-    if arr.shape == target_shape:
-        return arr
-    try:
-        from scipy.ndimage import zoom
-        zy = target_shape[0] / arr.shape[0]
-        zx = target_shape[1] / arr.shape[1]
-        return zoom(arr, (zy, zx), order=0)
-    except Exception:
-        import numpy as np
-        out = np.zeros(target_shape, dtype=arr.dtype)
-        min_y = min(arr.shape[0], target_shape[0])
-        min_x = min(arr.shape[1], target_shape[1])
-        out[:min_y, :min_x] = arr[:min_y, :min_x]
-        return out
+    from core.shared.raster_io import align_shapes as _shared_align_shapes
+    return _shared_align_shapes(arr, target_shape)
+
 
 def read_band_array(ds, band_idx: int, file_path: str | None = None):
     """Reads float32 numpy array from dataset or individual file."""
-    import numpy as np
-    from osgeo import gdal
+    from core.shared.raster_io import read_band_float32, load_external_raster
 
     if file_path and os.path.exists(file_path):
-        b_ds = gdal.Open(file_path, gdal.GA_ReadOnly)
-        arr = b_ds.GetRasterBand(1).ReadAsArray().astype(np.float32)
-        b_ds = None
-        return arr
+        arr = load_external_raster(file_path, nodata_to_nan=False)
+        if arr is not None:
+            return arr
 
-    if ds and band_idx <= ds.RasterCount:
-        return ds.GetRasterBand(band_idx).ReadAsArray().astype(np.float32)
+    arr = read_band_float32(ds, band_idx, nodata_to_nan=False)
+    if arr is not None:
+        return arr
 
     raise ValueError(f"Unable to read band {band_idx} from dataset or file {file_path}")
 

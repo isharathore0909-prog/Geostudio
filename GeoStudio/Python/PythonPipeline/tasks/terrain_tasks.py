@@ -71,19 +71,11 @@ def task_terrain_analysis(args):
         report_progress(70, f"Extracted {feat_count:,} contour lines. Reprojecting & saving GeoJSON...")
 
         # Setup standard WGS84 (EPSG:4326) target SRS for web GIS compatibility
+        from core.shared.vector_io import create_wgs84_transform
         target_srs = osr.SpatialReference()
         target_srs.ImportFromEPSG(4326)
         target_srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-
-        transform = None
-        if srs_in and not srs_in.IsSame(target_srs):
-            try:
-                srs_in_clone = srs_in.Clone()
-                srs_in_clone.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                transform = osr.CoordinateTransformation(srs_in_clone, target_srs)
-            except Exception as e:
-                print(f"Coordinate transformation to EPSG:4326 skipped: {e}", file=sys.stderr)
-                transform = None
+        transform = create_wgs84_transform(srs_in) if srs_in else None
 
         if os.path.exists(out_path):
             try:

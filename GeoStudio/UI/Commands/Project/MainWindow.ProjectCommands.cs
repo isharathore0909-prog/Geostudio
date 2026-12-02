@@ -101,6 +101,12 @@ namespace GeoStudio
         #endregion
 
         #region Raster Operations & Diagnostics
+        internal void MenuToposheetTool_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new GeoStudio.UI.Dialogs.Raster.ToposheetGeoreferenceWindow(this);
+            dlg.Show();
+        }
+
         internal void MenuClipRaster_Click(object sender, RoutedEventArgs e)
         {
             if (ActiveClipRasterWindow != null && ActiveClipRasterWindow.IsLoaded)
@@ -116,6 +122,12 @@ namespace GeoStudio
         {
             var dlg = new RasterStatsWindow(this);
             dlg.ShowDialog();
+        }
+
+        internal void MenuCompressRaster_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new RasterCompressionWindow(this);
+            dlg.Show();
         }
 
         internal void MenuRemoveLayer_Click(object sender, RoutedEventArgs e)

@@ -14,8 +14,14 @@ import numpy as np
 from scipy.signal import medfilt2d
 from osgeo import gdal
 
-from common import report_progress, report_result
-from tasks.spectral_helpers import find_sibling_band, align_shapes
+from common import report_progress, report_result, parse_json_param
+from tasks.spectral_helpers import find_sibling_band
+from core.shared.raster_io import (
+    read_band_float32,
+    load_external_raster,
+    write_geotiff,
+    derive_slope_deg as _derive_slope,
+)
 
 # 22-class taxonomy and color specification (hex to RGB)
 LULC_CLASSES = {
@@ -49,16 +55,8 @@ DW_TO_LULC = {0: 80, 1: 10, 2: 30, 3: 90, 4: 40, 5: 20, 6: 50, 7: 60, 8: 70}
 
 def _read_band_safe(ds, idx, target_shape):
     """Safely reads raster band and resamples to target shape if dimensions differ."""
-    if ds is None or idx > ds.RasterCount or idx < 1:
-        return None
     try:
-        arr = ds.GetRasterBand(idx).ReadAsArray().astype(np.float32)
-        nd = ds.GetRasterBand(idx).GetNoDataValue()
-        if nd is not None:
-            arr[arr == nd] = np.nan
-        if arr.shape != target_shape:
-            arr = align_shapes(arr, target_shape)
-        return arr
+        return read_band_float32(ds, idx, target_shape=target_shape, nodata_to_nan=True)
     except Exception:
         return None
 
@@ -67,32 +65,12 @@ def _load_band_or_file(ds, band_idx, file_path, target_shape):
     """Loads a band array from an individual file path or from dataset band index."""
     if file_path and os.path.exists(file_path):
         try:
-            b_ds = gdal.Open(file_path, gdal.GA_ReadOnly)
-            arr = b_ds.GetRasterBand(1).ReadAsArray().astype(np.float32)
-            nd = b_ds.GetRasterBand(1).GetNoDataValue()
-            if nd is not None:
-                arr[arr == nd] = np.nan
-            b_ds = None
-            if arr.shape != target_shape:
-                arr = align_shapes(arr, target_shape)
-            return arr
+            arr = load_external_raster(file_path, target_shape=target_shape, nodata_to_nan=True)
+            if arr is not None:
+                return arr
         except Exception:
             pass
     return _read_band_safe(ds, band_idx, target_shape)
-
-
-def _derive_slope(dem_arr, geo_transform):
-    """Derives terrain slope in degrees using finite differences."""
-    if dem_arr is None:
-        return None
-    px_x = abs(geo_transform[1])
-    lat = geo_transform[3] + (dem_arr.shape[0] * geo_transform[5] / 2.0)
-    m_per_deg = 111320.0 * max(0.1, math.cos(math.radians(lat)))
-    cell_m = px_x * m_per_deg if px_x < 1.0 else px_x
-    dy, dx = np.gradient(np.where(np.isnan(dem_arr), 0, dem_arr), cell_m)
-    slope = np.degrees(np.arctan(np.sqrt(dx**2 + dy**2)))
-    slope[np.isnan(dem_arr)] = np.nan
-    return slope
 
 
 def _modal_filter_fast(arr):
@@ -109,10 +87,7 @@ def task_lulc_intelligence(args):
     if not input_file or not os.path.exists(input_file):
         raise FileNotFoundError(f"Input satellite raster not found: {input_file}")
 
-    options = {}
-    if args.param2:
-        try: options = json.loads(args.param2)
-        except Exception: pass
+    options = parse_json_param(args.param2)
 
     report_progress(5, "Opening primary satellite imagery...")
     s2_ds = gdal.Open(input_file, gdal.GA_ReadOnly)
@@ -272,29 +247,23 @@ def task_lulc_intelligence(args):
     # Write Output GeoTIFFs
     out_file = args.output or os.path.splitext(input_file)[0] + "_LULC_Refined.tif"
     report_progress(92, f"Writing classified GeoTIFF: {os.path.basename(out_file)}...")
-    driver = gdal.GetDriverByName("GTiff")
-    out_ds = driver.Create(out_file, w, h, 1, gdal.GDT_Byte, ["COMPRESS=LZW", "TILED=YES"])
-    out_ds.SetGeoTransform(geo_xform)
-    out_ds.SetProjection(proj_ref)
-    band = out_ds.GetRasterBand(1)
-    band.SetNoDataValue(0)
-
-    # Build GDAL ColorTable
     ct = gdal.ColorTable()
     for code, (name, hexcol, rgb) in LULC_CLASSES.items():
         ct.SetColorEntry(code, (rgb[0], rgb[1], rgb[2], 0 if code == 0 else 255))
-    band.SetColorTable(ct)
-    band.WriteArray(lulc_final)
-    out_ds.FlushCache()
-    out_ds = None
+    write_geotiff(
+        out_file,
+        lulc_final,
+        geo_xform,
+        proj_ref,
+        dtype=gdal.GDT_Byte,
+        nodata=0,
+        color_table=ct,
+    )
 
     # Optional 3-band visual RGB export
     visual_file = os.path.splitext(out_file)[0] + "_Visual.tif"
     if options.get("export_visual_rgb", True):
         report_progress(96, "Generating 3-band RGB GeoTIFF...")
-        vis_ds = driver.Create(visual_file, w, h, 3, gdal.GDT_Byte, ["COMPRESS=LZW", "TILED=YES", "PHOTOMETRIC=RGB"])
-        vis_ds.SetGeoTransform(geo_xform)
-        vis_ds.SetProjection(proj_ref)
         rgb_grid = np.zeros((3, h, w), dtype=np.uint8)
         for code, (_, _, rgb) in LULC_CLASSES.items():
             if code == 0: continue
@@ -302,10 +271,13 @@ def task_lulc_intelligence(args):
             rgb_grid[0][m] = rgb[0]
             rgb_grid[1][m] = rgb[1]
             rgb_grid[2][m] = rgb[2]
-        for b_idx in range(3):
-            vis_ds.GetRasterBand(b_idx + 1).WriteArray(rgb_grid[b_idx])
-        vis_ds.FlushCache()
-        vis_ds = None
+        write_geotiff(
+            visual_file,
+            rgb_grid,
+            geo_xform,
+            proj_ref,
+            dtype=gdal.GDT_Byte,
+        )
 
     report_progress(100, "LULC Intelligence Classification Complete")
     report_result(True, {
