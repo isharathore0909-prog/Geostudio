@@ -8,7 +8,7 @@ DEM slope shadow masking, morphological cleanup, and GeoJSON polygon vectorizati
 
 import os
 import numpy as np
-from scipy.ndimage import median_filter, binary_opening, binary_closing
+from scipy.ndimage import binary_opening, binary_closing
 
 try:
     from osgeo import gdal
@@ -22,6 +22,7 @@ try:
     )
     from core.shared.vector_io import polygonize_binary_mask
     from core.shared.torch_inference import run_tiled_pytorch_inference
+    from core.raster.speckle_filters import apply_speckle_filter
 except ImportError:
     gdal = None
     def report_progress(pct, msg=""): pass
@@ -49,21 +50,45 @@ def _to_decibels(arr):
     return arr
 
 
-def _prepare_sar_bands(vv_raw, vh_raw, apply_speckle: bool):
-    """Convert VV/VH to dB, optionally apply 3x3 speckle median filter, and return (vv_db, vh_db, valid_mask)."""
+def _to_linear(arr):
+    """Convert dB backscatter to linear sigma0 if values appear to be in decibels."""
+    valid = arr[np.isfinite(arr)]
+    if valid.size == 0:
+        return arr
+    sample = valid[:: max(1, valid.size // 65536)]
+    med = float(np.median(sample))
+    if med < 0.0 and float(np.percentile(sample, 5)) < 0.0:
+        out = np.full_like(arr, np.nan, dtype=np.float32)
+        out[np.isfinite(arr)] = np.power(10.0, np.clip(arr[np.isfinite(arr)], -50.0, 20.0) / 10.0)
+        return out
+    return arr
+
+
+def _prepare_sar_bands(vv_raw, vh_raw, speckle_method: str = "median"):
+    """Apply speckle filtering (in linear space for adaptive filters) and convert VV/VH to dB."""
+    method = (speckle_method or "none").strip().lower()
+    valid_mask = np.isfinite(vv_raw)
+
+    if method in ("enhanced_lee", "enhanced_frost", "kuan", "multiplicative_lee", "local_sigma", "additive_lee"):
+        vv_lin = _to_linear(vv_raw)
+        vv_lin = apply_speckle_filter(vv_lin, method=method, window_size=5)
+        vv_db = _to_decibels(vv_lin)
+        if vh_raw is not None:
+            vh_lin = _to_linear(vh_raw)
+            vh_lin = apply_speckle_filter(vh_lin, method=method, window_size=5)
+            vh_db = _to_decibels(vh_lin)
+        else:
+            vh_db = None
+        return vv_db, vh_db, np.isfinite(vv_db)
+
     vv_db = _to_decibels(vv_raw)
     vh_db = _to_decibels(vh_raw) if vh_raw is not None else None
     valid_mask = np.isfinite(vv_db)
 
-    if apply_speckle:
-        vv_fill = np.where(valid_mask, vv_db, -15.0)
-        vv_db = median_filter(vv_fill, size=3).astype(np.float32)
-        vv_db[~valid_mask] = np.nan
+    if method == "median":
+        vv_db = apply_speckle_filter(vv_db, method="median", window_size=3)
         if vh_db is not None:
-            vh_valid = np.isfinite(vh_db)
-            vh_fill = np.where(vh_valid, vh_db, -20.0)
-            vh_db = median_filter(vh_fill, size=3).astype(np.float32)
-            vh_db[~vh_valid] = np.nan
+            vh_db = apply_speckle_filter(vh_db, method="median", window_size=3)
 
     return vv_db, vh_db, valid_mask
 
@@ -111,6 +136,7 @@ def task_flood_s1(args):
     prob_threshold = float(options.get("prob_threshold", 0.5))
     slope_mask_deg = float(options.get("slope_mask_deg", 10.0))
     apply_speckle = bool(options.get("apply_speckle_filter", True))
+    speckle_method = str(options.get("speckle_filter") or ("median" if apply_speckle else "none")).strip().lower()
     apply_morph = bool(options.get("apply_morph_cleanup", True))
     min_area_m2 = float(options.get("min_area_m2", 1000.0))
     export_prob = bool(options.get("export_probability", True))
@@ -129,8 +155,8 @@ def task_flood_s1(args):
     if vv_raw is None:
         raise ValueError("Failed to read primary VV band from input Sentinel-1 raster.")
 
-    report_progress(15, "Calibrating backscatter to dB & filtering speckle...")
-    vv_db, vh_db, valid_mask = _prepare_sar_bands(vv_raw, vh_raw, apply_speckle)
+    report_progress(15, f"Calibrating backscatter & filtering speckle ({speckle_method})...")
+    vv_db, vh_db, valid_mask = _prepare_sar_bands(vv_raw, vh_raw, speckle_method)
 
     if not model_path or not os.path.exists(model_path):
         raise FileNotFoundError(
@@ -157,7 +183,7 @@ def task_flood_s1(args):
             pre_vh = read_band_float32(pre_ds, 2, target_shape=(h, w))
             pre_ds = None
             if pre_vv is not None:
-                pre_vv_db, pre_vh_db, pre_valid = _prepare_sar_bands(pre_vv, pre_vh, apply_speckle)
+                pre_vv_db, pre_vh_db, pre_valid = _prepare_sar_bands(pre_vv, pre_vh, speckle_method)
                 pre_stack = _build_sar_stack(pre_vv_db, pre_vh_db, pre_valid)
                 pre_prob, _, _ = run_tiled_pytorch_inference(
                     pre_stack,

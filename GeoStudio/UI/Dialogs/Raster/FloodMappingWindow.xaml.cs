@@ -103,6 +103,8 @@ namespace GeoStudio.UI.Dialogs.Raster
             double slopeMaskDeg = double.TryParse(TxtSlopeMask.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sm) ? sm : 10.0;
             double minAreaM2 = double.TryParse(TxtMinArea.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double ma) ? ma : 1000.0;
 
+            string speckleFilter = (CmbSpeckleFilter.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "median";
+
             var optionsObj = new
             {
                 pre_sar_path = PickerPreSar.SelectedPath,
@@ -114,7 +116,8 @@ namespace GeoStudio.UI.Dialogs.Raster
                 prob_threshold = probThreshold,
                 slope_mask_deg = slopeMaskDeg,
                 min_area_m2 = minAreaM2,
-                apply_speckle_filter = ChkSpeckle.IsChecked == true,
+                speckle_filter = speckleFilter,
+                apply_speckle_filter = speckleFilter != "none",
                 apply_morph_cleanup = ChkMorph.IsChecked == true,
                 export_probability = ChkExportProb.IsChecked == true,
                 export_vector = ChkExportVector.IsChecked == true

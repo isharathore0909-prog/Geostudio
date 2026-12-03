@@ -67,9 +67,17 @@ namespace GeoStudio
                 PostMessageToMap(new { action = "removeLayer", id = layerId, type = layerType.ToString() });
 
                 // 5. Clean up caches safely
+                if (layerType == LayerType.Raster)
+                {
+                    try { RasterTileService.Unregister(layerId); } catch { }
+                }
+
                 if (layerType == LayerType.Raster || Layers.Count == 0)
                 {
-                    try { GdalRasterService.ClearCache(); } catch { }
+                    _ = System.Threading.Tasks.Task.Run(() =>
+                    {
+                        try { GdalRasterService.ClearCache(); } catch { }
+                    });
                 }
 
                 if (layerType == LayerType.PointCloud || Layers.Count == 0)

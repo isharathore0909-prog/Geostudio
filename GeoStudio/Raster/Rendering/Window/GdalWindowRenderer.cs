@@ -9,8 +9,6 @@ namespace GeoStudio.Raster
 {
     public static class GdalWindowRenderer
     {
-        private static readonly object _renderLock = new object();
-
         public static WindowRenderResult RenderWindow(
             string filePath,
             double reqMinLon, double reqMinLat, double reqMaxLon, double reqMaxLat,
@@ -23,14 +21,13 @@ namespace GeoStudio.Raster
 
             try
             {
+                lock (GdalCacheManager.DatasetLock)
+                {
                 var ds = GdalCacheManager.GetOpenDataset(filePath);
                 if (ds == null) return new WindowRenderResult { Success = false };
 
                 double[] gt = new double[6];
-                lock (_renderLock)
-                {
-                    ds.GetGeoTransform(gt);
-                }
+                ds.GetGeoTransform(gt);
                 if (gt[1] == 0 || gt[5] == 0) return new WindowRenderResult { Success = false };
 
                 int fullW = ds.RasterXSize;
@@ -126,7 +123,6 @@ namespace GeoStudio.Raster
                 if (isElevation)
                 {
                     float[] floatBuf = new float[targetW * targetH];
-                    lock (_renderLock)
                     {
                         var b1 = ds.GetRasterBand(1);
                         int safeWinW = Math.Min(winW, fullW - xOff);
@@ -178,7 +174,6 @@ namespace GeoStudio.Raster
                     int gBand = Math.Min(2, bands);
                     int bBand = Math.Min(3, bands);
 
-                    lock (_renderLock)
                     {
                         var b1 = ds.GetRasterBand(rBand);
                         int ovrCount = b1 != null ? b1.GetOverviewCount() : 0;
@@ -349,6 +344,7 @@ namespace GeoStudio.Raster
                 }
 
                 return GdalWindowWriter.SavePngAndComputeResult(bgra, targetW, targetH, gt, xOff, xEnd, yOff, yEnd, ctTo4326);
+                }
             }
             catch (Exception ex)
             {

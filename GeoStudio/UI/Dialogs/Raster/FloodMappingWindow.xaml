@@ -113,7 +113,18 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <CheckBox x:Name="ChkSpeckle" Content="Apply 3x3 SAR speckle filter" IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                                            <TextBlock Text="Speckle Filter:" FontSize="11.5" Foreground="#334155" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox x:Name="CmbSpeckleFilter" Height="24" Width="150" SelectedIndex="1" FontSize="11">
+                                                <ComboBoxItem Content="None" Tag="none"/>
+                                                <ComboBoxItem Content="3x3 Median" Tag="median"/>
+                                                <ComboBoxItem Content="Enhanced Lee (5x5)" Tag="enhanced_lee"/>
+                                                <ComboBoxItem Content="Enhanced Frost (5x5)" Tag="enhanced_frost"/>
+                                                <ComboBoxItem Content="Kuan (5x5)" Tag="kuan"/>
+                                                <ComboBoxItem Content="Multiplicative Lee (5x5)" Tag="multiplicative_lee"/>
+                                                <ComboBoxItem Content="Local Sigma (5x5)" Tag="local_sigma"/>
+                                            </ComboBox>
+                                        </StackPanel>
                                         <CheckBox x:Name="ChkMorph" Content="Morphological noise cleanup (open/close)" IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
                                         <CheckBox x:Name="ChkLoadToMap" Content="Add flood layers to map canvas" IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
                                     </StackPanel>

@@ -11,6 +11,7 @@ namespace GeoStudio.Raster
         private static bool _isConfigured = false;
         private static readonly object _lock = new object();
         private static readonly object _dsLock = new object();
+        internal static object DatasetLock => _dsLock;
         private static Dataset? _cachedDs = null;
         private static string? _cachedDsPath = null;
 

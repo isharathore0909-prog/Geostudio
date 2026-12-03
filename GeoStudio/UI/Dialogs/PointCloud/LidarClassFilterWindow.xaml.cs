@@ -333,7 +333,7 @@ namespace GeoStudio.UI.Dialogs.PointCloud
                     }
                     else
                     {
-                        _main.LoadLidarFile(resultPath);
+                        await _main.LoadLidarFile(resultPath);
                     }
                 }
 

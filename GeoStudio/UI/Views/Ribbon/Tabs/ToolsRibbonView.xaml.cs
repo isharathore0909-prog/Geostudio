@@ -108,6 +108,12 @@ namespace GeoStudio.UI.Views.Ribbon
             win.ShowDialog();
         }
 
+        private void MenuSpeckleFilter_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.SpeckleFilterWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+
         private void MenuLandsatLst_Click(object s, RoutedEventArgs e)
         {
             var win = new GeoStudio.UI.Dialogs.Raster.LandsatLstWindow { Owner = Application.Current.MainWindow };
