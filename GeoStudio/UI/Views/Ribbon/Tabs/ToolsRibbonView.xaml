@@ -72,6 +72,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Centroids" Tag="/Resources/Icons/vertex_tool.png" ToolTip="Calculate Polygon Centroids" Click="MenuCentroids_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Dissolve" Tag="/Resources/Icons/merge.png" ToolTip="Dissolve Vector Geometries" Click="MenuDissolve_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Voronoi" Tag="/Resources/Icons/select_rect.png" ToolTip="Voronoi Polygons / Delaunay" Click="MenuVoronoi_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Kriging" Tag="/Resources/Icons/elevation.png" ToolTip="Spatial Interpolation &amp; Kriging (CSV, Excel, Vector Points)" Click="MenuSpatialInterpolation_Click"/>
                 </StackPanel>
                 <TextBlock Text="Geoprocessing" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>

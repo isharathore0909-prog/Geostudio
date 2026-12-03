@@ -109,6 +109,12 @@ namespace GeoStudio
             dlg.ShowDialog();
         }
 
+        internal void MenuSpatialInterpolation_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SpatialInterpolationWindow(this);
+            dlg.ShowDialog();
+        }
+
         internal void MenuDissolve_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new GeoprocessingWindow(this, "dissolve");

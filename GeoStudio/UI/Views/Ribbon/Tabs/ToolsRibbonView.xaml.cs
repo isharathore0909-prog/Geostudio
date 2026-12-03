@@ -54,6 +54,7 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuCentroids_Click(object s, RoutedEventArgs e) => Main?.MenuCentroids_Click(s, e);
         private void MenuDissolve_Click(object s, RoutedEventArgs e) => Main?.MenuDissolve_Click(s, e);
         private void MenuVoronoi_Click(object s, RoutedEventArgs e) => Main?.MenuVoronoi_Click(s, e);
+        private void MenuSpatialInterpolation_Click(object s, RoutedEventArgs e) => Main?.MenuSpatialInterpolation_Click(s, e);
         private void MenuClipRaster_Click(object s, RoutedEventArgs e) => Main?.MenuClipRaster_Click(s, e);
         private void MenuCompressRaster_Click(object s, RoutedEventArgs e) => Main?.MenuCompressRaster_Click(s, e);
         private void MenuToposheetTool_Click(object s, RoutedEventArgs e) => Main?.MenuToposheetTool_Click(s, e);

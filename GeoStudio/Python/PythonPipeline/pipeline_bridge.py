@@ -53,6 +53,9 @@ TASK_MODULE_MAP = {
     # Vector & Attribute Geoprocessing Tasks
     "transpose_fields": ("vector_tasks", "task_transpose_fields"),
     "vector_geoprocessing": ("vector_tasks", "task_vector_geoprocessing"),
+
+    # Spatial Interpolation & Kriging Tasks
+    "spatial_interpolation": ("interpolation_tasks", "task_spatial_interpolation"),
 }
 
 
