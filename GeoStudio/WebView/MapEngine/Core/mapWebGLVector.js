@@ -19,6 +19,12 @@
   function initWebGL() {
     if (gl) return true;
     glCanvas = document.createElement('canvas');
+    glCanvas.style.position = 'absolute';
+    glCanvas.style.left = '0';
+    glCanvas.style.top = '0';
+    glCanvas.style.width = '100%';
+    glCanvas.style.height = '100%';
+    glCanvas.style.pointerEvents = 'none';
     gl = glCanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }) ||
          glCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
 
@@ -169,7 +175,7 @@
 
       const props = feat.properties || {};
       const fillColorStr = props.fillColor || props.color || defaultColorHex || '#3b82f6';
-      const strokeColorStr = props.strokeColor || '#0f172a';
+      const strokeColorStr = props.strokeColor || (type.includes('Line') ? (props.color || defaultColorHex) : null) || '#0f172a';
       const [pr, pg, pb, pa] = parseHexColor(fillColorStr, 0.95);
       const [lr, lg, lb, la] = parseHexColor(strokeColorStr, 1.0);
 

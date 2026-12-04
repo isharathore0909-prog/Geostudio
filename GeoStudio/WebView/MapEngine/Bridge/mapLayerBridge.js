@@ -204,6 +204,7 @@ function handleSetLayerOrder(msg) {
   if (!msg || !Array.isArray(msg.order) || typeof map === 'undefined' || !map) return;
 
   const order = msg.order;
+  window._lastLayerOrder = order.slice();
   const total = order.length;
   const layers = map.getLayers().getArray();
   let maxWebGlZ = null;

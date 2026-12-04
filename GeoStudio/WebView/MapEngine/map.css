@@ -24,6 +24,11 @@ body {
   background-color: #ffffff;
 }
 
+.ol-layer {
+  top: 0;
+  left: 0;
+}
+
 .crosshair-cursor {
   cursor: crosshair !important;
 }

@@ -369,11 +369,24 @@ function handleAddVectorLayer(msg) {
         }
       }
 
-      // Delegate heavy datasets (500+ features) to pure WebGL GPU shaders (polygons and lines only)
-      if (window.GeoStudioWebGLVector && feats.length > 500 && msg.url && !hasPointGeoms) {
+      // Delegate heavy datasets (500+ features) to pure WebGL GPU shaders (polygons and non-contour lines only;
+      // contours keep VectorImage so index/intermediate styling and elevation labels are preserved)
+      const isContourDataset = isContour || (feats && feats.length > 0 && feats[0].get('ELEV') !== undefined);
+      if (window.GeoStudioWebGLVector && feats.length > 500 && msg.url && !hasPointGeoms && !isContourDataset) {
         fetch(msg.url).then(r => r.json()).then(geoJson => {
           const uploaded = window.GeoStudioWebGLVector.upload(layerId, geoJson, baseColor);
           if (uploaded) {
+            const wasVisible = vLayer.getVisible();
+            const curOpacity = vLayer.getOpacity();
+            window.GeoStudioWebGLVector.setLayerVisibility(layerId, wasVisible);
+            window.GeoStudioWebGLVector.setLayerOpacity(layerId, curOpacity);
+            if (typeof window._lastLayerOrder !== 'undefined' && Array.isArray(window._lastLayerOrder) && typeof handleSetLayerOrder === 'function') {
+              handleSetLayerOrder({ order: window._lastLayerOrder });
+            } else if (typeof webGlVectorLayer !== 'undefined' && webGlVectorLayer) {
+              const vz = vLayer.getZIndex() || 12;
+              window.GeoStudioWebGLVector.setLayerZIndex(layerId, vz);
+              webGlVectorLayer.setZIndex(Math.max(webGlVectorLayer.getZIndex() || 0, vz));
+            }
             // Pure WebGL GPU is now rendering directly via hardware shaders at 60 FPS
             // Hide CPU canvas layer so CPU does 0 draw calls during pan/zoom
             vLayer.setVisible(false);
