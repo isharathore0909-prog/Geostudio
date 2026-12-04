@@ -2,6 +2,9 @@
 function handleLoadPointCloud(msg) {
   const pcStart = performance.now();
   activePointCloudId = msg.id || 'pointcloud_layer';
+  if (typeof pointCloudOlLayer !== 'undefined' && pointCloudOlLayer) {
+    pointCloudOlLayer.set('id', activePointCloudId);
+  }
   isPointCloudVisible = true;
   pcCanvas.style.opacity = '1.0';
   if (msg.colorMode) lidarColorMode = msg.colorMode;
@@ -194,5 +197,47 @@ function handleSetLayerOpacity(msg) {
       }
     });
   }
+  map.render();
+}
+
+function handleSetLayerOrder(msg) {
+  if (!msg || !Array.isArray(msg.order) || typeof map === 'undefined' || !map) return;
+
+  const order = msg.order;
+  const total = order.length;
+  const layers = map.getLayers().getArray();
+  let maxWebGlZ = null;
+
+  for (let i = 0; i < total; i++) {
+    const id = order[i];
+    if (!id) continue;
+
+    // Index 0 is top of layer panel -> highest zIndex
+    const z = 10 + (total - 1 - i) * 10;
+
+    for (let j = 0; j < layers.length; j++) {
+      const l = layers[j];
+      if (!l || !l.get) continue;
+      const lid = l.get('id') || '';
+      if (lid === id || lid === 'raster_img_' + id || lid === 'vector_' + id) {
+        l.setZIndex(z);
+      }
+    }
+
+    if (typeof activeRasterInfo !== 'undefined' && activeRasterInfo && activeRasterInfo.id === id &&
+        typeof hiresRasterLayer !== 'undefined' && hiresRasterLayer) {
+      hiresRasterLayer.setZIndex(z + 1);
+    }
+
+    if (window.GeoStudioWebGLVector && window.GeoStudioWebGLVector.hasLayer(id)) {
+      window.GeoStudioWebGLVector.setLayerZIndex(id, z);
+      if (maxWebGlZ === null || z > maxWebGlZ) maxWebGlZ = z;
+    }
+  }
+
+  if (maxWebGlZ !== null && typeof webGlVectorLayer !== 'undefined' && webGlVectorLayer) {
+    webGlVectorLayer.setZIndex(maxWebGlZ);
+  }
+
   map.render();
 }

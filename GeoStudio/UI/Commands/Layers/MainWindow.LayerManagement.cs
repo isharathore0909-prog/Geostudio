@@ -14,7 +14,45 @@ namespace GeoStudio
         {
             if (!_isInitialized || TxtLayerCount == null || TxtActiveLayer == null) return;
             TxtLayerCount.Text = Layers.Count.ToString();
-            TxtActiveLayer.Text = Layers.Count > 0 ? $"Layer: {Layers[Layers.Count - 1].Name}" : "Layer: None";
+            TxtActiveLayer.Text = Layers.Count > 0 ? $"Layer: {Layers[0].Name}" : "Layer: None";
+        }
+
+        internal void AddLayerToTop(LayerItem layer)
+        {
+            if (layer == null) return;
+            Layers.Insert(0, layer);
+            UpdateLayerCount();
+        }
+
+        internal void MoveLayer(LayerItem sourceLayer, LayerItem targetLayer)
+        {
+            if (sourceLayer == null || targetLayer == null || ReferenceEquals(sourceLayer, targetLayer)) return;
+
+            int sourceIndex = Layers.IndexOf(sourceLayer);
+            int targetIndex = Layers.IndexOf(targetLayer);
+            if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) return;
+
+            Layers.Move(sourceIndex, targetIndex);
+
+            if (LayersListControl?.ItemsSource is ObservableCollection<LayerItem> currentSource && currentSource != Layers)
+            {
+                int filteredSourceIdx = currentSource.IndexOf(sourceLayer);
+                int filteredTargetIdx = currentSource.IndexOf(targetLayer);
+                if (filteredSourceIdx >= 0 && filteredTargetIdx >= 0 && filteredSourceIdx != filteredTargetIdx)
+                {
+                    currentSource.Move(filteredSourceIdx, filteredTargetIdx);
+                }
+            }
+
+            UpdateLayerCount();
+            SyncLayerOrderToMap();
+            TxtStatus.Text = $"Reordered layer '{sourceLayer.Name}'";
+        }
+
+        internal void SyncLayerOrderToMap()
+        {
+            var orderIds = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(Layers, l => l.Id));
+            PostMessageToMap(new { action = "setLayerOrder", order = orderIds });
         }
 
         internal LayerItem? FindLayer(string id)

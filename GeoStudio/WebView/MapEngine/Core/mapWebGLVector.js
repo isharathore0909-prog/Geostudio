@@ -312,7 +312,8 @@
     const cosR = Math.cos(-rotation);
     const sinR = Math.sin(-rotation);
 
-    webGlDatasets.forEach((dataset, layerId) => {
+    const orderedDatasets = Array.from(webGlDatasets.values()).sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+    orderedDatasets.forEach((dataset) => {
       if (!dataset.visible || dataset.opacity <= 0) return;
 
       const dx = dataset.originX - center[0];
@@ -388,6 +389,14 @@
       if (d) {
         const val = parseFloat(opacity);
         d.opacity = isNaN(val) ? 1.0 : Math.max(0, Math.min(1, val));
+      }
+      if (typeof map !== 'undefined' && map) map.render();
+    },
+    setLayerZIndex: (id, zIndex) => {
+      const d = webGlDatasets.get(id);
+      if (d) {
+        const z = Number(zIndex);
+        if (!isNaN(z)) d.zIndex = z;
       }
       if (typeof map !== 'undefined' && map) map.render();
     },

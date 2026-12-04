@@ -297,6 +297,21 @@ namespace GeoStudio.Models
             }
         }
 
+        private bool _isDragging = false;
+
+        public bool IsDragging
+        {
+            get => _isDragging;
+            set
+            {
+                if (_isDragging != value)
+                {
+                    _isDragging = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? propName = null)
         {

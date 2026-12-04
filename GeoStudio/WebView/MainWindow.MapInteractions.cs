@@ -81,8 +81,8 @@ namespace GeoStudio
                             Details = $"Digitized Layer | {count} features",
                             ColorHex = "#2563EB"
                         };
-                        Layers.Add(activeVector);
-                        UpdateLayerCount();
+                        AddLayerToTop(activeVector);
+                        SyncLayerOrderToMap();
                     }
                     else
                     {

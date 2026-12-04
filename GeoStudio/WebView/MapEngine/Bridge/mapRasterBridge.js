@@ -102,13 +102,18 @@ function handleUpdateRasterWindow(msg) {
     ? parseFloat(msg.opacity)
     : ((activeRasterInfo && activeRasterInfo.opacity !== undefined) ? activeRasterInfo.opacity : 1.0);
 
+  const activeId = (msg.layerId || (activeRasterInfo ? activeRasterInfo.id : null));
+  const overviewRef = activeId ? map.getLayers().getArray().find(l => l.get('id') === 'raster_img_' + activeId) : null;
+  const hiresZ = overviewRef && typeof overviewRef.getZIndex() === 'number' ? overviewRef.getZIndex() + 1 : 8;
+
   if (!hiresRasterLayer) {
-    hiresRasterLayer = new ol.layer.Image({ properties: { id: 'raster_hires_layer' }, zIndex: 8, opacity: currentOpacity });
+    hiresRasterLayer = new ol.layer.Image({ properties: { id: 'raster_hires_layer' }, zIndex: hiresZ, opacity: currentOpacity });
     hiresRasterLayer.set('id', 'raster_hires_layer');
     hiresRasterLayer.set('name', 'High-Res Dynamic Viewport');
     hiresRasterLayer.set('type', 'Raster');
     map.addLayer(hiresRasterLayer);
   } else {
+    hiresRasterLayer.setZIndex(hiresZ);
     hiresRasterLayer.setOpacity(currentOpacity);
   }
   const minX = Math.min(msg.bounds[0], msg.bounds[2]), maxX = Math.max(msg.bounds[0], msg.bounds[2]);

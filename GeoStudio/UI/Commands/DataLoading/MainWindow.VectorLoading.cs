@@ -298,8 +298,7 @@ namespace GeoStudio
                 TotalDurationText = readText,
                 UseGpuAcceleration = true
             };
-            Layers.Add(layer);
-            UpdateLayerCount();
+            AddLayerToTop(layer);
 
             bool isHeavy = fileInfo.Length > 1024 * 1024 || featureCount > 300;
 
@@ -348,6 +347,7 @@ namespace GeoStudio
             }
 
             TxtStatus.Text = $"Loading vector dataset onto canvas: {layer.Name} ({(featureCount > 0 ? $"{featureCount:N0} features, " : "")}{readText})...";
+            SyncLayerOrderToMap();
         }
 
         private static void ExtractBounds(JsonElement elem, ref double minX, ref double minY, ref double maxX, ref double maxY)

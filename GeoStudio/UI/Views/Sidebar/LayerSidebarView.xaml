@@ -49,14 +49,20 @@
         <!-- Sidebar Layer Item DataTemplate -->
         <DataTemplate x:Key="LayerItemDataTemplate">
             <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,7" Margin="0,1" Background="#FFFFFF"
-                    Cursor="Hand" MouseLeftButtonDown="LayerItem_MouseLeftButtonDown"
-                    ToolTip="Double-click to open Layer Options &amp; Tools (Right-click for options)">
+                    Cursor="Hand"
+                    MouseLeftButtonDown="LayerItem_MouseLeftButtonDown"
+                    ToolTip="Drag to reorder layers • Double-click for Layer Options &amp; Tools (Right-click for options)">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="#F8FAFC"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                <Setter Property="Background" Value="#EFF6FF"/>
+                                <Setter Property="BorderBrush" Value="#3B82F6"/>
+                                <Setter Property="Opacity" Value="0.88"/>
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
@@ -202,7 +208,10 @@
 
             <!-- Layer Items List -->
             <ScrollViewer Grid.Row="2" Margin="6,2" VerticalScrollBarVisibility="Auto">
-                <ItemsControl x:Name="LayersListControl" ItemTemplate="{StaticResource LayerItemDataTemplate}"/>
+                <ItemsControl x:Name="LayersListControl" ItemTemplate="{StaticResource LayerItemDataTemplate}"
+                              MouseMove="LayersListControl_MouseMove"
+                              MouseLeftButtonUp="LayersListControl_MouseLeftButtonUp"
+                              LostMouseCapture="LayersListControl_LostMouseCapture"/>
             </ScrollViewer>
 
             <!-- Bottom Quick-Add Buttons: Vector, Raster / DEM -->

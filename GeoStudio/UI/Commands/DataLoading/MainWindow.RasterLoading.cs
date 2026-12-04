@@ -184,8 +184,7 @@ namespace GeoStudio
                         Palette = _activeRasterPalette
                     };
                     _activeRasterLayerId = layer.Id;
-                    Layers.Add(layer);
-                    UpdateLayerCount();
+                    AddLayerToTop(layer);
 
                     PostMessageToMap(new
                     {
@@ -209,6 +208,7 @@ namespace GeoStudio
                         isSpectral = isSpectral,
                         opacity = layer.Opacity
                     });
+                    SyncLayerOrderToMap();
 
                     if (string.IsNullOrEmpty(meta.PreviewUrl))
                     {

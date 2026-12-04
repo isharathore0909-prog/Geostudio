@@ -32,7 +32,7 @@ body {
   cursor: default;
 }
 
-/* Point Cloud WebGL Canvas Overlay */
+/* Point Cloud Canvas Overlay (composited via OpenLayers layer for z-order support) */
 #pointCloudCanvas {
   position: absolute;
   top: 0;
@@ -40,5 +40,4 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 5;
 }

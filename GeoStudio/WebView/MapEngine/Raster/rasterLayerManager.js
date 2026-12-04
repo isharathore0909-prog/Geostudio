@@ -161,9 +161,12 @@ function addRasterLayer(data) {
     map.addLayer(overviewLayer);
   }
 
+  const overviewRef = map.getLayers().getArray().find(l => l.get('id') === 'raster_img_' + data.id);
+  const hiresZ = overviewRef && typeof overviewRef.getZIndex() === 'number' ? overviewRef.getZIndex() + 1 : 8;
+
   if (!hiresRasterLayer) {
     hiresRasterLayer = new ol.layer.Image({
-      zIndex: 8,
+      zIndex: hiresZ,
       opacity: initOpacity,
       visible: initVisible
     });
@@ -173,6 +176,7 @@ function addRasterLayer(data) {
     hiresRasterLayer.setVisible(initVisible);
     map.addLayer(hiresRasterLayer);
   } else {
+    hiresRasterLayer.setZIndex(hiresZ);
     hiresRasterLayer.setOpacity(initOpacity);
     hiresRasterLayer.setVisible(initVisible);
   }

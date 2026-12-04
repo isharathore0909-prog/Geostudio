@@ -194,6 +194,9 @@ function handleHostMessage(msg) {
     case 'setLayerOpacity':
       handleSetLayerOpacity(msg);
       break;
+    case 'setLayerOrder':
+      if (typeof handleSetLayerOrder === 'function') handleSetLayerOrder(msg);
+      break;
     case 'addVectorLayer':
       handleAddVectorLayer(msg);
       break;

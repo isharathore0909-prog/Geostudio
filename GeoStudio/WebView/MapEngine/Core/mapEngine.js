@@ -45,9 +45,39 @@ if (typeof window.GeoStudioWebGLVector !== 'undefined' && typeof window.GeoStudi
   webGlVectorLayer = window.GeoStudioWebGLVector.createLayer();
 }
 
+let pointCloudOlLayer = null;
+if (typeof pcCanvas !== 'undefined' && pcCanvas) {
+  pcCanvas.style.position = 'absolute';
+  pcCanvas.style.left = '0';
+  pcCanvas.style.top = '0';
+  pcCanvas.style.width = '100%';
+  pcCanvas.style.height = '100%';
+  pcCanvas.style.pointerEvents = 'none';
+  pointCloudOlLayer = new ol.layer.Layer({
+    properties: { id: 'pointcloud_layer', type: 'PointCloud', name: 'Point Cloud' },
+    render: function () {
+      if (typeof renderPointCloud === 'function') {
+        renderPointCloud();
+      }
+      return pcCanvas;
+    },
+    zIndex: 18
+  });
+}
+
 const map = new ol.Map({
   target: 'map',
-  layers: [rasterLayer, vectorLayer, ...(webGlVectorLayer ? [webGlVectorLayer] : []), measureLayer, profileLayer, clipMaskLayer, selectionLayer, markerLayer],
+  layers: [
+    rasterLayer,
+    vectorLayer,
+    ...(webGlVectorLayer ? [webGlVectorLayer] : []),
+    ...(pointCloudOlLayer ? [pointCloudOlLayer] : []),
+    measureLayer,
+    profileLayer,
+    clipMaskLayer,
+    selectionLayer,
+    markerLayer
+  ],
   overlays: mapPopupOverlay ? [mapPopupOverlay] : [],
   view: mapView,
   controls: ol.control.defaults.defaults().extend([
@@ -63,8 +93,6 @@ const map = new ol.Map({
     })
   ])
 });
-
-map.on('postrender', renderPointCloud);
 
 function postToHost(message) {
   if (window.chrome && window.chrome.webview) {

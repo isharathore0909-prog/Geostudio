@@ -1,5 +1,7 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using GeoStudio.Models;
@@ -8,6 +10,12 @@ namespace GeoStudio.UI.Views.Sidebar
 {
     public partial class LayerSidebarView : UserControl
     {
+        private Point _dragStartPoint;
+        private double _lastPointerY;
+        private double _lastSwapY;
+        private LayerItem? _draggedLayer;
+        private bool _isDragging;
+
         public LayerSidebarView()
         {
             InitializeComponent();
@@ -17,20 +25,129 @@ namespace GeoStudio.UI.Views.Sidebar
 
         private void LayerItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.OriginalSource is DependencyObject dep &&
+                (FindVisualParent<CheckBox>(dep) != null ||
+                 FindVisualParent<ToggleButton>(dep) != null ||
+                 FindVisualParent<Button>(dep) != null))
+            {
+                return;
+            }
+
             if (e.ClickCount == 2)
             {
-                // Do not trigger options if the user was double-clicking directly on the checkbox
-                if (e.OriginalSource is DependencyObject dep && FindVisualParent<CheckBox>(dep) != null)
-                {
-                    return;
-                }
-
+                EndDrag();
                 e.Handled = true;
                 if (sender is FrameworkElement fe && fe.DataContext is LayerItem layer)
                 {
                     Main?.OpenLayerOptions(layer);
                 }
+                return;
             }
+
+            if (e.ClickCount == 1 && sender is FrameworkElement element && element.DataContext is LayerItem dragLayer)
+            {
+                _dragStartPoint = e.GetPosition(LayersListControl);
+                _lastPointerY = _dragStartPoint.Y;
+                _lastSwapY = _dragStartPoint.Y;
+                _draggedLayer = dragLayer;
+                LayersListControl.CaptureMouse();
+            }
+        }
+
+        private void LayersListControl_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || _draggedLayer == null)
+            {
+                if (_isDragging) EndDrag();
+                return;
+            }
+
+            Point currentPos = e.GetPosition(LayersListControl);
+            if (!_isDragging)
+            {
+                Vector diff = _dragStartPoint - currentPos;
+                if (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
+                    Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
+                {
+                    _isDragging = true;
+                    _draggedLayer.IsDragging = true;
+                    LayersListControl.Cursor = Cursors.SizeNS;
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            double deltaY = currentPos.Y - _lastPointerY;
+            _lastPointerY = currentPos.Y;
+
+            if (Main == null || Math.Abs(currentPos.Y - _lastSwapY) < 6)
+            {
+                return;
+            }
+
+            LayerItem? targetLayer = FindLayerAtPoint(currentPos);
+            if (targetLayer == null || ReferenceEquals(targetLayer, _draggedLayer))
+            {
+                return;
+            }
+
+            int srcIdx = Main.Layers.IndexOf(_draggedLayer);
+            int tgtIdx = Main.Layers.IndexOf(targetLayer);
+            if (srcIdx < 0 || tgtIdx < 0 || srcIdx == tgtIdx)
+            {
+                return;
+            }
+
+            // Only swap in the direction the user is actively dragging to prevent oscillation
+            if ((tgtIdx < srcIdx && deltaY <= 0) || (tgtIdx > srcIdx && deltaY >= 0))
+            {
+                _lastSwapY = currentPos.Y;
+                Main.MoveLayer(_draggedLayer, targetLayer);
+            }
+        }
+
+        private void LayersListControl_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            EndDrag();
+        }
+
+        private void LayersListControl_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            EndDrag();
+        }
+
+        private void EndDrag()
+        {
+            if (_draggedLayer != null)
+            {
+                _draggedLayer.IsDragging = false;
+                _draggedLayer = null;
+            }
+            _isDragging = false;
+            LayersListControl.ClearValue(CursorProperty);
+            if (LayersListControl.IsMouseCaptured)
+            {
+                LayersListControl.ReleaseMouseCapture();
+            }
+        }
+
+        private LayerItem? FindLayerAtPoint(Point pointInList)
+        {
+            for (int i = 0; i < LayersListControl.Items.Count; i++)
+            {
+                if (LayersListControl.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement container)
+                {
+                    Point topLeft = container.TranslatePoint(new Point(0, 0), LayersListControl);
+                    var bounds = new Rect(topLeft, new Size(container.ActualWidth, container.ActualHeight));
+                    if (bounds.Contains(pointInList))
+                    {
+                        return LayersListControl.Items[i] as LayerItem;
+                    }
+                }
+            }
+            return null;
         }
 
         private void MenuLayerOptions_Click(object s, RoutedEventArgs e)

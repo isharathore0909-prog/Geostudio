@@ -39,7 +39,7 @@ const measureLayer = new ol.layer.Vector({
       stroke: new ol.style.Stroke({ color: '#ffffff', width: 2 })
     })
   }),
-  zIndex: 15
+  zIndex: 1005
 });
 
 const profileSource = new ol.source.Vector({ wrapX: false });
@@ -93,7 +93,7 @@ const profileLayer = new ol.layer.Vector({
     }
     return styles;
   },
-  zIndex: 20
+  zIndex: 1010
 });
 
 const clipMaskSource = new ol.source.Vector({ wrapX: false });
@@ -104,7 +104,7 @@ const clipMaskLayer = new ol.layer.Vector({
     fill: new ol.style.Fill({ color: 'rgba(225, 29, 72, 0.2)' }),
     stroke: new ol.style.Stroke({ color: '#E11D48', width: 2.5, lineDash: [6, 4] })
   }),
-  zIndex: 35
+  zIndex: 1020
 });
 
 // Interactive Feature Selection Source & Layer
@@ -128,7 +128,7 @@ const selectionLayer = new ol.layer.Vector({
       })
     ];
   },
-  zIndex: 35
+  zIndex: 1025
 });
 
 // Interactive Pin & Coordinate Markers Layer
@@ -157,5 +157,5 @@ const markerLayer = new ol.layer.Vector({
       })
     ];
   },
-  zIndex: 40
+  zIndex: 1030
 });

@@ -99,8 +99,7 @@ namespace GeoStudio
                 }
                 catch { }
 
-                Layers.Add(layer);
-                UpdateLayerCount();
+                AddLayerToTop(layer);
                 _activePointCloudBatch = sampleResult.Batch;
                 _lidarClassifiedWithSmrf = sampleResult.Batch.c != null && System.Linq.Enumerable.Any(sampleResult.Batch.c, c => c >= 3 && c <= 5);
                 _activeLidarClassificationState = null;
@@ -121,6 +120,7 @@ namespace GeoStudio
                     fileHasRgb = sampleResult.HasRgb,
                     totalPoints = sampleResult.TotalPoints
                 });
+                SyncLayerOrderToMap();
 
                 if (ProgressBarFileLoad != null) ProgressBarFileLoad.Visibility = Visibility.Collapsed;
                 if (TxtBenchmarkTotalTime != null) TxtBenchmarkTotalTime.Text = $"{readMs} ms";
