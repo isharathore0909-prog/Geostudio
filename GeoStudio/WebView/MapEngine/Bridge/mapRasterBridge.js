@@ -26,11 +26,12 @@ function handleUpdateRasterOverview(msg) {
     activeRasterInfo.renderStartTime = performance.now();
     if (msg.shaderMode !== undefined) activeRasterInfo.shaderMode = msg.shaderMode;
     if (msg.palette !== undefined) activeRasterInfo.palette = msg.palette;
+    if (msg.isElevation !== undefined) activeRasterInfo.isElevation = !!msg.isElevation;
     if (msg.minElev !== undefined && msg.minElev !== null) activeRasterInfo.minElev = Number(msg.minElev);
     if (msg.maxElev !== undefined && msg.maxElev !== null) activeRasterInfo.maxElev = Number(msg.maxElev);
   }
 
-  const sMode = msg.shaderMode || (activeRasterInfo ? activeRasterInfo.shaderMode : 'atlas');
+  const sMode = msg.shaderMode !== undefined ? msg.shaderMode : (activeRasterInfo ? activeRasterInfo.shaderMode : null);
   const sPal = msg.palette !== undefined ? msg.palette : (activeRasterInfo ? activeRasterInfo.palette : null);
   const sMin = (msg.minElev !== undefined && msg.minElev !== null) ? Number(msg.minElev) : (activeRasterInfo ? activeRasterInfo.minElev : null);
   const sMax = (msg.maxElev !== undefined && msg.maxElev !== null) ? Number(msg.maxElev) : (activeRasterInfo ? activeRasterInfo.maxElev : null);

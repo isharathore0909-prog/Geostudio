@@ -93,6 +93,9 @@
                     <ToggleButton Grid.Row="0" Grid.Column="0" IsChecked="{Binding IsLidarTreeExpanded}"
                                   Visibility="{Binding IsClassificationActive, Converter={StaticResource BoolToVis}}"
                                   Style="{StaticResource ExpandCollapseToggleStyle}" Margin="0,2,2,0" VerticalAlignment="Top"/>
+                    <ToggleButton Grid.Row="0" Grid.Column="0" IsChecked="{Binding IsLulcTreeExpanded}"
+                                  Visibility="{Binding HasLulcClasses, Converter={StaticResource BoolToVis}}"
+                                  Style="{StaticResource ExpandCollapseToggleStyle}" Margin="0,2,2,0" VerticalAlignment="Top"/>
 
                     <!-- Visibility Checkbox -->
                     <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding IsVisible}" VerticalAlignment="Top" Margin="0,2,8,0"
@@ -146,6 +149,32 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Sub-layer LULC Class Legend (Color Swatch + Class Label) -->
+                    <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="14,4,0,2" Padding="6,2,2,4"
+                            Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1,0,0,0"
+                            Visibility="{Binding IsLulcLegendVisible, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl ItemsSource="{Binding LulcClasses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,1.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Color Swatch -->
+                                        <Border Grid.Column="0" Width="10" Height="10" CornerRadius="2" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                Background="{Binding ColorHex}" BorderBrush="#94A3B8" BorderThickness="0.5"/>
+
+                                        <!-- Class Label -->
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="10" Foreground="#334155" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="165" ToolTip="{Binding Label}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Border>
                 </Grid>
             </Border>

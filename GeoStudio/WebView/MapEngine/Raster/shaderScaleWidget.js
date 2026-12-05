@@ -191,8 +191,14 @@ function updateShaderScaleWidget(shaderMode, palette, minElev, maxElev) {
     return;
   }
 
-  const key = (shaderMode || 'atlas').toLowerCase();
-  const palKey = (palette || '').toLowerCase();
+  const key = (shaderMode || '').toLowerCase().trim();
+  const palKey = (palette || '').toLowerCase().trim();
+
+  // Never show elevation/shader legend for RGB, paletted/LULC, or unstyled rasters
+  if (!key || key === 'none' || key === 'rgb' || key === 'paletted' || key === 'lulc' || key === 'singlecolor' || key === 'contours') {
+    widget.style.display = 'none';
+    return;
+  }
 
   let cfg = SHADER_SCALES[key];
   if (!cfg && palKey) {
@@ -205,7 +211,17 @@ function updateShaderScaleWidget(shaderMode, palette, minElev, maxElev) {
     else if (palKey.includes('ndbi')) cfg = SHADER_SCALES['ndbi'];
     else if (palKey.includes('nbr')) cfg = SHADER_SCALES['nbr'];
   }
-  if (!cfg) cfg = SHADER_SCALES['atlas'];
+
+  if (!cfg) {
+    widget.style.display = 'none';
+    return;
+  }
+
+  // Elevation legend is shown ONLY for DEM / DTM / DSM elevation rasters
+  if (cfg.isElevation && typeof activeRasterInfo !== 'undefined' && activeRasterInfo && !activeRasterInfo.isElevation) {
+    widget.style.display = 'none';
+    return;
+  }
 
   const iconEl = document.getElementById('shaderScaleIcon');
   const titleEl = document.getElementById('shaderScaleTitle');

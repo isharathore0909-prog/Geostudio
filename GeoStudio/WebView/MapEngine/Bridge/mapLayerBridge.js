@@ -142,7 +142,9 @@ function handleToggleLayer(msg) {
       if (isRasterTarget && typeof hideShaderScaleWidget === 'function') hideShaderScaleWidget();
     } else {
       if (isRasterTarget) {
-        if (typeof updateShaderScaleWidget === 'function') updateShaderScaleWidget();
+        if (typeof updateShaderScaleWidget === 'function') {
+          updateShaderScaleWidget(activeRasterInfo.shaderMode, activeRasterInfo.palette, activeRasterInfo.minElev, activeRasterInfo.maxElev);
+        }
         if (mapView.getZoom() >= 12) {
           clearTimeout(rasterDebounceTimer);
           rasterDebounceTimer = setTimeout(requestHighResRasterWindow, 60);

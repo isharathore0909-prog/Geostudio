@@ -177,14 +177,38 @@ namespace GeoStudio
                         BoundingBox = meta.BoundingBox,
                         Details = details,
                         ColorHex = isThermal ? "#F97316" : (isClassified ? "#10B981" : (isSpectral ? "#0284C7" : (meta.IsElevation ? "#10B981" : "#D97706"))),
-                        IsElevation = meta.IsElevation && !isThermal,
+                        IsElevation = meta.IsElevation && !isThermal && !isSpectral && !isClassified,
                         MinElevation = meta.MinElevation,
                         MaxElevation = meta.MaxElevation,
                         ShaderMode = _activeRasterShaderMode,
                         Palette = _activeRasterPalette
                     };
+
                     _activeRasterLayerId = layer.Id;
                     AddLayerToTop(layer);
+
+                    if (isClassified)
+                    {
+                        string fileForScan = selectedFile;
+                        _ = System.Threading.Tasks.Task.Run(() =>
+                        {
+                            try
+                            {
+                                var extractedClasses = GeoStudio.Raster.Services.RasterSymbologyService.ExtractOrScanClasses(fileForScan);
+                                var visibleList = System.Linq.Enumerable.ToList(
+                                    System.Linq.Enumerable.Where(extractedClasses, c => c.Value != 0 && c.A > 0));
+                                if (visibleList.Count > 0)
+                                {
+                                    Dispatcher.InvokeAsync(() =>
+                                    {
+                                        layer.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem>(visibleList);
+                                        layer.IsLulcTreeExpanded = true;
+                                    });
+                                }
+                            }
+                            catch { }
+                        });
+                    }
 
                     PostMessageToMap(new
                     {

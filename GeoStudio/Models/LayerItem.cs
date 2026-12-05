@@ -47,6 +47,8 @@ namespace GeoStudio.Models
         private System.Collections.ObjectModel.ObservableCollection<GeoStudio.PointCloud.LidarClassItemViewModel> _lidarClasses = new();
         private bool _isLidarTreeExpanded = false;
         private bool _isClassificationActive = false;
+        private System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem> _lulcClasses = new();
+        private bool _isLulcTreeExpanded = true;
 
         public System.Collections.ObjectModel.ObservableCollection<GeoStudio.PointCloud.LidarClassItemViewModel> LidarClasses
         {
@@ -91,6 +93,36 @@ namespace GeoStudio.Models
                 }
             }
         }
+
+        public System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem> LulcClasses
+        {
+            get => _lulcClasses;
+            set
+            {
+                _lulcClasses = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasLulcClasses));
+                OnPropertyChanged(nameof(IsLulcLegendVisible));
+            }
+        }
+
+        public bool HasLulcClasses => _lulcClasses != null && _lulcClasses.Count > 0;
+
+        public bool IsLulcTreeExpanded
+        {
+            get => _isLulcTreeExpanded;
+            set
+            {
+                if (_isLulcTreeExpanded != value)
+                {
+                    _isLulcTreeExpanded = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(IsLulcLegendVisible));
+                }
+            }
+        }
+
+        public bool IsLulcLegendVisible => HasLulcClasses && _isLulcTreeExpanded;
 
         public bool UseGpuAcceleration
         {

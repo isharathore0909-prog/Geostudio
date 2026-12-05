@@ -92,8 +92,11 @@ function addRasterLayer(data) {
     visible: initVisible
   };
 
-  if (data.isElevation || data.shaderMode || (data.minElev !== undefined && data.minElev !== null)) {
-    updateShaderScaleWidget(data.shaderMode || 'atlas', data.palette, data.minElev, data.maxElev);
+  const initShaderMode = data.shaderMode || (data.isElevation ? 'atlas' : null);
+  if ((data.isElevation || initShaderMode) && typeof updateShaderScaleWidget === 'function') {
+    updateShaderScaleWidget(initShaderMode, data.palette, data.minElev, data.maxElev);
+  } else if (typeof hideShaderScaleWidget === 'function') {
+    hideShaderScaleWidget();
   }
 
   const minX = data.bounds[0];
@@ -216,6 +219,12 @@ function updateRasterLayerStyle(data) {
   if (activeRasterInfo && activeRasterInfo.id === data.id) {
     activeRasterInfo.shaderMode = data.shaderMode;
     activeRasterInfo.palette = data.palette;
+    if (data.isElevation !== undefined) {
+      activeRasterInfo.isElevation = !!data.isElevation;
+    }
+    if (activeRasterInfo.visible !== false && typeof updateShaderScaleWidget === 'function') {
+      updateShaderScaleWidget(activeRasterInfo.shaderMode, activeRasterInfo.palette, activeRasterInfo.minElev, activeRasterInfo.maxElev);
+    }
     if (hiresRasterLayer && activeRasterInfo.visible !== false) {
       requestHighResRasterWindow();
     }

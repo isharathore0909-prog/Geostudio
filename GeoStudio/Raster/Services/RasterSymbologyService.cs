@@ -112,6 +112,40 @@ namespace GeoStudio.Raster.Services
             return (0, 0, 0, 255);
         }
 
+        private static HashSet<byte>? ScanPresentValues(Band b1, int rasterXSize, int rasterYSize)
+        {
+            try
+            {
+                int sampleW = Math.Min(256, rasterXSize);
+                int sampleH = Math.Min(256, rasterYSize);
+                byte[] buf = new byte[sampleW * sampleH];
+                int ovrCount = b1.GetOverviewCount();
+                if (ovrCount > 0)
+                {
+                    int bestIdx = 0;
+                    for (int o = 0; o < ovrCount; o++)
+                    {
+                        var ovr = b1.GetOverview(o);
+                        if (ovr != null && ovr.XSize >= sampleW)
+                        {
+                            bestIdx = o;
+                        }
+                    }
+                    var ovrBand = b1.GetOverview(bestIdx);
+                    ovrBand.ReadRaster(0, 0, ovrBand.XSize, ovrBand.YSize, buf, sampleW, sampleH, 0, 0);
+                }
+                else
+                {
+                    b1.ReadRaster(0, 0, rasterXSize, rasterYSize, buf, sampleW, sampleH, 0, 0);
+                }
+                return new HashSet<byte>(buf);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static List<RasterClassItem> ExtractOrScanClasses(string filePath)
         {
             var classes = new List<RasterClassItem>();
@@ -125,35 +159,23 @@ namespace GeoStudio.Raster.Services
             ColorTable? ct = null;
             try { ct = b1.GetRasterColorTable(); } catch { }
 
+            HashSet<byte>? presentVals = ScanPresentValues(b1, ds.RasterXSize, ds.RasterYSize);
+
             if (ct != null && ct.GetCount() > 0)
             {
                 int cnt = ct.GetCount();
-                HashSet<byte>? presentVals = null;
-                if (cnt > 32)
-                {
-                    try
-                    {
-                        int sW = Math.Min(512, ds.RasterXSize);
-                        int sH = Math.Min(512, ds.RasterYSize);
-                        byte[] sBuf = new byte[sW * sH];
-                        b1.ReadRaster(0, 0, ds.RasterXSize, ds.RasterYSize, sBuf, sW, sH, 0, 0);
-                        presentVals = new HashSet<byte>(sBuf);
-                    }
-                    catch { }
-                }
-
                 for (int i = 0; i < cnt; i++)
                 {
+                    if (presentVals != null && presentVals.Count > 0 && !presentVals.Contains((byte)i))
+                    {
+                        continue;
+                    }
+
                     ColorEntry entry = ct.GetColorEntry(i);
                     byte r = (byte)Math.Clamp((int)entry.c1, 0, 255);
                     byte g = (byte)Math.Clamp((int)entry.c2, 0, 255);
                     byte b = (byte)Math.Clamp((int)entry.c3, 0, 255);
                     byte a = (byte)Math.Clamp((int)entry.c4, 0, 255);
-
-                    if (presentVals != null && !presentVals.Contains((byte)i) && !Lulc22Taxonomy.ContainsKey(i) && (a == 0 || (r == 0 && g == 0 && b == 0)))
-                    {
-                        continue;
-                    }
 
                     if (i == 0) a = 0; // Class 0 outside AOI transparent
 
@@ -173,14 +195,12 @@ namespace GeoStudio.Raster.Services
                 if (classes.Count > 0) return classes;
             }
 
-            // Fallback: scan unique integer values from small sample window
-            int sampleW = Math.Min(512, ds.RasterXSize);
-            int sampleH = Math.Min(512, ds.RasterYSize);
-            byte[] buf = new byte[sampleW * sampleH];
-            b1.ReadRaster(0, 0, ds.RasterXSize, ds.RasterYSize, buf, sampleW, sampleH, 0, 0);
+            bool isLulcFile = filePath.Contains("LULC", StringComparison.OrdinalIgnoreCase) ||
+                              filePath.Contains("LandCover", StringComparison.OrdinalIgnoreCase) ||
+                              filePath.Contains("Classification", StringComparison.OrdinalIgnoreCase);
 
-            var uniqueVals = buf.Distinct().OrderBy(v => v).ToList();
-            bool isLulcMatched = uniqueVals.Any(v => v is 11 or 12 or 13 or 41 or 42 or 60 or 61 or 62 or 81 or 82);
+            var uniqueVals = (presentVals ?? new HashSet<byte>()).OrderBy(v => v).ToList();
+            bool isLulcMatched = isLulcFile || uniqueVals.Any(v => v is 10 or 11 or 12 or 13 or 20 or 30 or 40 or 41 or 42 or 50 or 60 or 61 or 62 or 80 or 81 or 82 or 90 or 91 or 92 or 95 or 100);
 
             foreach (var val in uniqueVals)
             {
@@ -195,14 +215,19 @@ namespace GeoStudio.Raster.Services
                     var (r, g, b, a) = ParseHexToRgba(tax.Hex);
                     classes.Add(new RasterClassItem { Value = val, Label = tax.Name, ColorHex = tax.Hex, R = r, G = g, B = b, A = a });
                 }
-                else
+                else if (!isLulcFile)
                 {
-                    // Generate visually distinct categorical color
+                    // Generate visually distinct categorical color for non-LULC discrete rasters
                     double hue = (val * 137.508) % 360.0; // golden ratio distribution
                     var (r, g, b) = HslToRgb(hue / 360.0, 0.75, 0.50);
                     string hex = $"#{r:X2}{g:X2}{b:X2}";
                     classes.Add(new RasterClassItem { Value = val, Label = $"Class {val}", ColorHex = hex, R = r, G = g, B = b, A = 255 });
                 }
+            }
+
+            if (isLulcFile && !classes.Any(c => c.Value != 0 && c.A > 0))
+            {
+                return GetLulc22Preset();
             }
 
             return classes;

@@ -155,18 +155,24 @@ namespace GeoStudio.UI.Dialogs.Raster
                     }
                 }
                 RasterSymbologyService.LayerCustomLuts[_layer.FilePath] = customLut;
+                _layer.IsElevation = false;
+                _layer.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<RasterClassItem>(
+                    _classes.Where(c => c.Value != 0 && c.A > 0 && c.IsVisible));
             }
             else if (mode == "pseudocolor")
             {
                 string ramp = (ComboColorRamp.SelectedItem as ComboBoxItem)?.Tag as string ?? "GLOBAL_MAPPER_ATLAS";
                 _layer.ShaderMode = "atlas";
                 _layer.Palette = ramp;
+                _layer.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<RasterClassItem>();
                 RasterSymbologyService.LayerCustomLuts.Remove(_layer.FilePath);
             }
             else if (mode == "multiband")
             {
                 _layer.ShaderMode = "rgb";
                 _layer.Palette = null;
+                _layer.IsElevation = false;
+                _layer.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<RasterClassItem>();
                 RasterSymbologyService.LayerCustomLuts.Remove(_layer.FilePath);
             }
             else if (mode == "hillshade")
@@ -228,6 +234,7 @@ namespace GeoStudio.UI.Dialogs.Raster
                         imageUri = meta.PreviewUrl,
                         shaderMode = _layer.ShaderMode,
                         palette = _layer.Palette,
+                        isElevation = _layer.IsElevation,
                         opacity = _layer.Opacity,
                         blendMode = blendMode,
                         filter = cssFilter
