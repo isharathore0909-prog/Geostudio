@@ -114,6 +114,18 @@ namespace GeoStudio.UI.Views.Ribbon
             win.ShowDialog();
         }
 
+        private void MenuRadarCalibration_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.RadarCalibrationWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+
+        private void MenuThermalNoise_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.ThermalNoiseWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+
         private void MenuLandsatLst_Click(object s, RoutedEventArgs e)
         {
             var win = new GeoStudio.UI.Dialogs.Raster.LandsatLstWindow { Owner = Application.Current.MainWindow };

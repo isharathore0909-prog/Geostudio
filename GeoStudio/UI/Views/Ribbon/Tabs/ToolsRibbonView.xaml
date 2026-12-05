@@ -127,13 +127,31 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="EVI" Tag="/Resources/Icons/evi.png" ToolTip="Enhanced Vegetation Index (Canopy Structure &amp; Biomass)" Click="MenuEvi_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="NDBI" Tag="/Resources/Icons/ndbi.png" ToolTip="Normalized Difference Built-up Index (Urban Extent)" Click="MenuNdbi_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="NBR" Tag="/Resources/Icons/nbr.png" ToolTip="Normalized Burn Ratio (Wildfire &amp; Burn Severity)" Click="MenuNbr_Click"/>
+                </StackPanel>
+                <TextBlock Text="Spectral Indices" Style="{StaticResource RustGisGroupLabel}"/>
+            </StackPanel>
+
+            <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
+
+            <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="False Color" Tag="/Resources/Icons/false_color.png" ToolTip="Standard Infrared False-Color Composite (NIR / Red / Green)" Click="MenuFalseColor_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/classify_veg.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Flood Map" Tag="/Resources/Icons/ndwi.png" ToolTip="Sentinel-1 SAR Deep Learning Flood Mapping (.pth / Otsu)" Click="MenuFloodMapping_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Speckle Filter" Tag="/Resources/Icons/configure.png" ToolTip="Adaptive SAR &amp; Raster Speckle Filter (Enhanced Lee, Frost, Kuan, Local Sigma)" Click="MenuSpeckleFilter_Click"/>
                     <Button x:Name="BtnRibbonLandsatLst" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Landsat LST" Tag="/Resources/Icons/elevation.png" ToolTip="Landsat Calibration &amp; Split-Window Thermal LST" Click="MenuLandsatLst_Click"/>
                 </StackPanel>
-                <TextBlock Text="Spectral &amp; Land Cover" Style="{StaticResource RustGisGroupLabel}"/>
+                <TextBlock Text="Composites &amp; Mapping" Style="{StaticResource RustGisGroupLabel}"/>
+            </StackPanel>
+
+            <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
+
+            <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="SAR Calibrate" Tag="/Resources/Icons/control_center.png" ToolTip="SAR Radiometric Calibration (Sentinel-1 Sigma0 / Gamma0 / Beta0)" Click="MenuRadarCalibration_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Noise Removal" Tag="/Resources/Icons/blend_mode.png" ToolTip="Sentinel-1 Thermal Noise Removal (noise-*.xml Range + Azimuth LUTs)" Click="MenuThermalNoise_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Speckle Filter" Tag="/Resources/Icons/shader.png" ToolTip="Adaptive SAR &amp; Raster Speckle Filter (Enhanced Lee, Frost, Kuan, Local Sigma)" Click="MenuSpeckleFilter_Click"/>
+                </StackPanel>
+                <TextBlock Text="SAR Processing" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
         </StackPanel>
 

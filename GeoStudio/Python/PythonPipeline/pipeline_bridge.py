@@ -48,6 +48,8 @@ TASK_MODULE_MAP = {
     "lulc_intelligence": ("lulc_tasks", "task_lulc_intelligence"),
     "flood_s1": ("flood_s1_tasks", "task_flood_s1"),
     "speckle_filter": ("speckle_tasks", "task_speckle_filter"),
+    "radar_backscatter": ("radar_calibration_tasks", "task_radar_backscatter"),
+    "thermal_noise_removal": ("radar_calibration_tasks", "task_thermal_noise_removal"),
     "toposheet_georeference": ("toposheet_tasks", "task_toposheet_georeference"),
     "soi_calc": ("toposheet_tasks", "task_soi_calc"),
 

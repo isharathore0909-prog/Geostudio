@@ -1,0 +1,129 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Raster.RadarCalibrationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:GeoStudio.UI.Components"
+        Title="SAR Radiometric Calibration &amp; Thermal Noise Removal"
+        Height="610" Width="740" MinHeight="520" MinWidth="650"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC" Foreground="#0F172A"
+        FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
+
+    <Grid Margin="16,14,16,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10" Padding="0,0,4,0">
+            <StackPanel>
+                <Border Style="{StaticResource DialogCard}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <!-- Input SAR Raster -->
+                        <components:LayerPicker x:Name="PickerInput"
+                            Label="Input SAR Raster (Sentinel-1 measurement/*.tiff, PALSAR, or GeoTIFF):"
+                            BrowseTitle="Select SAR Raster"
+                            BrowseFilter="SAR GeoTIFF / TIFF (*.tif;*.tiff;*.vrt;*.img)|*.tif;*.tiff;*.vrt;*.img|All Files (*.*)|*.*"
+                            SelectionChanged="PickerInput_SelectionChanged"/>
+
+                        <!-- Sensor / Mode -->
+                        <StackPanel Margin="0,4,0,8">
+                            <TextBlock Text="Sensor / Calibration Mode:" FontWeight="SemiBold" FontSize="12" Foreground="#1E293B" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="CmbSensor" Height="30" FontSize="12" SelectedIndex="0" SelectionChanged="CmbSensor_SelectionChanged">
+                                <ComboBoxItem Content="Sentinel-1 GRD (calibration-*.xml LUT + Thermal Noise)" Tag="sentinel1"/>
+                                <ComboBoxItem Content="Generic SAR (Linear &lt;-&gt; dB / DN Offset)" Tag="generic"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Method-Specific Parameters -->
+                        <Border Background="#F1F5F9" CornerRadius="6" Padding="10,8" Margin="0,2,0,8">
+                            <StackPanel>
+                                <!-- Sentinel-1 Panel -->
+                                <StackPanel x:Name="PanelSentinel1" Visibility="Visible">
+                                    <TextBlock Text="Backscatter Coefficient:" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="CmbCalType" Height="28" FontSize="11.5" SelectedIndex="0" SelectionChanged="CmbCalType_SelectionChanged" Margin="0,0,0,6">
+                                        <ComboBoxItem Content="Sigma0 (σ⁰) — Ground Range (Recommended for Flood Mapping)" Tag="sigma0"/>
+                                        <ComboBoxItem Content="Gamma0 (γ⁰) — Slant-Range Normal (Forest / Moderate Slopes)" Tag="gamma0"/>
+                                        <ComboBoxItem Content="Beta0 (β⁰) — Radar Brightness (Before Terrain Flattening)" Tag="beta0"/>
+                                    </ComboBox>
+
+                                    <CheckBox x:Name="ChkThermalNoise"
+                                              Content="Apply Thermal Noise Removal (subtracts noise-*.xml Range + Azimuth LUTs)"
+                                              IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2,0,6"/>
+
+                                    <TextBlock Text="Calibration XML (auto-detected from .SAFE\annotation\calibration):" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TxtCalXml" Grid.Column="0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5" Background="White" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Background="#E2E8F0" BorderThickness="0" FontSize="11.5" Click="BtnBrowseCalXml_Click"/>
+                                    </Grid>
+
+                                    <TextBlock Text="Thermal Noise XML (optional, auto-detected from .SAFE\annotation\calibration):" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TxtNoiseXml" Grid.Column="0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5" Background="White" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Background="#E2E8F0" BorderThickness="0" FontSize="11.5" Click="BtnBrowseNoiseXml_Click"/>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Generic Panel -->
+                                <Grid x:Name="PanelGeneric" Visibility="Collapsed" Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                        <TextBlock Text="Conversion Mode" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
+                                        <ComboBox x:Name="CmbGenericMode" Height="26" FontSize="11.5" SelectedIndex="0">
+                                            <ComboBoxItem Content="Linear -&gt; Decibels (dB)" Tag="linear_to_db"/>
+                                            <ComboBoxItem Content="Decibels (dB) -&gt; Linear" Tag="db_to_linear"/>
+                                            <ComboBoxItem Content="Raw DN -&gt; dB (10*p*log10(DN) + CF)" Tag="generic_dn"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="3,0,3,0">
+                                        <TextBlock Text="Power Exp (p)" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
+                                        <TextBox x:Name="TxtPowerExp" Text="2.0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                                        <TextBlock Text="Offset CF (dB)" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
+                                        <TextBox x:Name="TxtOffsetDb" Text="0.0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Output Unit & Map Projection -->
+                                <CheckBox x:Name="ChkOutputDb"
+                                          Content="Output in Decibels (dB) — uncheck for Linear (recommended if running Speckle Filter next)"
+                                          IsChecked="False" FontSize="11.5" Foreground="#334155" Margin="0,4,0,2" Checked="ChkOutputDb_Changed" Unchecked="ChkOutputDb_Changed"/>
+                                <CheckBox x:Name="ChkWarpGcps"
+                                          Content="Warp embedded GCPs to WGS84 (EPSG:4326) map coordinates"
+                                          IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2,0,2"/>
+                                <CheckBox x:Name="ChkLoadToMap"
+                                          Content="Add calibrated raster to map canvas"
+                                          IsChecked="True" FontSize="11.5" Foreground="#334155" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Output Path -->
+                        <components:OutputPathPicker x:Name="PickerOutput" Margin="0,2,0,0"
+                            Label="Output Calibrated GeoTIFF Destination:"
+                            DialogTitle="Save Calibrated SAR GeoTIFF"
+                            HelperText="Streams 1024x1024 tiles into a Float32 LZW-compressed GeoTIFF."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1"
+            ActionText="📡 Calibrate SAR Backscatter"
+            ActionBackground="#0284C7"
+            StatusText="Select a Sentinel-1 measurement/*.tiff or SAR raster."
+            RunClick="BtnRun_Click"
+            CancelClick="BtnCancel_Click"/>
+    </Grid>
+</Window>
