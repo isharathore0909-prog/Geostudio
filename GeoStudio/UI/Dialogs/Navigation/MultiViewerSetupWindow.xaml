@@ -3,47 +3,31 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Title="Multi-Viewer Setup"
-        Height="350" Width="430"
+        Height="230" Width="380"
         WindowStartupLocation="CenterOwner"
         Background="#F8FAFC" Foreground="#0F172A"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <components:DialogHeader Grid.Row="0"
-            Icon="⊞" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Open Multi-Viewer Windows"
-            Description="Choose how many independent viewer windows to open. Each window lets you pick which layers to display."/>
-
-        <Border Grid.Row="1" Style="{StaticResource DialogCard}" Margin="0,0,0,14">
+        <Border Grid.Row="0" Style="{StaticResource DialogCard}" Margin="0,0,0,14">
             <StackPanel Orientation="Vertical">
                 <TextBlock Text="Number of Viewer Windows (N):" Style="{StaticResource DialogParamLabel}" Margin="0,0,0,6"/>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <TextBox x:Name="TxtViewerCount" Width="76" Height="30" VerticalContentAlignment="Center"
-                             HorizontalContentAlignment="Center" FontSize="13" FontWeight="SemiBold"
-                             BorderBrush="#CBD5E1" Text="2" Margin="0,0,10,0"/>
-                    <Button Content="2" Width="38" Height="30" Margin="0,0,6,0" Click="BtnPreset_Click" Tag="2"
-                            Background="#E2E8F0" BorderBrush="#CBD5E1" FontWeight="SemiBold" Cursor="Hand"/>
-                    <Button Content="3" Width="38" Height="30" Margin="0,0,6,0" Click="BtnPreset_Click" Tag="3"
-                            Background="#E2E8F0" BorderBrush="#CBD5E1" FontWeight="SemiBold" Cursor="Hand"/>
-                    <Button Content="4" Width="38" Height="30" Margin="0,0,6,0" Click="BtnPreset_Click" Tag="4"
-                            Background="#E2E8F0" BorderBrush="#CBD5E1" FontWeight="SemiBold" Cursor="Hand"/>
-                    <Button Content="6" Width="38" Height="30" Click="BtnPreset_Click" Tag="6"
-                            Background="#E2E8F0" BorderBrush="#CBD5E1" FontWeight="SemiBold" Cursor="Hand"/>
-                </StackPanel>
+                <TextBox x:Name="TxtViewerCount" Width="96" Height="30" VerticalContentAlignment="Center"
+                         HorizontalAlignment="Left" HorizontalContentAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                         BorderBrush="#CBD5E1" Text="2" Margin="0,0,0,12"/>
 
                 <CheckBox x:Name="ChkTileWindows" Content="Tile windows automatically on screen" IsChecked="True" Margin="0,0,0,6" FontSize="12"/>
                 <CheckBox x:Name="ChkSyncViews" Content="Synchronize pan &amp; zoom across windows" IsChecked="True" FontSize="12"/>
             </StackPanel>
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancel" Width="88" Height="32" Margin="0,0,8,0" IsCancel="True"
                     Background="#FFFFFF" BorderBrush="#CBD5E1" Foreground="#334155" Cursor="Hand"/>
             <Button Content="Open Viewers" Width="116" Height="32" IsDefault="True" Click="BtnOpen_Click"

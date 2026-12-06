@@ -51,6 +51,7 @@ TASK_MODULE_MAP = {
     "radar_backscatter": ("radar_calibration_tasks", "task_radar_backscatter"),
     "thermal_noise_removal": ("radar_calibration_tasks", "task_thermal_noise_removal"),
     "range_doppler_tc": ("range_doppler_tasks", "task_range_doppler_tc"),
+    "sar_scatter": ("sar_scatter_tasks", "task_sar_scatter"),
     "toposheet_georeference": ("toposheet_tasks", "task_toposheet_georeference"),
     "soi_calc": ("toposheet_tasks", "task_soi_calc"),
 

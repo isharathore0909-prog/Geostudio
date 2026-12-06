@@ -132,6 +132,12 @@ namespace GeoStudio.UI.Views.Ribbon
             win.ShowDialog();
         }
 
+        private void MenuSarScatterPlot_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.SarScatterPlotWindow { Owner = Application.Current.MainWindow };
+            win.Show();
+        }
+
         private void MenuLandsatLst_Click(object s, RoutedEventArgs e)
         {
             var win = new GeoStudio.UI.Dialogs.Raster.LandsatLstWindow { Owner = Application.Current.MainWindow };

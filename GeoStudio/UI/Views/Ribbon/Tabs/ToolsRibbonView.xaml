@@ -151,6 +151,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Terrain Correct" Tag="/Resources/Icons/elevation.png" ToolTip="SAR Ellipsoid Geocoding &amp; DEM Range-Doppler Terrain Correction" Click="MenuSarTerrainCorrection_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Noise Removal" Tag="/Resources/Icons/blend_mode.png" ToolTip="Sentinel-1 Thermal Noise Removal (noise-*.xml Range + Azimuth LUTs)" Click="MenuThermalNoise_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Speckle Filter" Tag="/Resources/Icons/shader.png" ToolTip="Adaptive SAR &amp; Raster Speckle Filter (Enhanced Lee, Frost, Kuan, Local Sigma)" Click="MenuSpeckleFilter_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Scatter Plot" Tag="/Resources/Icons/identify.png" ToolTip="SAR Scatter Plot &amp; Backscatter Correlation (VV vs VH, Linear/dB, 2D Density &amp; Regression)" Click="MenuSarScatterPlot_Click"/>
                 </StackPanel>
                 <TextBlock Text="SAR Processing" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>

@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using System.Windows.Controls;
 
 namespace GeoStudio.UI.Dialogs.Navigation
 {
@@ -16,14 +15,6 @@ namespace GeoStudio.UI.Dialogs.Navigation
             TxtViewerCount.Text = Math.Max(1, initialCount).ToString();
             TxtViewerCount.Focus();
             TxtViewerCount.SelectAll();
-        }
-
-        private void BtnPreset_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button btn && btn.Tag is string tag)
-            {
-                TxtViewerCount.Text = tag;
-            }
         }
 
         private void BtnOpen_Click(object sender, RoutedEventArgs e)
