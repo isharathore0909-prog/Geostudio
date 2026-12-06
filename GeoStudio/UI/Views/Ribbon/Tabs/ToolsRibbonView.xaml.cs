@@ -120,6 +120,12 @@ namespace GeoStudio.UI.Views.Ribbon
             win.ShowDialog();
         }
 
+        private void MenuSarTerrainCorrection_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Raster.SarTerrainCorrectionWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+
         private void MenuThermalNoise_Click(object s, RoutedEventArgs e)
         {
             var win = new GeoStudio.UI.Dialogs.Raster.ThermalNoiseWindow { Owner = Application.Current.MainWindow };
