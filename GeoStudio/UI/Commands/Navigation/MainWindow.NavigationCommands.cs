@@ -112,6 +112,206 @@ namespace GeoStudio
             TxtStatus.Text = "Interactive Swipe & Compare View toggled. Drag vertical curtain divider to compare surfaces.";
         }
 
+        private int _lastMultiViewerCount = 2;
+        private double[]? _lastViewerCameraCenter = null;
+        private double? _lastViewerCameraResolution = null;
+
+        internal void BtnMultiViewer_Click(object sender, RoutedEventArgs e)
+        {
+            var setup = new UI.Dialogs.Navigation.MultiViewerSetupWindow(_lastMultiViewerCount)
+            {
+                Owner = this
+            };
+
+            if (setup.ShowDialog() != true) return;
+
+            int count = setup.ViewerCount;
+            _lastMultiViewerCount = count;
+
+            // Close any previously open Multi-Viewer child windows
+            foreach (var existing in _multiViewerWindows.ToArray())
+            {
+                try { existing.Close(); } catch { }
+            }
+            _multiViewerWindows.Clear();
+
+            var workArea = SystemParameters.WorkArea;
+            int cols = (int)Math.Ceiling(Math.Sqrt(count));
+            int rows = (int)Math.Ceiling((double)count / cols);
+            double tileW = workArea.Width / cols;
+            double tileH = workArea.Height / rows;
+
+            for (int i = 0; i < count; i++)
+            {
+                var child = new UI.Dialogs.Navigation.MultiViewerChildWindow(this, i + 1, setup.SyncViews);
+                child.Closed += (s, args) => _multiViewerWindows.Remove(child);
+
+                if (setup.TileWindows)
+                {
+                    int col = i % cols;
+                    int row = i / cols;
+                    child.WindowStartupLocation = WindowStartupLocation.Manual;
+                    child.Left = workArea.Left + col * tileW;
+                    child.Top = workArea.Top + row * tileH;
+                    child.Width = Math.Max(320, tileW);
+                    child.Height = Math.Max(280, tileH);
+                }
+                else
+                {
+                    child.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                    child.Owner = this;
+                }
+
+                _multiViewerWindows.Add(child);
+                child.Show();
+            }
+
+            TxtStatus.Text = $"Opened {count} separate Multi-Viewer windows. Use 'Layers ▾' in each window to choose layers.";
+        }
+
+        internal void SyncMultiViewerLayerList()
+        {
+            foreach (var win in _multiViewerWindows.ToArray())
+            {
+                if (win.IsLoaded)
+                {
+                    win.RefreshLayerChecklist();
+                }
+            }
+        }
+
+        internal void RecordLayerIpcMessage(string json)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (!root.TryGetProperty("action", out var actionProp)) return;
+                string action = actionProp.GetString() ?? "";
+
+                if (action == "clearAllLayers")
+                {
+                    _layerIpcHistory.Clear();
+                    return;
+                }
+
+                string? targetId = root.TryGetProperty("id", out var idProp) ? idProp.GetString() : null;
+
+                if (action == "removeLayer")
+                {
+                    if (!string.IsNullOrEmpty(targetId))
+                    {
+                        _layerIpcHistory.Remove(targetId);
+                    }
+                    return;
+                }
+
+                bool isLayerMessage = action is
+                    "addRasterLayer" or "updateRasterOverview" or "updateRasterLayerStyle" or "updateRasterLayerRendering" or
+                    "addVectorLayer" or "updateVectorLayerStyle" or "toggleLayerGpu" or
+                    "loadPointCloud" or "updatePointCloud" or "updateClassification" or "setLidarColorBy" or "setPointSize" or "filterLidarClasses";
+
+                if (!isLayerMessage) return;
+
+                if (string.IsNullOrEmpty(targetId))
+                {
+                    if (action.Contains("Raster")) targetId = _activeRasterLayerId;
+                    else if (action.Contains("PointCloud") || action.Contains("Lidar") || action == "updateClassification" || action == "setPointSize")
+                    {
+                        targetId = Layers.FirstOrDefault(l => l.Type == Models.LayerType.PointCloud)?.Id;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(targetId)) return;
+
+                if (!_layerIpcHistory.TryGetValue(targetId, out var list))
+                {
+                    list = new System.Collections.Generic.List<string>();
+                    _layerIpcHistory[targetId] = list;
+                }
+
+                // Avoid unbounded growth on repeated style/overview updates
+                if (list.Count > 40) list.RemoveRange(1, list.Count - 20);
+                list.Add(json);
+            }
+            catch { }
+        }
+
+        internal void ReplayLayersIntoViewer(UI.Dialogs.Navigation.MultiViewerChildWindow viewer, System.Collections.Generic.IReadOnlyCollection<string> selectedLayerIds)
+        {
+            viewer.PostMessage(new { action = "clearAllLayers" });
+
+            if (selectedLayerIds.Count == 0) return;
+
+            var selectedSet = new System.Collections.Generic.HashSet<string>(selectedLayerIds);
+
+            // Replay in MainWindow.Layers order (bottom-to-top or sync order)
+            foreach (var layer in Layers)
+            {
+                if (!selectedSet.Contains(layer.Id)) continue;
+                if (_layerIpcHistory.TryGetValue(layer.Id, out var messages))
+                {
+                    foreach (var msgJson in messages)
+                    {
+                        viewer.PostJson(msgJson);
+                    }
+                    // Ensure the layer is visible in this viewer regardless of main canvas visibility
+                    viewer.PostMessage(new { action = "toggleLayer", id = layer.Id, type = layer.Type.ToString(), visible = true });
+                }
+            }
+
+            var orderIds = Layers.Where(l => selectedSet.Contains(l.Id)).Select(l => l.Id).ToArray();
+            viewer.PostMessage(new { action = "setLayerOrder", order = orderIds });
+        }
+
+        internal void SyncInitialCameraToViewer(UI.Dialogs.Navigation.MultiViewerChildWindow viewer)
+        {
+            if (_lastViewerCameraCenter != null && _lastViewerCameraResolution.HasValue)
+            {
+                viewer.PostMessage(new
+                {
+                    action = "syncCamera",
+                    center = _lastViewerCameraCenter,
+                    resolution = _lastViewerCameraResolution.Value
+                });
+            }
+        }
+
+        internal void BroadcastViewerCamera(UI.Dialogs.Navigation.MultiViewerChildWindow source, double cx, double cy, double resolution)
+        {
+            _lastViewerCameraCenter = new[] { cx, cy };
+            _lastViewerCameraResolution = resolution;
+
+            foreach (var win in _multiViewerWindows.ToArray())
+            {
+                if (ReferenceEquals(win, source) || !win.IsLoaded || !win.IsViewSynced) continue;
+                win.PostMessage(new
+                {
+                    action = "syncCamera",
+                    center = _lastViewerCameraCenter,
+                    resolution
+                });
+            }
+        }
+
+        internal void BroadcastViewerCrosshair(UI.Dialogs.Navigation.MultiViewerChildWindow source, double x, double y)
+        {
+            foreach (var win in _multiViewerWindows.ToArray())
+            {
+                if (ReferenceEquals(win, source) || !win.IsLoaded) continue;
+                win.PostMessage(new { action = "syncCrosshair", coordinate = new[] { x, y } });
+            }
+        }
+
+        internal void BroadcastViewerCrosshairLeave(UI.Dialogs.Navigation.MultiViewerChildWindow source)
+        {
+            foreach (var win in _multiViewerWindows.ToArray())
+            {
+                if (ReferenceEquals(win, source) || !win.IsLoaded) continue;
+                win.PostMessage(new { action = "hideCrosshair" });
+            }
+        }
+
         internal void BtnOverview_Click(object sender, RoutedEventArgs e) =>
             TxtStatus.Text = "Overview inset map toggled";
 

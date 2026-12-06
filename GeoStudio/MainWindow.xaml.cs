@@ -32,6 +32,11 @@ namespace GeoStudio
         private bool _lidarClassifiedWithSmrf = false;
         private string? _activeLidarClassificationState = null;
 
+        public CoreWebView2Environment? SharedWebViewEnvironment { get; private set; }
+        public string? MapEngineDirectory { get; private set; }
+        private readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> _layerIpcHistory = new();
+        private readonly System.Collections.Generic.List<UI.Dialogs.Navigation.MultiViewerChildWindow> _multiViewerWindows = new();
+
         public void FilterLidarClasses(IEnumerable<byte>? classes)
         {
             if (classes == null)
@@ -207,6 +212,7 @@ namespace GeoStudio
                         var options = new CoreWebView2EnvironmentOptions();
                         options.AdditionalBrowserArguments = "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-webgl --enable-webgl2-compute-context --enable-features=CanvasOopRasterization,SkiaGraphite --default-background-color=0xFFFFFFFF";
                         var env = await CoreWebView2Environment.CreateAsync(null, folder, options);
+                        SharedWebViewEnvironment = env;
                         var controllerOptions = env.CreateCoreWebView2ControllerOptions();
                         controllerOptions.DefaultBackgroundColor = System.Drawing.Color.White;
                         await MapWebView.EnsureCoreWebView2Async(env, controllerOptions);
@@ -267,6 +273,7 @@ namespace GeoStudio
                         rasterCacheDir,
                         Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
 
+                    MapEngineDirectory = mapEngineDir;
                     if (Directory.Exists(mapEngineDir))
                     {
                         MapWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
@@ -296,7 +303,18 @@ namespace GeoStudio
         {
             if (!_isMapReady || MapWebView.CoreWebView2 == null) return;
             string json = JsonSerializer.Serialize(payload);
+            RecordLayerIpcMessage(json);
             MapWebView.CoreWebView2.PostWebMessageAsJson(json);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            foreach (var win in _multiViewerWindows.ToArray())
+            {
+                try { win.Close(); } catch { }
+            }
+            _multiViewerWindows.Clear();
+            base.OnClosed(e);
         }
     }
 }

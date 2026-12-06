@@ -70,6 +70,42 @@ function handleHostMessage(msg) {
         toggleSwipe(msg.active);
       }
       break;
+    case 'syncCamera':
+      if (typeof mapView !== 'undefined' && mapView && Array.isArray(msg.center) && typeof msg.resolution === 'number') {
+        window._applyingRemoteCamera = true;
+        try {
+          mapView.setCenter(msg.center);
+          mapView.setResolution(msg.resolution);
+        } finally {
+          setTimeout(() => { window._applyingRemoteCamera = false; }, 0);
+        }
+      }
+      break;
+    case 'syncCrosshair':
+      if (typeof map !== 'undefined' && map && Array.isArray(msg.coordinate)) {
+        let ch = document.getElementById('mvChildCrosshair');
+        if (!ch) {
+          ch = document.createElement('div');
+          ch.id = 'mvChildCrosshair';
+          ch.className = 'mv-crosshair';
+          const mapEl = document.getElementById('map');
+          if (mapEl) mapEl.appendChild(ch);
+        }
+        const px = map.getPixelFromCoordinate(msg.coordinate);
+        if (px && px[0] >= 0 && px[1] >= 0) {
+          ch.style.left = px[0] + 'px';
+          ch.style.top = px[1] + 'px';
+          ch.style.display = 'block';
+        } else {
+          ch.style.display = 'none';
+        }
+      }
+      break;
+    case 'hideCrosshair': {
+      const ch = document.getElementById('mvChildCrosshair');
+      if (ch) ch.style.display = 'none';
+      break;
+    }
     case 'setBlendMode':
       if (typeof applyLayerBlendMode === 'function') {
         applyLayerBlendMode(msg.mode);

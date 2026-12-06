@@ -46,3 +46,36 @@ body {
   height: 100%;
   pointer-events: none;
 }
+
+.mv-crosshair {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  pointer-events: none;
+  z-index: 950;
+  display: none;
+}
+
+.mv-crosshair::before,
+.mv-crosshair::after {
+  content: '';
+  position: absolute;
+  background: #ef4444;
+  box-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.mv-crosshair::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+
+.mv-crosshair::after {
+  top: 8px;
+  left: 0;
+  height: 2px;
+  width: 18px;
+}

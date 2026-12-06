@@ -293,7 +293,7 @@
   }
 
   // Pure WebGL GPU Render Pass called inside OpenLayers Frame Loop
-  function renderWebGLVectorLayers(frameState) {
+  function renderWebGLVectorLayers(frameState, allowedIdsSet, ignoreDatasetVisibility) {
     if (!gl || webGlDatasets.size === 0) return null;
 
     const width = frameState.size[0] * frameState.pixelRatio;
@@ -318,9 +318,11 @@
     const cosR = Math.cos(-rotation);
     const sinR = Math.sin(-rotation);
 
-    const orderedDatasets = Array.from(webGlDatasets.values()).sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
-    orderedDatasets.forEach((dataset) => {
-      if (!dataset.visible || dataset.opacity <= 0) return;
+    const orderedDatasets = Array.from(webGlDatasets.entries()).sort((a, b) => (a[1].zIndex || 0) - (b[1].zIndex || 0));
+    orderedDatasets.forEach(([id, dataset]) => {
+      if (allowedIdsSet && !allowedIdsSet.has(id)) return;
+      if (!ignoreDatasetVisibility && !dataset.visible) return;
+      if (dataset.opacity <= 0) return;
 
       const dx = dataset.originX - center[0];
       const dy = dataset.originY - center[1];
@@ -379,12 +381,46 @@
     });
   }
 
+  // Create a Multi-Viewer pane layer that reuses the single WebGL context and blits into a 2D canvas
+  function createPaneWebGLLayer(getAllowedIdsSet) {
+    const paneCanvas = document.createElement('canvas');
+    paneCanvas.style.position = 'absolute';
+    paneCanvas.style.left = '0';
+    paneCanvas.style.top = '0';
+    paneCanvas.style.width = '100%';
+    paneCanvas.style.height = '100%';
+    paneCanvas.style.pointerEvents = 'none';
+    const paneCtx = paneCanvas.getContext('2d');
+
+    return new ol.layer.Layer({
+      render: function (frameState) {
+        const allowedSet = typeof getAllowedIdsSet === 'function' ? getAllowedIdsSet() : null;
+        const w = Math.max(1, Math.round(frameState.size[0] * frameState.pixelRatio));
+        const h = Math.max(1, Math.round(frameState.size[1] * frameState.pixelRatio));
+        if (paneCanvas.width !== w || paneCanvas.height !== h) {
+          paneCanvas.width = w;
+          paneCanvas.height = h;
+        }
+        paneCtx.clearRect(0, 0, w, h);
+        if (!allowedSet || allowedSet.size === 0) return paneCanvas;
+        const rendered = renderWebGLVectorLayers(frameState, allowedSet, true);
+        if (rendered) {
+          paneCtx.drawImage(rendered, 0, 0, w, h);
+        }
+        return paneCanvas;
+      },
+      zIndex: 15
+    });
+  }
+
   // Public WebGL Vector API for MapEngine
   window.GeoStudioWebGLVector = {
     init: initWebGL,
     upload: uploadGeoJsonToGpu,
     createLayer: createOpenLayersWebGLLayer,
+    createPaneLayer: createPaneWebGLLayer,
     hasLayer: (id) => webGlDatasets.has(id),
+    getLayerIds: () => Array.from(webGlDatasets.keys()),
     setLayerVisibility: (id, visible) => {
       const d = webGlDatasets.get(id);
       if (d) d.visible = !!visible;

@@ -39,6 +39,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Full&#x0a;Extent" Tag="/Resources/Icons/zoom_full.png" ToolTip="Zoom to Full Extent" Click="BtnZoomFull_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Refresh" Tag="/Resources/Icons/refresh.png" ToolTip="Refresh Canvas Display" Click="BtnRefresh_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Swipe&#x0a;Compare" Tag="/Resources/Icons/swipe.png" ToolTip="Interactive Swipe &amp; Compare Surfaces" Click="BtnSplit_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Multi&#x0a;Viewer" Tag="/Resources/Icons/layers.png" ToolTip="Synchronized Multi-Viewer (N side-by-side / grid panes)" Click="BtnMultiViewer_Click"/>
                     <Button x:Name="BtnBlendMode" Style="{StaticResource RustGisLargeBtn}" Content="Blending ▾" Tag="/Resources/Icons/blend_mode.png" ToolTip="Layer Blend Mode (Multiply, Screen, Overlay...)" Click="BtnBlend_Click">
                         <Button.ContextMenu>
                             <ContextMenu>

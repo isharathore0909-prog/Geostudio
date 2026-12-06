@@ -22,6 +22,7 @@ namespace GeoStudio
             if (layer == null) return;
             Layers.Insert(0, layer);
             UpdateLayerCount();
+            SyncMultiViewerLayerList();
         }
 
         internal void MoveLayer(LayerItem sourceLayer, LayerItem targetLayer)
@@ -46,6 +47,7 @@ namespace GeoStudio
 
             UpdateLayerCount();
             SyncLayerOrderToMap();
+            SyncMultiViewerLayerList();
             TxtStatus.Text = $"Reordered layer '{sourceLayer.Name}'";
         }
 
@@ -100,6 +102,7 @@ namespace GeoStudio
 
                 // 3. Update UI layer counter
                 UpdateLayerCount();
+                SyncMultiViewerLayerList();
 
                 // 4. ALWAYS inform MapEngine canvas to remove the layer and dismiss its widgets
                 PostMessageToMap(new { action = "removeLayer", id = layerId, type = layerType.ToString() });

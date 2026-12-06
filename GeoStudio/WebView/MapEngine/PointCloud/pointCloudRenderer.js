@@ -1,40 +1,46 @@
 // Point Cloud Canvas Rendering Execution Loop
-function renderPointCloud() {
-  if (typeof map === 'undefined') return;
-  const viewport = map.getViewport();
+function renderPointCloud(targetMap, targetCanvas, targetCtx, forceVisible) {
+  const activeMap = targetMap || (typeof map !== 'undefined' ? map : null);
+  const activeCanvas = targetCanvas || pcCanvas;
+  const activeCtx = targetCtx || pcCtx;
+  if (!activeMap || !activeCanvas || !activeCtx) return;
+
+  const viewport = activeMap.getViewport();
   const currentWidth = viewport ? viewport.clientWidth : window.innerWidth;
   const currentHeight = viewport ? viewport.clientHeight : window.innerHeight;
-  if (currentWidth > 0 && currentHeight > 0 && (pcCanvas.width !== currentWidth || pcCanvas.height !== currentHeight)) {
-    pcCanvas.width = currentWidth;
-    pcCanvas.height = currentHeight;
+  if (currentWidth > 0 && currentHeight > 0 && (activeCanvas.width !== currentWidth || activeCanvas.height !== currentHeight)) {
+    activeCanvas.width = currentWidth;
+    activeCanvas.height = currentHeight;
   }
 
-  const width = pcCanvas.width;
-  const height = pcCanvas.height;
+  const width = activeCanvas.width;
+  const height = activeCanvas.height;
   if (width <= 0 || height <= 0) return;
 
-  if (!isPointCloudVisible) {
-    pcCtx.clearRect(0, 0, width, height);
+  const visible = forceVisible !== undefined ? !!forceVisible : isPointCloudVisible;
+  if (!visible) {
+    activeCtx.clearRect(0, 0, width, height);
     return;
   }
 
   const hasBatch = pointCloudBatch && pointCloudBatch.count > 0;
   const hasPoints = pointCloudData && pointCloudData.length > 0;
   if (!hasBatch && !hasPoints) {
-    pcCtx.clearRect(0, 0, width, height);
+    activeCtx.clearRect(0, 0, width, height);
     return;
   }
 
   const count = hasBatch ? pointCloudBatch.count : pointCloudData.length;
-  const imgData = pcCtx.createImageData(width, height);
+  const imgData = activeCtx.createImageData(width, height);
   const buf32 = new Uint32Array(imgData.data.buffer);
   const zRange = Math.max(1, pcMaxZ - pcMinZ);
 
-  const mapSize = map.getSize() || [width, height];
-  const extent = mapView.calculateExtent(mapSize);
+  const activeView = activeMap.getView();
+  const mapSize = activeMap.getSize() || [width, height];
+  const extent = activeView.calculateExtent(mapSize);
   const minExtentX = extent[0];
   const maxExtentY = extent[3];
-  const invRes = 1.0 / mapView.getResolution();
+  const invRes = 1.0 / activeView.getResolution();
 
   let radius = 0;
   let threshold = 0;
@@ -291,8 +297,8 @@ function renderPointCloud() {
     }
   }
 
-  pcCtx.putImageData(imgData, 0, 0);
-  if (typeof updateLidarLegendWidget === 'function') {
+  activeCtx.putImageData(imgData, 0, 0);
+  if (!targetMap && typeof updateLidarLegendWidget === 'function') {
     updateLidarLegendWidget(lidarColorMode);
   }
 }

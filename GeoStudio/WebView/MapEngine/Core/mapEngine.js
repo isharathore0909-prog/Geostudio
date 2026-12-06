@@ -237,3 +237,47 @@ function redoMapAction() {
 if (typeof initTelemetryHandlers === 'function') {
   initTelemetryHandlers();
 }
+
+// Standalone Multi-Viewer child window sync (when ?viewerMode=1)
+window.IS_MULTI_VIEWER_CHILD = new URLSearchParams(window.location.search).get('viewerMode') === '1';
+window._applyingRemoteCamera = false;
+
+if (window.IS_MULTI_VIEWER_CHILD) {
+  let lastCamPost = 0;
+  function notifyCameraChanged() {
+    if (window._applyingRemoteCamera) return;
+    const now = performance.now();
+    if (now - lastCamPost < 25) return;
+    lastCamPost = now;
+    postToHost({
+      action: 'viewerCameraChanged',
+      center: mapView.getCenter(),
+      resolution: mapView.getResolution(),
+      zoom: mapView.getZoom()
+    });
+  }
+
+  mapView.on('change:center', notifyCameraChanged);
+  mapView.on('change:resolution', notifyCameraChanged);
+  map.on('moveend', () => {
+    if (window._applyingRemoteCamera) return;
+    postToHost({
+      action: 'viewerCameraChanged',
+      center: mapView.getCenter(),
+      resolution: mapView.getResolution(),
+      zoom: mapView.getZoom()
+    });
+  });
+
+  map.on('pointermove', (evt) => {
+    if (evt.dragging) return;
+    postToHost({ action: 'viewerPointerMove', coordinate: evt.coordinate });
+  });
+
+  const mapEl = document.getElementById('map');
+  if (mapEl) {
+    mapEl.addEventListener('mouseleave', () => {
+      postToHost({ action: 'viewerPointerLeave' });
+    });
+  }
+}

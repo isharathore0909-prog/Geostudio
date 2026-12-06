@@ -35,6 +35,7 @@ namespace GeoStudio.UI.Views.Ribbon
         private void BtnZoomFull_Click(object s, RoutedEventArgs e) => Main?.BtnZoomFull_Click(s, e);
         private void BtnRefresh_Click(object s, RoutedEventArgs e) => Main?.BtnRefresh_Click(s, e);
         private void BtnSplit_Click(object s, RoutedEventArgs e) => Main?.BtnSplit_Click(s, e);
+        private void BtnMultiViewer_Click(object s, RoutedEventArgs e) => Main?.BtnMultiViewer_Click(s, e);
         private void BtnOverview_Click(object s, RoutedEventArgs e) => Main?.BtnOverview_Click(s, e);
         private void BtnBlend_Click(object s, RoutedEventArgs e)
         {
