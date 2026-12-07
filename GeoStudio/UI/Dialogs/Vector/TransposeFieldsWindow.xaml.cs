@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using GeoStudio.Models;
 using GeoStudio.UI.Services;
 
@@ -17,6 +18,16 @@ namespace GeoStudio.UI.Dialogs
         private readonly List<LayerItem> _vectorLayers;
         private readonly Action<string>? _onTransposeReady;
         private string? _customInputFilePath;
+        private string? _lastInputPath;
+
+        private const string OutputFileFilter =
+            "CSV Files (*.csv)|*.csv|" +
+            "GeoJSON Dataset (*.geojson)|*.geojson|" +
+            "JSON Array (*.json)|*.json|" +
+            "TSV (Tab-Separated) (*.tsv)|*.tsv|" +
+            "GeoPackage (*.gpkg)|*.gpkg|" +
+            "ESRI Shapefile (*.shp)|*.shp|" +
+            "All Files (*.*)|*.*";
 
         public TransposeFieldsWindow(List<LayerItem> vectorLayers, LayerItem? selectedLayer = null, Action<string>? onTransposeReady = null)
         {
@@ -75,6 +86,7 @@ namespace GeoStudio.UI.Dialogs
 
         private void LoadFieldsFromPath(string filePath)
         {
+            _lastInputPath = filePath;
             ListAvailableFields.Items.Clear();
             ListTransposeFields.Items.Clear();
             ListKeepFields.Items.Clear();
@@ -158,11 +170,6 @@ namespace GeoStudio.UI.Dialogs
                 ListAvailableFields.Items.Add(f);
             }
 
-            // Setup default output path
-            string defaultDir = Path.GetDirectoryName(filePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            string baseName = Path.GetFileNameWithoutExtension(filePath);
-            TxtOutputPath.Text = Path.Combine(defaultDir, $"{baseName}_transposed.csv");
-
             TxtStatus.Text = $"Found {ListAvailableFields.Items.Count} fields available for transpose.";
         }
 
@@ -201,8 +208,45 @@ namespace GeoStudio.UI.Dialogs
             foreach (var item in selKeep) ListKeepFields.Items.Remove(item);
         }
 
-        private void BtnBrowseOutput_Click(object sender, RoutedEventArgs e) =>
-            FileDialogHelper.PromptSaveInto(TxtOutputPath, "CSV Files (*.csv)|*.csv|GeoJSON Dataset (*.geojson)|*.geojson|All Files (*.*)|*.*", Path.GetFileName(TxtOutputPath.Text), "Save Transposed Output Table");
+        private void TxtOutputPath_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (TxtTempPlaceholder != null)
+            {
+                TxtTempPlaceholder.Visibility = string.IsNullOrWhiteSpace(TxtOutputPath.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+        }
+
+        private void BtnOutputOptions_Click(object sender, RoutedEventArgs e)
+        {
+            if (BtnOutputOptions.ContextMenu != null)
+            {
+                BtnOutputOptions.ContextMenu.PlacementTarget = BtnOutputOptions;
+                BtnOutputOptions.ContextMenu.Placement = PlacementMode.Bottom;
+                BtnOutputOptions.ContextMenu.IsOpen = true;
+            }
+        }
+
+        private void MenuSaveTemp_Click(object sender, RoutedEventArgs e)
+        {
+            TxtOutputPath.Text = string.Empty;
+        }
+
+        private void MenuSaveToFile_Click(object sender, RoutedEventArgs e)
+        {
+            string baseName = !string.IsNullOrEmpty(_lastInputPath)
+                ? Path.GetFileNameWithoutExtension(_lastInputPath)
+                : "output";
+            string defaultName = !string.IsNullOrWhiteSpace(TxtOutputPath.Text)
+                ? Path.GetFileName(TxtOutputPath.Text.Trim())
+                : $"{baseName}_transposed.csv";
+
+            if (FileDialogHelper.PromptSave(OutputFileFilter, defaultName, "Save Transposed Output") is { } path)
+            {
+                TxtOutputPath.Text = path;
+            }
+        }
 
         private async void BtnRun_Click(object sender, RoutedEventArgs e)
         {
@@ -229,12 +273,16 @@ namespace GeoStudio.UI.Dialogs
             var keepFields = ListKeepFields.Items.Cast<string>().ToList();
             string transposedColName = string.IsNullOrWhiteSpace(TxtTransposedFieldName.Text) ? "Attribute" : TxtTransposedFieldName.Text.Trim();
             string valueColName = string.IsNullOrWhiteSpace(TxtValueFieldName.Text) ? "Value" : TxtValueFieldName.Text.Trim();
-            string outputPath = TxtOutputPath.Text.Trim();
 
-            if (string.IsNullOrEmpty(outputPath))
+            string outputPath = TxtOutputPath.Text.Trim();
+            bool isTemporary = string.IsNullOrEmpty(outputPath);
+            if (isTemporary)
             {
-                MessageBox.Show("Please specify an output file path.", "Transpose Fields", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                string inputExt = Path.GetExtension(inputPath).ToLowerInvariant();
+                string tempExt = (inputExt == ".geojson" || inputExt == ".json" || inputExt == ".shp" || inputExt == ".gpkg")
+                    ? ".geojson"
+                    : ".csv";
+                outputPath = Path.Combine(Path.GetTempPath(), $"GeoStudio_transposed_{Guid.NewGuid():N}{tempExt}");
             }
 
             BtnRun.IsEnabled = false;
@@ -246,19 +294,21 @@ namespace GeoStudio.UI.Dialogs
                 int rowCount = await Task.Run(() => ExecuteTransposition(inputPath, transposeFields, keepFields, transposedColName, valueColName, outputPath));
 
                 ProgressBarTranspose.Visibility = Visibility.Collapsed;
-                TxtStatus.Text = $"✓ Completed: {rowCount:N0} transposed rows written to {Path.GetFileName(outputPath)}";
+                string destLabel = isTemporary ? "temporary file" : Path.GetFileName(outputPath);
+                TxtStatus.Text = $"✓ Completed: {rowCount:N0} transposed rows written to {destLabel}";
 
-                var res = MessageBox.Show(
-                    $"Transpose Fields Completed Successfully!\n\n" +
-                    $"Output Rows: {rowCount:N0}\n" +
-                    $"Destination: {outputPath}\n\n" +
-                    $"Would you like to load the transposed dataset into GeoStudio now?",
-                    "Transpose Fields", MessageBoxButton.YesNo, MessageBoxImage.Information);
-
-                if (res == MessageBoxResult.Yes)
+                if (ChkOpenOutput.IsChecked == true && _onTransposeReady != null)
                 {
-                    _onTransposeReady?.Invoke(outputPath);
+                    _onTransposeReady.Invoke(outputPath);
                     Close();
+                }
+                else
+                {
+                    string message = isTemporary
+                        ? $"Transpose Fields Completed Successfully!\n\nOutput Rows: {rowCount:N0}\nSaved to temporary file."
+                        : $"Transpose Fields Completed Successfully!\n\nOutput Rows: {rowCount:N0}\nDestination: {outputPath}";
+
+                    MessageBox.Show(message, "Transpose Fields", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
@@ -273,6 +323,12 @@ namespace GeoStudio.UI.Dialogs
             }
         }
 
+        private sealed class InputRecord
+        {
+            public Dictionary<string, object?> Properties { get; } = new(StringComparer.OrdinalIgnoreCase);
+            public string? GeometryJson { get; set; }
+        }
+
         private static int ExecuteTransposition(
             string inputPath,
             List<string> transposeFields,
@@ -281,99 +337,301 @@ namespace GeoStudio.UI.Dialogs
             string valueColName,
             string outputPath)
         {
-            string ext = Path.GetExtension(inputPath).ToLowerInvariant();
-            var rows = new List<Dictionary<string, object?>>();
-
-            if (ext == ".csv")
+            var records = ReadInputRecords(inputPath);
+            if (records.Count == 0)
             {
+                throw new InvalidOperationException("No records found in the input dataset.");
+            }
+
+            // Perform Melt / Transposition
+            var outputRecords = new List<InputRecord>();
+            foreach (var r in records)
+            {
+                foreach (var tf in transposeFields)
+                {
+                    var newRec = new InputRecord { GeometryJson = r.GeometryJson };
+                    foreach (var kf in keepFields)
+                    {
+                        newRec.Properties[kf] = r.Properties.TryGetValue(kf, out var v) ? v : null;
+                    }
+                    newRec.Properties[transposedColName] = tf;
+                    newRec.Properties[valueColName] = r.Properties.TryGetValue(tf, out var val) ? val : null;
+                    outputRecords.Add(newRec);
+                }
+            }
+
+            string outDir = Path.GetDirectoryName(outputPath) ?? "";
+            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+            {
+                Directory.CreateDirectory(outDir);
+            }
+
+            var allOutputHeaders = new List<string>(keepFields) { transposedColName, valueColName };
+            string outExt = Path.GetExtension(outputPath).ToLowerInvariant();
+
+            switch (outExt)
+            {
+                case ".geojson":
+                    WriteGeoJson(outputPath, allOutputHeaders, outputRecords);
+                    break;
+                case ".json":
+                    WriteJsonArray(outputPath, allOutputHeaders, outputRecords);
+                    break;
+                case ".tsv":
+                    WriteDelimited(outputPath, allOutputHeaders, outputRecords, '\t');
+                    break;
+                case ".gpkg":
+                case ".shp":
+                    WriteOgrDataset(outputPath, outExt, allOutputHeaders, outputRecords);
+                    break;
+                default:
+                    WriteDelimited(outputPath, allOutputHeaders, outputRecords, ',');
+                    break;
+            }
+
+            return outputRecords.Count;
+        }
+
+        private static List<InputRecord> ReadInputRecords(string inputPath)
+        {
+            string ext = Path.GetExtension(inputPath).ToLowerInvariant();
+            var records = new List<InputRecord>();
+
+            if (ext == ".csv" || ext == ".tsv")
+            {
+                char[] delims = ext == ".tsv" ? new[] { '\t' } : new[] { ',', ';', '\t' };
                 using var reader = new StreamReader(inputPath);
                 string? header = reader.ReadLine();
                 if (header != null)
                 {
-                    var cols = header.Split(new[] { ',', ';', '\t' }).Select(c => c.Trim('\"', ' ')).ToArray();
+                    var cols = header.Split(delims).Select(c => c.Trim('\"', ' ')).ToArray();
                     string? line;
                     while ((line = reader.ReadLine()) != null)
                     {
-                        var vals = line.Split(new[] { ',', ';', '\t' });
-                        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                        var vals = line.Split(delims);
+                        var rec = new InputRecord();
                         for (int i = 0; i < cols.Length && i < vals.Length; i++)
                         {
-                            row[cols[i]] = vals[i].Trim('\"', ' ');
+                            rec.Properties[cols[i]] = vals[i].Trim('\"', ' ');
                         }
-                        rows.Add(row);
+                        records.Add(rec);
                     }
                 }
             }
-            else
+            else if (ext == ".geojson" || ext == ".json")
             {
-                // GeoJSON or OGR
                 using var fs = File.OpenRead(inputPath);
                 using var doc = JsonDocument.Parse(fs);
                 if (doc.RootElement.TryGetProperty("features", out var feats) && feats.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var feat in feats.EnumerateArray())
                     {
-                        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                        var rec = new InputRecord();
+                        if (feat.TryGetProperty("geometry", out var geom) && geom.ValueKind != JsonValueKind.Null && geom.ValueKind != JsonValueKind.Undefined)
+                        {
+                            rec.GeometryJson = geom.GetRawText();
+                        }
                         if (feat.TryGetProperty("properties", out var props) && props.ValueKind == JsonValueKind.Object)
                         {
                             foreach (var p in props.EnumerateObject())
                             {
-                                row[p.Name] = p.Value.ValueKind switch
+                                rec.Properties[p.Name] = p.Value.ValueKind switch
                                 {
                                     JsonValueKind.String => p.Value.GetString(),
                                     JsonValueKind.Number => p.Value.GetRawText(),
                                     JsonValueKind.True => "true",
                                     JsonValueKind.False => "false",
+                                    JsonValueKind.Null => null,
                                     _ => p.Value.GetRawText()
                                 };
                             }
                         }
-                        rows.Add(row);
+                        records.Add(rec);
                     }
                 }
-            }
-
-            if (rows.Count == 0)
-            {
-                throw new InvalidOperationException("No records found in the input dataset.");
-            }
-
-            // Perform Melt / Transposition
-            var outputRows = new List<Dictionary<string, object?>>();
-            foreach (var r in rows)
-            {
-                foreach (var tf in transposeFields)
+                else if (doc.RootElement.ValueKind == JsonValueKind.Array)
                 {
-                    var newRow = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var kf in keepFields)
+                    foreach (var elem in doc.RootElement.EnumerateArray())
                     {
-                        newRow[kf] = r.TryGetValue(kf, out var v) ? v : null;
+                        if (elem.ValueKind != JsonValueKind.Object) continue;
+                        var rec = new InputRecord();
+                        foreach (var p in elem.EnumerateObject())
+                        {
+                            rec.Properties[p.Name] = p.Value.ValueKind == JsonValueKind.String
+                                ? p.Value.GetString()
+                                : (p.Value.ValueKind == JsonValueKind.Null ? null : p.Value.GetRawText());
+                        }
+                        records.Add(rec);
                     }
-                    newRow[transposedColName] = tf;
-                    newRow[valueColName] = r.TryGetValue(tf, out var val) ? val : null;
-                    outputRows.Add(newRow);
+                }
+            }
+            else
+            {
+                using var ds = OSGeo.OGR.Ogr.Open(inputPath, 0)
+                    ?? throw new InvalidOperationException($"Unable to open dataset: {Path.GetFileName(inputPath)}");
+                if (ds.GetLayerCount() > 0)
+                {
+                    var lyr = ds.GetLayerByIndex(0);
+                    var defn = lyr.GetLayerDefn();
+                    int count = defn.GetFieldCount();
+                    lyr.ResetReading();
+                    OSGeo.OGR.Feature? feat;
+                    while ((feat = lyr.GetNextFeature()) != null)
+                    {
+                        using (feat)
+                        {
+                            var rec = new InputRecord();
+                            var geom = feat.GetGeometryRef();
+                            if (geom != null)
+                            {
+                                rec.GeometryJson = geom.ExportToJson(Array.Empty<string>());
+                            }
+                            for (int i = 0; i < count; i++)
+                            {
+                                string name = defn.GetFieldDefn(i).GetName();
+                                rec.Properties[name] = feat.IsFieldNull(i) ? null : feat.GetFieldAsString(i);
+                            }
+                            records.Add(rec);
+                        }
+                    }
                 }
             }
 
-            // Write Output (CSV format by default or if .csv)
-            string outDir = Path.GetDirectoryName(outputPath) ?? "";
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir)) Directory.CreateDirectory(outDir);
+            return records;
+        }
 
+        private static void WriteDelimited(string outputPath, List<string> headers, List<InputRecord> records, char delimiter)
+        {
             using var sw = new StreamWriter(outputPath, false, Encoding.UTF8);
-            var allOutputHeaders = new List<string>(keepFields) { transposedColName, valueColName };
-            sw.WriteLine(string.Join(",", allOutputHeaders.Select(h => $"\"{EscapeCsv(h)}\"")));
+            sw.WriteLine(string.Join(delimiter, headers.Select(h => $"\"{EscapeCsv(h)}\"")));
 
-            foreach (var row in outputRows)
+            foreach (var rec in records)
             {
-                var lineVals = allOutputHeaders.Select(h =>
+                var lineVals = headers.Select(h =>
                 {
-                    string v = row.TryGetValue(h, out var val) && val != null ? val.ToString() ?? "" : "";
+                    string v = rec.Properties.TryGetValue(h, out var val) && val != null ? val.ToString() ?? "" : "";
                     return $"\"{EscapeCsv(v)}\"";
                 });
-                sw.WriteLine(string.Join(",", lineVals));
+                sw.WriteLine(string.Join(delimiter, lineVals));
+            }
+        }
+
+        private static void WriteJsonArray(string outputPath, List<string> headers, List<InputRecord> records)
+        {
+            var rows = records.Select(rec =>
+            {
+                var dict = new Dictionary<string, object?>();
+                foreach (var h in headers)
+                {
+                    dict[h] = rec.Properties.TryGetValue(h, out var val) ? val : null;
+                }
+                return dict;
+            }).ToList();
+
+            string json = JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(outputPath, json, Encoding.UTF8);
+        }
+
+        private static void WriteGeoJson(string outputPath, List<string> headers, List<InputRecord> records)
+        {
+            using var fs = File.Create(outputPath);
+            using var writer = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = true });
+
+            writer.WriteStartObject();
+            writer.WriteString("type", "FeatureCollection");
+            writer.WriteStartArray("features");
+
+            foreach (var rec in records)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("type", "Feature");
+
+                writer.WritePropertyName("geometry");
+                if (!string.IsNullOrWhiteSpace(rec.GeometryJson))
+                {
+                    using var geomDoc = JsonDocument.Parse(rec.GeometryJson);
+                    geomDoc.RootElement.WriteTo(writer);
+                }
+                else
+                {
+                    writer.WriteNullValue();
+                }
+
+                writer.WriteStartObject("properties");
+                foreach (var h in headers)
+                {
+                    if (rec.Properties.TryGetValue(h, out var val) && val != null)
+                    {
+                        writer.WriteString(h, val.ToString());
+                    }
+                    else
+                    {
+                        writer.WriteNull(h);
+                    }
+                }
+                writer.WriteEndObject();
+
+                writer.WriteEndObject();
             }
 
-            return outputRows.Count;
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        private static void WriteOgrDataset(string outputPath, string ext, List<string> headers, List<InputRecord> records)
+        {
+            string driverName = ext == ".gpkg" ? "GPKG" : "ESRI Shapefile";
+            var driver = OSGeo.OGR.Ogr.GetDriverByName(driverName)
+                ?? throw new InvalidOperationException($"OGR driver '{driverName}' is not available.");
+
+            if (File.Exists(outputPath))
+            {
+                driver.DeleteDataSource(outputPath);
+            }
+
+            using var ds = driver.CreateDataSource(outputPath, Array.Empty<string>())
+                ?? throw new InvalidOperationException($"Failed to create output dataset: {Path.GetFileName(outputPath)}");
+
+            using var srs = new OSGeo.OSR.SpatialReference("");
+            srs.ImportFromEPSG(4326);
+
+            bool hasGeom = records.Any(r => !string.IsNullOrWhiteSpace(r.GeometryJson));
+            var geomType = hasGeom ? OSGeo.OGR.wkbGeometryType.wkbUnknown : OSGeo.OGR.wkbGeometryType.wkbNone;
+
+            var layer = ds.CreateLayer(Path.GetFileNameWithoutExtension(outputPath), hasGeom ? srs : null, geomType, Array.Empty<string>())
+                ?? throw new InvalidOperationException("Failed to create output layer.");
+
+            foreach (var h in headers)
+            {
+                using var fieldDefn = new OSGeo.OGR.FieldDefn(h, OSGeo.OGR.FieldType.OFTString);
+                layer.CreateField(fieldDefn, 1);
+            }
+
+            var layerDefn = layer.GetLayerDefn();
+            foreach (var rec in records)
+            {
+                using var feat = new OSGeo.OGR.Feature(layerDefn);
+                if (!string.IsNullOrWhiteSpace(rec.GeometryJson))
+                {
+                    using var geom = OSGeo.OGR.Ogr.CreateGeometryFromJson(rec.GeometryJson);
+                    if (geom != null)
+                    {
+                        feat.SetGeometry(geom);
+                    }
+                }
+
+                for (int i = 0; i < headers.Count; i++)
+                {
+                    if (rec.Properties.TryGetValue(headers[i], out var val) && val != null)
+                    {
+                        feat.SetField(i, val.ToString());
+                    }
+                }
+
+                layer.CreateFeature(feat);
+            }
+
+            ds.FlushCache();
         }
 
         private static string EscapeCsv(string s) => s.Replace("\"", "\"\"");

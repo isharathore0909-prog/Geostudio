@@ -63,9 +63,7 @@ namespace GeoStudio.UI.Dialogs.Terrain
                     TxtObserverX.Text = _demCenterX.ToString(fmt);
                     TxtObserverY.Text = _demCenterY.ToString(fmt);
 
-                    string dir = Path.GetDirectoryName(layer.FilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string defaultOut = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(layer.FilePath)}_Viewshed.tif");
-                    PickerOutput.PathText = defaultOut;
+                    PickerOutput.SetAutoPath(layer.FilePath, "_Viewshed.tif");
 
                     TxtStatus.Text = $"Selected DEM: {layer.Name}. Observer centered.";
                 }

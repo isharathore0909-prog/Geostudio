@@ -141,9 +141,7 @@ namespace GeoStudio.UI.Dialogs
             string? inPath = GetSelectedInputLayer()?.FilePath;
             if (!string.IsNullOrEmpty(inPath))
             {
-                string dir = Path.GetDirectoryName(inPath) ?? AppDomain.CurrentDomain.BaseDirectory;
-                string baseName = Path.GetFileNameWithoutExtension(inPath);
-                PickerOutput.PathText = Path.Combine(dir, $"{baseName}_{_activeMode}.geojson");
+                PickerOutput.SetAutoPath(inPath, $"_{_activeMode}.geojson");
             }
         }
 

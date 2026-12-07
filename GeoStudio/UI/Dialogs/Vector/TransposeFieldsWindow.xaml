@@ -129,18 +129,39 @@
             </Grid>
         </GroupBox>
 
-        <!-- 5. Output Path -->
-        <GroupBox Grid.Row="4" Header="Output Destination" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,10" Padding="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Output File:" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="11" Foreground="#64748B"/>
-                <TextBox x:Name="TxtOutputPath" Grid.Column="1" Height="26" VerticalContentAlignment="Center" Padding="4,2"/>
-                <Button x:Name="BtnBrowseOutput" Grid.Column="2" Content="Browse..." Style="{StaticResource MiniButton}" Margin="8,0,0,0" Height="26" Click="BtnBrowseOutput_Click"/>
-            </Grid>
+        <!-- 5. Output Destination (QGIS-style) -->
+        <GroupBox Grid.Row="4" Header="Transposed Output" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,10" Padding="8">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Output:" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="11" Foreground="#64748B"/>
+                    <Grid Grid.Column="1">
+                        <TextBox x:Name="TxtOutputPath" Height="26" VerticalContentAlignment="Center" Padding="6,2" TextChanged="TxtOutputPath_TextChanged"/>
+                        <TextBlock x:Name="TxtTempPlaceholder"
+                                   Text="[Save to temporary file]"
+                                   IsHitTestVisible="False"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   FontSize="11"
+                                   FontStyle="Italic"
+                                   FontWeight="Normal"
+                                   Foreground="#64748B"/>
+                    </Grid>
+                    <Button x:Name="BtnOutputOptions" Grid.Column="2" Content="..." Style="{StaticResource MiniButton}" Width="30" Margin="6,0,0,0" Height="26" Click="BtnOutputOptions_Click" ToolTip="Choose output destination or format">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="MenuOutputOptions">
+                                <MenuItem Header="Save to Temporary File" Click="MenuSaveTemp_Click"/>
+                                <MenuItem Header="Save to File..." Click="MenuSaveToFile_Click"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </Grid>
+                <CheckBox x:Name="ChkOpenOutput" Content="Open output file after running algorithm" IsChecked="True" Margin="0,8,0,0" FontSize="11" FontWeight="Normal" Foreground="#334155"/>
+            </StackPanel>
         </GroupBox>
 
         <!-- 6. Progress & Status -->

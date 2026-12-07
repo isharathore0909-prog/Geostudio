@@ -40,13 +40,14 @@ public static class FileDialogHelper
         return path;
     }
 
-    public static string? PromptSave(string filter, string defaultFileName = "", string title = "Save File")
+    public static string? PromptSave(string filter, string defaultFileName = "", string title = "Save File", string? initialDirectory = null)
     {
         var dlg = new SaveFileDialog
         {
             Filter = filter,
             Title = title,
-            FileName = defaultFileName
+            FileName = defaultFileName,
+            InitialDirectory = initialDirectory ?? string.Empty
         };
         return dlg.ShowDialog() == true ? dlg.FileName : null;
     }

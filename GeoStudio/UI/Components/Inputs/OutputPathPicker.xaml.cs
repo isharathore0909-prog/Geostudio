@@ -2,12 +2,16 @@ using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Components
 {
     public partial class OutputPathPicker : UserControl
     {
+        private string? _suggestedFileName;
+        private string? _suggestedDirectory;
+        private string? _tempOutputPath;
         public static readonly DependencyProperty LabelProperty =
             DependencyProperty.Register(nameof(Label), typeof(string), typeof(OutputPathPicker),
                 new PropertyMetadata("Output Path:", (d, e) => ((OutputPathPicker)d).TxtLabel.Text = (string)e.NewValue));
@@ -64,10 +68,31 @@ namespace GeoStudio.UI.Components
             set => SetValue(DefaultExtensionProperty, value);
         }
 
+        public bool IsTemporary => string.IsNullOrWhiteSpace(TxtPath.Text);
+
         public string PathText
         {
-            get => TxtPath.Text.Trim();
-            set => TxtPath.Text = value;
+            get
+            {
+                string explicitPath = TxtPath.Text.Trim();
+                if (!string.IsNullOrEmpty(explicitPath))
+                    return explicitPath;
+
+                if (string.IsNullOrEmpty(_tempOutputPath))
+                {
+                    string? ext = Path.GetExtension(_suggestedFileName);
+                    if (string.IsNullOrEmpty(ext)) ext = DefaultExtension;
+                    if (string.IsNullOrEmpty(ext)) ext = ".tif";
+                    if (!ext.StartsWith('.')) ext = "." + ext;
+                    _tempOutputPath = Path.Combine(Path.GetTempPath(), $"GeoStudio_{Guid.NewGuid():N}{ext}");
+                }
+                return _tempOutputPath;
+            }
+            set
+            {
+                _tempOutputPath = null;
+                TxtPath.Text = value;
+            }
         }
 
         public event EventHandler<TextChangedEventArgs>? PathChanged;
@@ -83,9 +108,10 @@ namespace GeoStudio.UI.Components
 
             try
             {
-                string dir = Path.GetDirectoryName(inputPath) ?? AppDomain.CurrentDomain.BaseDirectory;
+                _suggestedDirectory = Path.GetDirectoryName(inputPath) ?? AppDomain.CurrentDomain.BaseDirectory;
                 string baseName = Path.GetFileNameWithoutExtension(inputPath);
-                PathText = Path.Combine(dir, $"{baseName}{suffix}");
+                _suggestedFileName = $"{baseName}{suffix}";
+                _tempOutputPath = null;
             }
             catch
             {
@@ -95,13 +121,43 @@ namespace GeoStudio.UI.Components
 
         private void TxtPath_TextChanged(object sender, TextChangedEventArgs e)
         {
+            if (TxtTempPlaceholder != null)
+            {
+                TxtTempPlaceholder.Visibility = string.IsNullOrWhiteSpace(TxtPath.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+            _tempOutputPath = null;
             PathChanged?.Invoke(this, e);
         }
 
-        private void BtnBrowse_Click(object sender, RoutedEventArgs e)
+        private void BtnOptions_Click(object sender, RoutedEventArgs e)
         {
-            string defaultName = !string.IsNullOrEmpty(PathText) ? Path.GetFileName(PathText) : $"output{DefaultExtension}";
-            if (FileDialogHelper.PromptSave(FileFilter, defaultName, DialogTitle) is { } path)
+            if (BtnOptions.ContextMenu != null)
+            {
+                BtnOptions.ContextMenu.PlacementTarget = BtnOptions;
+                BtnOptions.ContextMenu.Placement = PlacementMode.Bottom;
+                BtnOptions.ContextMenu.IsOpen = true;
+            }
+        }
+
+        private void MenuSaveTemp_Click(object sender, RoutedEventArgs e)
+        {
+            _tempOutputPath = null;
+            TxtPath.Text = string.Empty;
+        }
+
+        private void MenuSaveToFile_Click(object sender, RoutedEventArgs e)
+        {
+            string explicitPath = TxtPath.Text.Trim();
+            string defaultName = !string.IsNullOrEmpty(explicitPath)
+                ? Path.GetFileName(explicitPath)
+                : (!string.IsNullOrEmpty(_suggestedFileName) ? _suggestedFileName : $"output{DefaultExtension}");
+            string? initialDir = !string.IsNullOrEmpty(explicitPath)
+                ? Path.GetDirectoryName(explicitPath)
+                : _suggestedDirectory;
+
+            if (FileDialogHelper.PromptSave(FileFilter, defaultName, DialogTitle, initialDir) is { } path)
             {
                 PathText = path;
             }
