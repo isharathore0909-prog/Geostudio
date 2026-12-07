@@ -95,7 +95,7 @@ namespace GeoStudio.UI.Dialogs
         private void UpdateModeUI()
         {
             if (PanelBufferParams == null || PanelConvexHullParams == null || 
-                PanelDissolveParams == null || PanelClipParams == null || Header == null)
+                PanelDissolveParams == null || PanelClipParams == null)
                 return;
 
             PanelBufferParams.Visibility = Visibility.Collapsed;
@@ -107,42 +107,30 @@ namespace GeoStudio.UI.Dialogs
             {
                 case "buffer":
                     PanelBufferParams.Visibility = Visibility.Visible;
-                    Header.Icon = "🌐";
-                    Header.Title = "Geodesic Buffer Tool";
-                    Header.Description = "Creates surrounding buffer polygon zones at specified distance using Shapely.";
+                    Title = "Geodesic Buffer Tool";
                     break;
 
                 case "convex_hull":
                     PanelConvexHullParams.Visibility = Visibility.Visible;
-                    Header.Icon = "⌂";
-                    Header.Title = "Minimum Convex Hull";
-                    Header.Description = "Computes the smallest convex enclosing polygon for features.";
+                    Title = "Minimum Convex Hull";
                     break;
 
                 case "centroids":
-                    Header.Icon = "•";
-                    Header.Title = "Calculate Vector Centroids";
-                    Header.Description = "Extracts geometric center points for all polygon or line features.";
+                    Title = "Calculate Vector Centroids";
                     break;
 
                 case "dissolve":
                     PanelDissolveParams.Visibility = Visibility.Visible;
-                    Header.Icon = "◉";
-                    Header.Title = "Dissolve Vector Geometries";
-                    Header.Description = "Merges contiguous/matching geometries sharing identical attribute values.";
+                    Title = "Dissolve Vector Geometries";
                     break;
 
                 case "voronoi":
-                    Header.Icon = "🔲";
-                    Header.Title = "Voronoi (Thiessen) Polygons";
-                    Header.Description = "Constructs Delaunay dual Voronoi polygons partitioning space around points.";
+                    Title = "Voronoi (Thiessen) Polygons";
                     break;
 
                 case "clip":
                     PanelClipParams.Visibility = Visibility.Visible;
-                    Header.Icon = "✂";
-                    Header.Title = "Clip Vector by Mask Polygon";
-                    Header.Description = "Cuts features using overlay boundary polygon or canvas drawn geometry.";
+                    Title = "Clip Vector by Mask Polygon";
                     break;
             }
         }

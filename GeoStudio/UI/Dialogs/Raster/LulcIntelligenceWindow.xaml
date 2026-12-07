@@ -15,12 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0" Margin="0,0,0,10"
-            Icon="🌍" IconBrush="#059669" IconBg="#ECFDF5"
-            Title="Land Use &amp; Land Cover (LULC) Intelligence"
-            Description="Multi-sensor LULC classification integrating Copernicus Sentinel-2 MSI, Google Dynamic World priors, SRTM DEM slope, and GEDI canopy structure into a 22-class refined raster."/>
-
         <!-- 2. Scrollable Parameters & Metric Cards -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10" Padding="0,0,4,0">
             <StackPanel>

@@ -15,12 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="🎯" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Go To Coordinate Location"
-            Description="Enter Longitude &amp; Latitude in Decimal Degrees (WGS84) or paste combined coordinates."/>
-
         <!-- 2. Inputs Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}" Margin="0,0,0,16">
             <StackPanel Orientation="Vertical">
@@ -70,7 +64,7 @@
         <Grid Grid.Row="2">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" Style="{StaticResource DialogSecondaryButton}" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-                <Button Content="🎯 Jump To Location" Style="{StaticResource DialogActionButton}" Background="#0284C7" Click="BtnGo_Click"/>
+                <Button Content="🎯 Jump To Location" Style="{StaticResource DialogActionButton}" Click="BtnGo_Click"/>
             </StackPanel>
         </Grid>
     </Grid>

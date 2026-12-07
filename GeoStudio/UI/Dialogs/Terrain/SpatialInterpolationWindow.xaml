@@ -80,7 +80,7 @@
 
                     <!-- Kriging Variogram Parameters -->
                     <Border x:Name="PanelKrigingParams" Visibility="Visible"
-                            Background="#F0FDFA" BorderBrush="#99F6E4" BorderThickness="1"
+                            Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
                             CornerRadius="6" Padding="10" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
@@ -132,7 +132,7 @@
 
                     <!-- IDW Parameters -->
                     <Border x:Name="PanelIdwParams" Visibility="Collapsed"
-                            Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1"
+                            Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
                             CornerRadius="6" Padding="10" Margin="0,0,0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>

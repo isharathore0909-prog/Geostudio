@@ -27,7 +27,7 @@
         </Grid.RowDefinitions>
 
         <!-- Banner -->
-        <Border Grid.Row="0" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+        <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="🌡️ USGS Landsat Collection 2 L1 &amp; Split-Window LST" FontWeight="Bold" FontSize="13" Foreground="#92400E"/>
                 <TextBlock Text="Scales digital numbers to TOA Radiance, Reflectance, Brightness Temp and Du/Sobrino Split-Window LST." FontSize="11" Foreground="#475569" Margin="0,3,0,0" TextWrapping="Wrap"/>

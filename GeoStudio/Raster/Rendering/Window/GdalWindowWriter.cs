@@ -11,7 +11,9 @@ namespace GeoStudio.Raster
         public static WindowRenderResult SavePngAndComputeResult(
             byte[] bgra, int targetW, int targetH,
             double[] gt, int xOff, int xEnd, int yOff, int yEnd,
-            CoordinateTransformation? ctTo4326)
+            CoordinateTransformation? ctTo4326,
+            int fullH = 0,
+            bool flipPositiveY = false)
         {
             string cacheDir = GdalCacheManager.GetCacheDirectory();
             string cacheFile = $"win_{Guid.NewGuid():N}.png";
@@ -32,8 +34,12 @@ namespace GeoStudio.Raster
 
             double exactMinX = gt[0] + (xOff * gt[1]);
             double exactMaxX = gt[0] + (xEnd * gt[1]);
-            double exactMaxY = gt[3] + (yOff * gt[5]);
-            double exactMinY = gt[3] + (yEnd * gt[5]);
+            double exactMaxY = flipPositiveY
+                ? gt[3] + ((fullH - yOff) * gt[5])
+                : gt[3] + (yOff * gt[5]);
+            double exactMinY = flipPositiveY
+                ? gt[3] + ((fullH - yEnd) * gt[5])
+                : gt[3] + (yEnd * gt[5]);
 
             if (ctTo4326 != null)
             {

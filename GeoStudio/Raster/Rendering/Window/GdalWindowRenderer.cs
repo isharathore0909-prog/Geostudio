@@ -66,10 +66,15 @@ namespace GeoStudio.Raster
                     }
                 }
 
+                bool flipPositiveY = ctTo4326 == null && gt[5] > 0;
                 double pxMinX = (minX - gt[0]) / gt[1];
                 double pxMaxX = (maxX - gt[0]) / gt[1];
-                double pxMinY = (maxY - gt[3]) / gt[5];
-                double pxMaxY = (minY - gt[3]) / gt[5];
+                double pxMinY = flipPositiveY
+                    ? fullH - (maxY - gt[3]) / gt[5]
+                    : (maxY - gt[3]) / gt[5];
+                double pxMaxY = flipPositiveY
+                    ? fullH - (minY - gt[3]) / gt[5]
+                    : (minY - gt[3]) / gt[5];
 
                 int x1 = (int)Math.Floor(Math.Min(pxMinX, pxMaxX));
                 int x2 = (int)Math.Ceiling(Math.Max(pxMinX, pxMaxX));
@@ -343,7 +348,7 @@ namespace GeoStudio.Raster
                     }
                 }
 
-                return GdalWindowWriter.SavePngAndComputeResult(bgra, targetW, targetH, gt, xOff, xEnd, yOff, yEnd, ctTo4326);
+                return GdalWindowWriter.SavePngAndComputeResult(bgra, targetW, targetH, gt, xOff, xEnd, yOff, yEnd, ctTo4326, fullH, flipPositiveY);
                 }
             }
             catch (Exception ex)

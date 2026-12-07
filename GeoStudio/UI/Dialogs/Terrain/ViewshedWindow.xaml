@@ -23,16 +23,17 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="DialogActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#059669"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="14,7">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="14,7">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </ControlTemplate>
@@ -72,12 +73,6 @@
             <!-- 4. Footer Bar -->
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-
-        <!-- 0. Header -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="👁️" IconBrush="#059669" IconBg="#ECFDF5"
-            Title="3D Viewshed &amp; Line-of-Sight Visibility"
-            Description="Calculate visible and obstructed terrain areas from an observer viewpoint with Earth curvature and refraction."/>
 
         <!-- 1. Observer & DEM Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}" Margin="0,0,0,10">

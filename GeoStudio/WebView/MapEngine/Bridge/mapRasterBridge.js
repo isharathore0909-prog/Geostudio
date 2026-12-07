@@ -119,7 +119,10 @@ function handleUpdateRasterWindow(msg) {
   }
   const minX = Math.min(msg.bounds[0], msg.bounds[2]), maxX = Math.max(msg.bounds[0], msg.bounds[2]);
   const minY = Math.min(msg.bounds[1], msg.bounds[3]), maxY = Math.max(msg.bounds[1], msg.bounds[3]);
-  let hiresExtent = (Math.abs(minX) <= 180 && Math.abs(maxX) <= 180 && Math.abs(minY) <= 90 && Math.abs(maxY) <= 90)
+  const isGeo = (activeRasterInfo && activeRasterInfo.isGeographicBounds === false)
+    ? false
+    : (Math.abs(minX) <= 180 && Math.abs(maxX) <= 180 && Math.abs(minY) <= 90 && Math.abs(maxY) <= 90);
+  let hiresExtent = isGeo
     ? [Math.min(ol.proj.fromLonLat([minX, minY])[0], ol.proj.fromLonLat([maxX, maxY])[0]), Math.min(ol.proj.fromLonLat([minX, minY])[1], ol.proj.fromLonLat([maxX, maxY])[1]), Math.max(ol.proj.fromLonLat([minX, minY])[0], ol.proj.fromLonLat([maxX, maxY])[0]), Math.max(ol.proj.fromLonLat([minX, minY])[1], ol.proj.fromLonLat([maxX, maxY])[1])]
     : [minX, minY, maxX, maxY];
 

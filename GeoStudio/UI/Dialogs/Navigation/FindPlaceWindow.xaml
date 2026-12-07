@@ -16,12 +16,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="🔍" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Find Place or Location"
-            Description="Search global cities, geographic landmarks, mountain peaks, or geocode online."/>
-
         <!-- 2. Search Box Component -->
         <components:SearchBox x:Name="SearchBox" Grid.Row="1" Margin="0,0,0,12" 
                               ExtraButtonText="Online Search"
@@ -60,7 +54,7 @@
             <TextBlock x:Name="TxtMatchCount" Text="Showing matches" FontSize="11" Foreground="#64748B" VerticalAlignment="Center"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Close" Style="{StaticResource DialogSecondaryButton}" Margin="0,0,8,0" Click="BtnClose_Click"/>
-                <Button Content="🚀 Fly To Place" Style="{StaticResource DialogActionButton}" Background="#0284C7" Click="BtnFlyTo_Click"/>
+                <Button Content="🚀 Fly To Place" Style="{StaticResource DialogActionButton}" Click="BtnFlyTo_Click"/>
             </StackPanel>
         </Grid>
     </Grid>

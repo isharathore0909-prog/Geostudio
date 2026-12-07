@@ -16,12 +16,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="⛏" IconBrush="#D97706" IconBg="#FEF3C7"
-            Title="Cut &amp; Fill Earthwork Volume Calculator"
-            Description="Calculate excavation, embankment, and net volumetric balance between DEM surfaces or datum plane."/>
-
         <!-- 2. Surface Selection & Parameters Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}" Margin="0,0,0,12">
             <Grid>
@@ -42,7 +36,7 @@
                 <ComboBox Grid.Row="1" Grid.Column="1" x:Name="ComboCompSurface" Height="34" Margin="0,4" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" VerticalContentAlignment="Center"/>
 
                 <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="⚡ Calculate Earthwork Volume" Width="220" Height="34" Style="{StaticResource DialogActionButton}" Background="#0284C7" Click="BtnCompute_Click"/>
+                    <Button Content="⚡ Calculate Earthwork Volume" Width="220" Height="34" Style="{StaticResource DialogActionButton}" Click="BtnCompute_Click"/>
                 </StackPanel>
             </Grid>
         </Border>

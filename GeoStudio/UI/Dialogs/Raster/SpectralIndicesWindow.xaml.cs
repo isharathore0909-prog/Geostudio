@@ -3,11 +3,10 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using GeoStudio.Models;
 using GeoStudio.Python;
-using GeoStudio.Raster;
 using GeoStudio.Raster.Services;
+using GeoStudio.UI.Components;
 
 namespace GeoStudio.UI.Dialogs
 {
@@ -15,7 +14,6 @@ namespace GeoStudio.UI.Dialogs
     {
         private readonly MainWindow _main;
         private string _activeMode = "NDVI";
-        private bool _isUpdatingPreset = false;
         private bool _isLoaded = false;
 
         public SpectralIndicesWindow(MainWindow main, string defaultMode = "NDVI")
@@ -57,107 +55,54 @@ namespace GeoStudio.UI.Dialogs
 
         private void PopulateLayers()
         {
-            if (PickerRaster == null || _main == null) return;
-            PickerRaster.Populate(_main.Layers, l => l.Type == LayerType.Raster || l.Type == LayerType.Elevation);
+            if (_main == null) return;
+            bool IsRaster(LayerItem l) => l.Type == LayerType.Raster || l.Type == LayerType.Elevation;
 
-            InspectCurrentRaster();
+            PickerNir?.Populate(_main.Layers, IsRaster);
+            PickerRed?.Populate(_main.Layers, IsRaster);
+            PickerGreen?.Populate(_main.Layers, IsRaster);
+            PickerBlue?.Populate(_main.Layers, IsRaster);
+            PickerSwir1?.Populate(_main.Layers, IsRaster);
+            PickerSwir2?.Populate(_main.Layers, IsRaster);
+
             UpdateDefaultOutputPath();
         }
 
-        private void InspectCurrentRaster()
+        private string? GetPrimaryBandPath()
         {
-            string? rasterPath = PickerRaster?.SelectedPath;
-            if (string.IsNullOrEmpty(rasterPath) || !File.Exists(rasterPath))
+            LayerPicker?[] pickers = { PickerNir, PickerRed, PickerGreen, PickerBlue, PickerSwir1, PickerSwir2 };
+            foreach (var picker in pickers)
             {
-                PickerRaster?.ClearBadge();
-                return;
+                if (picker != null && picker.Visibility == Visibility.Visible && !string.IsNullOrEmpty(picker.SelectedPath))
+                    return picker.SelectedPath;
             }
-
-            try
-            {
-                var meta = GdalRasterService.InspectMetadata(rasterPath);
-                string sensorPreset = SpectralIndexDefinitions.DetectSensorPreset(rasterPath, meta.BandCount);
-                SelectPresetTag(sensorPreset);
-
-                if (meta.BandCount > 1)
-                {
-                    PickerRaster?.SetBadge($"✓ {meta.BandCount} Bands Detected (Multispectral)");
-                }
-                else
-                {
-                    int.TryParse(TxtBandNir?.Text.Trim() ?? "8", out int nir);
-                    int.TryParse(TxtBandRed?.Text.Trim() ?? "4", out int red);
-                    string? nirFile = SpectralIndexDefinitions.FindSiblingBandFile(rasterPath, $"B{nir}", $"B0{nir}", $"{nir}");
-                    string? redFile = SpectralIndexDefinitions.FindSiblingBandFile(rasterPath, $"B{red}", $"B0{red}", $"{red}");
-
-                    if (nirFile != null && redFile != null)
-                    {
-                        string sName = sensorPreset.Contains("landsat") ? "Landsat" : "Sentinel";
-                        PickerRaster?.SetBadge($"✓ {sName} Scene (Bands B{red} & B{nir} Auto-Linked)");
-                    }
-                    else
-                    {
-                        PickerRaster?.SetBadge($"Single Band (B{red} / B{nir} sibling files required)");
-                    }
-                }
-            }
-            catch
-            {
-                PickerRaster?.ClearBadge();
-            }
-        }
-
-        private void SelectPresetTag(string tag)
-        {
-            if (ComboSensorPreset == null) return;
-            foreach (ComboBoxItem item in ComboSensorPreset.Items)
-            {
-                if (item.Tag is string itemTag && itemTag.Equals(tag, StringComparison.OrdinalIgnoreCase))
-                {
-                    ComboSensorPreset.SelectedItem = item;
-                    break;
-                }
-            }
+            return PickerNir?.SelectedPath;
         }
 
         private void UpdateDefaultOutputPath()
         {
             if (PickerOutput == null) return;
-            PickerOutput.SetAutoPath(PickerRaster?.SelectedPath, $"_{_activeMode}.tif");
+            PickerOutput.SetAutoPath(GetPrimaryBandPath(), $"_{_activeMode}.tif");
         }
 
         private void UpdateModeUI()
         {
-            if (!_isLoaded || TxtBandNir == null) return;
+            if (!_isLoaded || PickerNir == null) return;
 
             if (!SpectralIndexDefinitions.Modes.TryGetValue(_activeMode, out var info))
                 info = SpectralIndexDefinitions.Modes["NDVI"];
 
-            var activeBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#059669"));
-            var activeBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ECFDF5"));
-            var normalBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#CBD5E1"));
-            var normalBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFFFFF"));
-
-            void StyleBox(TextBox? tb, bool needed)
-            {
-                if (tb == null) return;
-                tb.BorderBrush = needed ? activeBorder : normalBorder;
-                tb.Background = needed ? activeBg : normalBg;
-                tb.Opacity = needed ? 1.0 : 0.45;
-            }
-
-            StyleBox(TxtBandNir, info.NeedsNir);
-            StyleBox(TxtBandRed, info.NeedsRed);
-            StyleBox(TxtBandGreen, info.NeedsGreen);
-            StyleBox(TxtBandBlue, info.NeedsBlue);
-            StyleBox(TxtBandSwir1, info.NeedsSwir1);
-            StyleBox(TxtBandSwir2, info.NeedsSwir2);
+            PickerNir.Visibility = info.NeedsNir ? Visibility.Visible : Visibility.Collapsed;
+            PickerRed.Visibility = info.NeedsRed ? Visibility.Visible : Visibility.Collapsed;
+            PickerGreen.Visibility = info.NeedsGreen ? Visibility.Visible : Visibility.Collapsed;
+            PickerBlue.Visibility = info.NeedsBlue ? Visibility.Visible : Visibility.Collapsed;
+            PickerSwir1.Visibility = info.NeedsSwir1 ? Visibility.Visible : Visibility.Collapsed;
+            PickerSwir2.Visibility = info.NeedsSwir2 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void PickerRaster_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void BandPicker_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             if (!_isLoaded) return;
-            InspectCurrentRaster();
             UpdateDefaultOutputPath();
         }
 
@@ -172,45 +117,36 @@ namespace GeoStudio.UI.Dialogs
             }
         }
 
-        private void ComboSensorPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private static bool RequireBand(LayerPicker? picker, string bandName, out string path)
         {
-            if (!_isLoaded || TxtBandNir == null || ComboSensorPreset == null) return;
-            if (ComboSensorPreset.SelectedItem is not ComboBoxItem item || item.Tag is not string preset)
-                return;
+            path = picker?.SelectedPath ?? string.Empty;
+            if (picker == null || picker.Visibility != Visibility.Visible)
+                return true;
 
-            if (preset == "custom") return;
-
-            _isUpdatingPreset = true;
-            var bands = SpectralIndexDefinitions.GetPresetBands(preset);
-            if (TxtBandNir != null) TxtBandNir.Text = bands.nir;
-            if (TxtBandRed != null) TxtBandRed.Text = bands.red;
-            if (TxtBandGreen != null) TxtBandGreen.Text = bands.green;
-            if (TxtBandBlue != null) TxtBandBlue.Text = bands.blue;
-            if (TxtBandSwir1 != null) TxtBandSwir1.Text = bands.swir1;
-            if (TxtBandSwir2 != null) TxtBandSwir2.Text = bands.swir2;
-            _isUpdatingPreset = false;
-        }
-
-        private void BandInput_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!_isLoaded || _isUpdatingPreset || ComboSensorPreset == null) return;
-
-            foreach (ComboBoxItem item in ComboSensorPreset.Items)
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
-                if (item.Tag is string tag && tag == "custom")
-                {
-                    ComboSensorPreset.SelectedItem = item;
-                    break;
-                }
+                MessageBox.Show($"Please select a valid {bandName} band file.", "Spectral Indices", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
             }
+            return true;
         }
 
         private async void BtnRunIndex_Click(object sender, RoutedEventArgs e)
         {
-            string? rasterPath = PickerRaster.SelectedPath;
-            if (string.IsNullOrEmpty(rasterPath) || !File.Exists(rasterPath))
+            if (!RequireBand(PickerNir, "NIR", out string nirPath) ||
+                !RequireBand(PickerRed, "Red", out string redPath) ||
+                !RequireBand(PickerGreen, "Green", out string greenPath) ||
+                !RequireBand(PickerBlue, "Blue", out string bluePath) ||
+                !RequireBand(PickerSwir1, "SWIR1", out string swir1Path) ||
+                !RequireBand(PickerSwir2, "SWIR2", out string swir2Path))
             {
-                MessageBox.Show("Please select a valid multispectral raster dataset.", "Spectral Indices", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            string? primaryPath = GetPrimaryBandPath();
+            if (string.IsNullOrEmpty(primaryPath) || !File.Exists(primaryPath))
+            {
+                MessageBox.Show("Please select at least one valid band file.", "Spectral Indices", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -221,14 +157,24 @@ namespace GeoStudio.UI.Dialogs
                 return;
             }
 
-            int.TryParse(TxtBandNir?.Text.Trim() ?? "8", out int nir);
-            int.TryParse(TxtBandRed?.Text.Trim() ?? "4", out int red);
-            int.TryParse(TxtBandGreen?.Text.Trim() ?? "3", out int green);
-            int.TryParse(TxtBandBlue?.Text.Trim() ?? "2", out int blue);
-            int.TryParse(TxtBandSwir1?.Text.Trim() ?? "11", out int swir1);
-            int.TryParse(TxtBandSwir2?.Text.Trim() ?? "12", out int swir2);
-
-            var bandMap = SpectralIndexDefinitions.BuildBandMap(nir, red, green, blue, swir1, swir2, rasterPath);
+            var bandMap = new
+            {
+                nir = 1,
+                red = 1,
+                green = 1,
+                blue = 1,
+                swir1 = 1,
+                swir2 = 1,
+                nir_file = PickerNir.Visibility == Visibility.Visible ? nirPath : null,
+                red_file = PickerRed.Visibility == Visibility.Visible ? redPath : null,
+                green_file = PickerGreen.Visibility == Visibility.Visible ? greenPath : null,
+                blue_file = PickerBlue.Visibility == Visibility.Visible ? bluePath : null,
+                swir1_file = PickerSwir1.Visibility == Visibility.Visible ? swir1Path : null,
+                swir2_file = PickerSwir2.Visibility == Visibility.Visible ? swir2Path : null,
+                r_composite = 1,
+                g_composite = 1,
+                b_composite = 1
+            };
             string bandJson = JsonSerializer.Serialize(bandMap);
 
             ActionBar.IsBusy = true;
@@ -239,7 +185,7 @@ namespace GeoStudio.UI.Dialogs
             {
                 var result = await PythonPipelineService.ExecuteTaskAsync(
                     task: "satellite",
-                    inputFile: rasterPath,
+                    inputFile: primaryPath,
                     outputFile: outputPath,
                     mode: _activeMode,
                     param1: _activeMode,

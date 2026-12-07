@@ -41,12 +41,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0" Margin="0,0,0,10"
-            Icon="💧" IconBrush="#2563EB" IconBg="#EFF6FF"
-            Title="CGWB Artificial Recharge Master Plan &amp; Rajasthan BSR BOQ Studio"
-            Description="Rajasthan WRD BSR bill of quantities, site-specific recharge siting advisor, and district-level artificial recharge master plan allocation."/>
-
         <!-- 2. Tabs Container -->
         <TabControl Grid.Row="1" Background="Transparent" BorderBrush="#E2E8F0">
             <!-- TAB 1: SITE-SPECIFIC SITING & BOQ (MICRO) -->
@@ -158,7 +152,7 @@
                     </Border>
 
                     <!-- Siting Verdict Banner -->
-                    <Border Grid.Row="1" x:Name="BorderSitingVerdict" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <Border Grid.Row="1" x:Name="BorderSitingVerdict" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -402,7 +396,7 @@
                                         <TextBlock x:Name="TxtMacroSurplusVal" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6">
                                     <StackPanel>
                                         <TextBlock Text="Feasible Recharge" FontSize="9.5" FontWeight="SemiBold" Foreground="#1E40AF"/>
                                         <TextBlock x:Name="TxtMacroFeasible" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="#1E40AF" Margin="0,2,0,0"/>

@@ -15,12 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0" Margin="0,0,0,10"
-            Icon="💧" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Watershed &amp; Catchment Delineation"
-            Description="Delineates hydrological drainage basins, flow routing (D8), and catchment divides from elevation surfaces (DEM/DSM) using Barnes Priority-Flood and topological flow routing."/>
-
         <!-- 2. Scrollable Body (Configuration Parameters & Metric Cards) -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,10" Padding="0,0,4,0">
             <StackPanel>

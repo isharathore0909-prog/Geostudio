@@ -37,12 +37,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0" Margin="0,0,0,12"
-            Icon="🌾" IconBrush="#2563EB" IconBg="#EFF6FF"
-            Title="Water-Budget Crop &amp; Horticulture Planning"
-            Description="Calibrates climate-resilient crop prescriptions and pressurized micro-irrigation systems against CGWB groundwater availability and aquifer potential."/>
-
         <!-- 2. Inputs Card -->
         <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
             <Grid>
@@ -104,7 +98,7 @@
                     <TextBlock x:Name="TxtVegetables" Text="• Garlic, Chilli, Coriander" FontSize="11.5" Foreground="#475569" Margin="10,0,0,10" TextWrapping="Wrap"/>
 
                     <!-- Irrigation callout container -->
-                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
                         <StackPanel>
                             <TextBlock Text="Prescribed Irrigation &amp; Water Conveyance:" FontSize="11" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,0,3"/>
                             <TextBlock x:Name="TxtIrrigation" Text="• Pressurized Sprinkler + Underground PVC Piped Distribution" FontSize="11.5" Foreground="#1E3A8A" TextWrapping="Wrap"/>

@@ -18,12 +18,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0" Margin="0,0,0,12"
-            Icon="🏷" IconBrush="#D97706" IconBg="#FEF3C7"
-            Title="LiDAR Classification Filter &amp; Export"
-            Description="Filter point cloud visibility by ASPRS classification, and export selected classes to LAS, GeoTIFF, or PNG."/>
-
         <!-- 2. Content -->
         <StackPanel Grid.Row="1" Margin="0,0,0,12">
             <!-- Classification Selection Card -->

@@ -16,12 +16,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="ℹ" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Raster Band Statistics &amp; Histogram"
-            Description="Calculates exact Min, Max, Mean, Std Dev, and 256-bin histogram via GDAL."/>
-
         <!-- 2. Selector Row -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}" Padding="12,10" Margin="0,0,0,12">
             <Grid>
@@ -43,7 +37,7 @@
                         <ComboBoxItem Content="Band 4"/>
                     </ComboBox>
                 </StackPanel>
-                <Button x:Name="BtnCalculate" Grid.Column="2" Content="Calculate" Width="100" Height="30" VerticalAlignment="Bottom" Style="{StaticResource DialogActionButton}" Background="#0284C7" Click="BtnCalculate_Click"/>
+                <Button x:Name="BtnCalculate" Grid.Column="2" Content="Calculate" Width="100" Height="30" VerticalAlignment="Bottom" Style="{StaticResource DialogActionButton}" Click="BtnCalculate_Click"/>
             </Grid>
         </Border>
 

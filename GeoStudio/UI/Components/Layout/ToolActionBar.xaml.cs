@@ -22,7 +22,6 @@ namespace GeoStudio.UI.Components
                     if (e.NewValue is Brush brush)
                     {
                         var self = (ToolActionBar)d;
-                        self.BtnRun.Background = brush;
                         self.ProgressBar.Foreground = brush;
                     }
                 }));

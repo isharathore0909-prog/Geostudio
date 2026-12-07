@@ -3,30 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Title="Multispectral Indices &amp; Remote Sensing"
-        Height="530" Width="720" MinHeight="480" MinWidth="650"
+        Height="560" Width="720" MinHeight="480" MinWidth="650"
         WindowStartupLocation="CenterOwner"
         Background="#F8FAFC" Foreground="#0F172A"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
-
-    <Window.Resources>
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#64748B"/>
-            <Setter Property="FontSize" Value="10.5"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Margin" Value="0,0,0,2"/>
-        </Style>
-
-        <Style x:Key="BandInput" TargetType="TextBox">
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#0F172A"/>
-        </Style>
-    </Window.Resources>
 
     <Grid Margin="18">
         <Grid.RowDefinitions>
@@ -35,26 +15,13 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="🛰️" IconBrush="#059669" IconBg="#ECFDF5"
-            Title="Multispectral Spectral Indices &amp; Composites"
-            Description="Calculate vegetation, water, urban built-up, burn ratio indices and false-color composites with automatic map canvas integration."/>
-
         <!-- 2. Main Form Parameters -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Border Style="{StaticResource DialogCard}">
                 <StackPanel>
-                    <!-- Input Multispectral Raster -->
-                    <components:LayerPicker x:Name="PickerRaster"
-                        Label="Input Multispectral Raster Dataset:"
-                        BrowseTitle="Select Multispectral Raster Dataset"
-                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.dem;*.vrt)|*.tif;*.tiff;*.dem;*.vrt|All Files (*.*)|*.*"
-                        SelectionChanged="PickerRaster_SelectionChanged"/>
-
                     <!-- Index / Operation Mode -->
                     <TextBlock Text="Spectral Index / Transformation Mode:" Style="{StaticResource DialogParamLabel}"/>
-                    <ComboBox x:Name="ComboIndexMode" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Margin="0,0,0,10" SelectionChanged="ComboIndexMode_SelectionChanged">
+                    <ComboBox x:Name="ComboIndexMode" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Margin="0,0,0,12" SelectionChanged="ComboIndexMode_SelectionChanged">
                         <ComboBoxItem Content="🌿 NDVI — Normalized Difference Vegetation Index" Tag="NDVI" IsSelected="True"/>
                         <ComboBoxItem Content="💧 NDWI — Normalized Difference Water Index (McFeeters)" Tag="NDWI"/>
                         <ComboBoxItem Content="🌾 EVI — Enhanced Vegetation Index (Atmospheric Corrected)" Tag="EVI"/>
@@ -63,69 +30,42 @@
                         <ComboBoxItem Content="🎨 False Color Composite — Infrared (NIR / Red / Green)" Tag="FALSE_COLOR"/>
                     </ComboBox>
 
+                    <!-- Individual Band File Pickers -->
+                    <components:LayerPicker x:Name="PickerNir"
+                        Label="NIR Band (Near-Infrared):"
+                        BrowseTitle="Select NIR Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
-                    <!-- Sensor Preset -->
-                    <TextBlock Text="Satellite / Sensor Band Preset:" Style="{StaticResource DialogParamLabel}"/>
-                    <ComboBox x:Name="ComboSensorPreset" Height="30" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Margin="0,0,0,10" SelectionChanged="ComboSensorPreset_SelectionChanged">
-                        <ComboBoxItem Content="Sentinel-2 MSI (B8=NIR, B4=Red, B3=Green, B2=Blue, B11=SWIR1, B12=SWIR2)" Tag="sentinel2" IsSelected="True"/>
-                        <ComboBoxItem Content="Landsat 8 / 9 OLI (B5=NIR, B4=Red, B3=Green, B2=Blue, B6=SWIR1, B7=SWIR2)" Tag="landsat8"/>
-                        <ComboBoxItem Content="Landsat 4 / 5 / 7 TM/ETM+ (B4=NIR, B3=Red, B2=Green, B1=Blue, B5=SWIR1, B7=SWIR2)" Tag="landsat7"/>
-                        <ComboBoxItem Content="PlanetScope / 4-Band Drone (B4=NIR, B1=Red, B2=Green, B3=Blue)" Tag="planetscope"/>
-                        <ComboBoxItem Content="Custom / Manual Band Numbers" Tag="custom"/>
-                    </ComboBox>
+                    <components:LayerPicker x:Name="PickerRed"
+                        Label="Red Band:"
+                        BrowseTitle="Select Red Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
-                    <!-- Band Channel Mapping Inputs -->
-                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,14">
-                        <StackPanel>
-                            <TextBlock Text="Band Channel Mapping (1-based index):" FontSize="10.5" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,8"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+                    <components:LayerPicker x:Name="PickerGreen"
+                        Label="Green Band:"
+                        BrowseTitle="Select Green Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
-                                <!-- NIR -->
-                                <StackPanel x:Name="PanelBandNir" Grid.Column="0" Margin="2,0">
-                                    <TextBlock Text="NIR (B8/5)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandNir" Text="8" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
+                    <components:LayerPicker x:Name="PickerBlue"
+                        Label="Blue Band:"
+                        BrowseTitle="Select Blue Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
-                                <!-- Red -->
-                                <StackPanel x:Name="PanelBandRed" Grid.Column="1" Margin="2,0">
-                                    <TextBlock Text="Red (B4)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandRed" Text="4" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
+                    <components:LayerPicker x:Name="PickerSwir1"
+                        Label="SWIR1 Band (Shortwave Infrared 1):"
+                        BrowseTitle="Select SWIR1 Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
-                                <!-- Green -->
-                                <StackPanel x:Name="PanelBandGreen" Grid.Column="2" Margin="2,0">
-                                    <TextBlock Text="Green (B3)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandGreen" Text="3" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
-
-                                <!-- Blue -->
-                                <StackPanel x:Name="PanelBandBlue" Grid.Column="3" Margin="2,0">
-                                    <TextBlock Text="Blue (B2)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandBlue" Text="2" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
-
-                                <!-- SWIR1 -->
-                                <StackPanel x:Name="PanelBandSwir1" Grid.Column="4" Margin="2,0">
-                                    <TextBlock Text="SWIR1 (B11/6)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandSwir1" Text="11" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
-
-                                <!-- SWIR2 -->
-                                <StackPanel x:Name="PanelBandSwir2" Grid.Column="5" Margin="2,0">
-                                    <TextBlock Text="SWIR2 (B12/7)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtBandSwir2" Text="12" Style="{StaticResource BandInput}" TextChanged="BandInput_TextChanged"/>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                    <components:LayerPicker x:Name="PickerSwir2"
+                        Label="SWIR2 Band (Shortwave Infrared 2):"
+                        BrowseTitle="Select SWIR2 Band File"
+                        BrowseFilter="GeoTIFF &amp; BigTIFF (*.tif;*.tiff;*.jp2;*.vrt)|*.tif;*.tiff;*.jp2;*.vrt|All Files (*.*)|*.*"
+                        SelectionChanged="BandPicker_SelectionChanged"/>
 
                     <!-- Output Path Picker -->
                     <components:OutputPathPicker x:Name="PickerOutput"

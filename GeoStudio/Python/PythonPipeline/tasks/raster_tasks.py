@@ -103,15 +103,14 @@ def task_satellite_index(args):
         report_result(True, {"output_file": out_path, "index": index_name})
         return
 
-    report_progress(40, f"Reading multispectral bands for {index_name} calculation...")
+    report_progress(40, f"Reading spectral bands for {index_name} calculation...")
     nir = read_band_array(ds, nir_band, nir_file)
-    red = read_band_array(ds, red_band, red_file)
     target_shape = nir.shape
-    red = align_shapes(red, target_shape)
     x_size, y_size = target_shape[1], target_shape[0]
 
     report_progress(65, f"Computing {index_name} formula...")
     if index_name == "NDVI":
+        red = align_shapes(read_band_array(ds, red_band, red_file), target_shape)
         denom = nir + red
         denom[denom == 0] = 1e-6
         result = (nir - red) / denom
@@ -123,6 +122,7 @@ def task_satellite_index(args):
         result = (green - nir) / denom
         result = np.clip(result, -1.0, 1.0)
     elif index_name == "EVI":
+        red = align_shapes(read_band_array(ds, red_band, red_file), target_shape)
         blue = align_shapes(read_band_array(ds, blue_band, blue_file), target_shape)
         denom = nir + 6.0 * red - 7.5 * blue + 1.0
         denom[denom == 0] = 1e-6
@@ -141,6 +141,7 @@ def task_satellite_index(args):
         result = (nir - swir2) / denom
         result = np.clip(result, -1.0, 1.0)
     else:
+        red = align_shapes(read_band_array(ds, red_band, red_file), target_shape)
         denom = nir + red
         denom[denom == 0] = 1e-6
         result = (nir - red) / denom

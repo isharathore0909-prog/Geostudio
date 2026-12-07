@@ -15,11 +15,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader x:Name="Header" Grid.Row="0"
-            Icon="🌐" IconBrush="#2563EB" IconBg="#EFF6FF"
-            Title="Geodesic Buffer Tool"
-            Description="Creates a geodesic / geometric buffer around vector features using Shapely."/>
+        <!-- 1. Header Component (removed) -->
 
         <!-- 2. Tool Configuration Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}">
@@ -102,7 +98,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Overlay Mask Polygon (Layer or Custom):" Style="{StaticResource DialogParamLabel}"/>
-                        <Border x:Name="BadgeClipMaskStatus" Grid.Column="1" Background="#EFF6FF" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
+                        <Border x:Name="BadgeClipMaskStatus" Grid.Column="1" Background="#F8FAFC" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
                             <TextBlock x:Name="TxtClipMaskBadge" Text="✓ Custom Drawn on Canvas" FontSize="10" FontWeight="SemiBold" Foreground="#2563EB"/>
                         </Border>
                     </Grid>

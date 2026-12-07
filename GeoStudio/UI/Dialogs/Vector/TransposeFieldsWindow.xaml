@@ -48,12 +48,6 @@
             <RowDefinition Height="Auto"/> <!-- Buttons -->
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="🔀" IconBrush="#1E40AF" IconBg="#EFF6FF"
-            Title="Transpose / Pivot Fields (ArcGIS Pro Data Management)"
-            Description="Switches data stored in columns into rows (wide → long / normalized format). Selected attributes are unpivoted into individual value records."/>
-
         <!-- 2. Input Layer -->
         <GroupBox Grid.Row="1" Header="Input Layer" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,10" Padding="8">
             <Grid>
@@ -109,10 +103,10 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="Fields to Transpose (pivot):" FontSize="11" Foreground="#2563EB" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                    <ListBox x:Name="ListTransposeFields" Grid.Row="1" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#BFDBFE" BorderThickness="1" Margin="0,0,0,6"/>
+                    <ListBox x:Name="ListTransposeFields" Grid.Row="1" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,6"/>
 
                     <TextBlock Grid.Row="2" Text="Attribute Fields to Keep (id vars):" FontSize="11" Foreground="#059669" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                    <ListBox x:Name="ListKeepFields" Grid.Row="3" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#A7F3D0" BorderThickness="1"/>
+                    <ListBox x:Name="ListKeepFields" Grid.Row="3" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1"/>
                 </Grid>
             </Grid>
         </GroupBox>

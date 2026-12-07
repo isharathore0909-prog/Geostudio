@@ -15,12 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="🏷️" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Select Features By Attributes"
-            Description="Query and highlight features meeting specified attribute criteria."/>
-
         <!-- 2. Parameter Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}" Margin="0,0,0,14">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -83,7 +77,7 @@
         <Grid Grid.Row="2">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Cancel" Width="90" Height="34" Style="{StaticResource DialogSecondaryButton}" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-                <Button Content="🔍 Select Matching Features" Height="34" Style="{StaticResource DialogActionButton}" Background="#0284C7" Click="BtnSelect_Click"/>
+                <Button Content="🔍 Select Matching Features" Height="34" Style="{StaticResource DialogActionButton}" Click="BtnSelect_Click"/>
             </StackPanel>
         </Grid>
     </Grid>

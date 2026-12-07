@@ -15,13 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="📈" IconBrush="#0284C7" IconBg="#E0F2FE"
-            Title="Extract Elevation Contour Lines"
-            Description="Generates standard topographic isocontours from elevation DEM raster grids with vector styling."
-            BadgeText="GDAL Isoline Engine"/>
-
         <!-- 2. Configuration Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}">
             <StackPanel>

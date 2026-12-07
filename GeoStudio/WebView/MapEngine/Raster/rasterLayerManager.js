@@ -30,23 +30,26 @@ function requestHighResRasterWindow() {
 
   const mapSize = map.getSize() || [window.innerWidth, window.innerHeight];
   const mapExtent3857 = mapView.calculateExtent(mapSize);
-  const mapExtent4326 = ol.proj.transformExtent(mapExtent3857, 'EPSG:3857', 'EPSG:4326');
   const rBounds = activeRasterInfo.bounds;
+  const isGeo = activeRasterInfo.isGeographicBounds !== false;
+  const viewExtent = isGeo
+    ? ol.proj.transformExtent(mapExtent3857, 'EPSG:3857', 'EPSG:4326')
+    : mapExtent3857;
 
-  if (mapExtent4326[2] < rBounds[0] || mapExtent4326[0] > rBounds[2] ||
-    mapExtent4326[3] < rBounds[1] || mapExtent4326[1] > rBounds[3]) {
+  if (viewExtent[2] < rBounds[0] || viewExtent[0] > rBounds[2] ||
+    viewExtent[3] < rBounds[1] || viewExtent[1] > rBounds[3]) {
     return;
   }
 
-  const spanX = mapExtent4326[2] - mapExtent4326[0];
-  const spanY = mapExtent4326[3] - mapExtent4326[1];
+  const spanX = viewExtent[2] - viewExtent[0];
+  const spanY = viewExtent[3] - viewExtent[1];
   const padFactor = currentZoom >= 16 ? 0.05 : 0.12;
   const padX = spanX * padFactor;
   const padY = spanY * padFactor;
-  const reqMinLon = Math.max(rBounds[0], mapExtent4326[0] - padX);
-  const reqMaxLon = Math.min(rBounds[2], mapExtent4326[2] + padX);
-  const reqMinLat = Math.max(rBounds[1], mapExtent4326[1] - padY);
-  const reqMaxLat = Math.min(rBounds[3], mapExtent4326[3] + padY);
+  const reqMinLon = Math.max(rBounds[0], viewExtent[0] - padX);
+  const reqMaxLon = Math.min(rBounds[2], viewExtent[2] + padX);
+  const reqMinLat = Math.max(rBounds[1], viewExtent[1] - padY);
+  const reqMaxLat = Math.min(rBounds[3], viewExtent[3] + padY);
 
   const dpr = window.devicePixelRatio || 1;
   const screenW = Math.round((mapSize[0] || window.innerWidth) * dpr);
@@ -103,9 +106,13 @@ function addRasterLayer(data) {
   const minY = data.bounds[1];
   const maxX = data.bounds[2];
   const maxY = data.bounds[3];
+  const isGeographicBounds =
+    Math.abs(minX) <= 180 && Math.abs(maxX) <= 180 &&
+    Math.abs(minY) <= 90 && Math.abs(maxY) <= 90;
+  activeRasterInfo.isGeographicBounds = isGeographicBounds;
 
   let extent;
-  if (Math.abs(minX) <= 180 && Math.abs(maxX) <= 180 && Math.abs(minY) <= 90 && Math.abs(maxY) <= 90) {
+  if (isGeographicBounds) {
     const p1 = ol.proj.fromLonLat([minX, minY]);
     const p2 = ol.proj.fromLonLat([maxX, maxY]);
     extent = [

@@ -15,12 +15,6 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Header Component -->
-        <components:DialogHeader Grid.Row="0"
-            Icon="✂" IconBrush="#E11D48" IconBg="#FFE4E6"
-            Title="Crop / Clip Raster by Mask"
-            Description="Subsets raster dataset using vector boundary polygon or bounding box via Python GDAL Warp."/>
-
         <!-- 2. Form Parameters Card -->
         <Border Grid.Row="1" Style="{StaticResource DialogCard}">
             <StackPanel>
