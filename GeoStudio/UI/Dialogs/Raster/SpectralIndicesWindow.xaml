@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Title="Multispectral Indices &amp; Remote Sensing"
-        Height="560" Width="720" MinHeight="480" MinWidth="650"
+        Height="500" Width="720" MinHeight="420" MinWidth="650"
         WindowStartupLocation="CenterOwner"
         Background="#F8FAFC" Foreground="#0F172A"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
@@ -19,17 +19,6 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Border Style="{StaticResource DialogCard}">
                 <StackPanel>
-                    <!-- Index / Operation Mode -->
-                    <TextBlock Text="Spectral Index / Transformation Mode:" Style="{StaticResource DialogParamLabel}"/>
-                    <ComboBox x:Name="ComboIndexMode" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Margin="0,0,0,12" SelectionChanged="ComboIndexMode_SelectionChanged">
-                        <ComboBoxItem Content="🌿 NDVI — Normalized Difference Vegetation Index" Tag="NDVI" IsSelected="True"/>
-                        <ComboBoxItem Content="💧 NDWI — Normalized Difference Water Index (McFeeters)" Tag="NDWI"/>
-                        <ComboBoxItem Content="🌾 EVI — Enhanced Vegetation Index (Atmospheric Corrected)" Tag="EVI"/>
-                        <ComboBoxItem Content="🏙️ NDBI — Normalized Difference Built-up Index (Urban Extent)" Tag="NDBI"/>
-                        <ComboBoxItem Content="🔥 NBR — Normalized Burn Ratio (Wildfire / Burn Severity)" Tag="NBR"/>
-                        <ComboBoxItem Content="🎨 False Color Composite — Infrared (NIR / Red / Green)" Tag="FALSE_COLOR"/>
-                    </ComboBox>
-
                     <!-- Individual Band File Pickers -->
                     <components:LayerPicker x:Name="PickerNir"
                         Label="NIR Band (Near-Infrared):"

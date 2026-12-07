@@ -38,17 +38,6 @@ namespace GeoStudio.UI.Dialogs
         public void SetMode(string mode)
         {
             _activeMode = mode.ToUpperInvariant();
-            if (ComboIndexMode == null) return;
-
-            foreach (ComboBoxItem item in ComboIndexMode.Items)
-            {
-                if (item.Tag is string tag && tag.Equals(_activeMode, StringComparison.OrdinalIgnoreCase))
-                {
-                    ComboIndexMode.SelectedItem = item;
-                    break;
-                }
-            }
-
             UpdateModeUI();
             UpdateDefaultOutputPath();
         }
@@ -92,6 +81,8 @@ namespace GeoStudio.UI.Dialogs
             if (!SpectralIndexDefinitions.Modes.TryGetValue(_activeMode, out var info))
                 info = SpectralIndexDefinitions.Modes["NDVI"];
 
+            Title = info.Title;
+
             PickerNir.Visibility = info.NeedsNir ? Visibility.Visible : Visibility.Collapsed;
             PickerRed.Visibility = info.NeedsRed ? Visibility.Visible : Visibility.Collapsed;
             PickerGreen.Visibility = info.NeedsGreen ? Visibility.Visible : Visibility.Collapsed;
@@ -104,17 +95,6 @@ namespace GeoStudio.UI.Dialogs
         {
             if (!_isLoaded) return;
             UpdateDefaultOutputPath();
-        }
-
-        private void ComboIndexMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (!_isLoaded) return;
-            if (ComboIndexMode.SelectedItem is ComboBoxItem item && item.Tag is string tag)
-            {
-                _activeMode = tag;
-                UpdateModeUI();
-                UpdateDefaultOutputPath();
-            }
         }
 
         private static bool RequireBand(LayerPicker? picker, string bandName, out string path)

@@ -5,6 +5,7 @@ namespace GeoStudio.Raster.Services
     public class SpectralModeInfo
     {
         public string Mode { get; set; } = "NDVI";
+        public string Title { get; set; } = "NDVI — Normalized Difference Vegetation Index";
         public string Formula { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string ColorHex { get; set; } = "#059669";
@@ -23,6 +24,7 @@ namespace GeoStudio.Raster.Services
             ["NDVI"] = new SpectralModeInfo
             {
                 Mode = "NDVI",
+                Title = "NDVI — Normalized Difference Vegetation Index",
                 Formula = "(NIR - Red) / (NIR + Red)",
                 Description = "Normalized Difference Vegetation Index: Evaluates photosynthetic canopy density, vegetation greenness, and crop vigor (-1.0 to +1.0).",
                 ColorHex = "#059669",
@@ -31,6 +33,7 @@ namespace GeoStudio.Raster.Services
             ["NDWI"] = new SpectralModeInfo
             {
                 Mode = "NDWI",
+                Title = "NDWI — Normalized Difference Water Index (McFeeters)",
                 Formula = "(Green - NIR) / (Green + NIR)",
                 Description = "Normalized Difference Water Index (McFeeters): Delineates open water bodies, rivers, reservoirs, and surface moisture levels (-1.0 to +1.0).",
                 ColorHex = "#0284C7",
@@ -39,6 +42,7 @@ namespace GeoStudio.Raster.Services
             ["EVI"] = new SpectralModeInfo
             {
                 Mode = "EVI",
+                Title = "EVI — Enhanced Vegetation Index (Atmospheric Corrected)",
                 Formula = "2.5 * (NIR - Red) / (NIR + 6*Red - 7.5*Blue + 1)",
                 Description = "Enhanced Vegetation Index: Atmospheric- and soil-corrected vegetation index ideal for high-biomass regions and dense forest canopies.",
                 ColorHex = "#16A34A",
@@ -47,6 +51,7 @@ namespace GeoStudio.Raster.Services
             ["NDBI"] = new SpectralModeInfo
             {
                 Mode = "NDBI",
+                Title = "NDBI — Normalized Difference Built-up Index (Urban Extent)",
                 Formula = "(SWIR1 - NIR) / (SWIR1 + NIR)",
                 Description = "Normalized Difference Built-up Index: Identifies urban structures, residential areas, asphalt highways, and impervious surfaces (-1.0 to +1.0).",
                 ColorHex = "#E11D48",
@@ -55,6 +60,7 @@ namespace GeoStudio.Raster.Services
             ["NBR"] = new SpectralModeInfo
             {
                 Mode = "NBR",
+                Title = "NBR — Normalized Burn Ratio (Wildfire / Burn Severity)",
                 Formula = "(NIR - SWIR2) / (NIR + SWIR2)",
                 Description = "Normalized Burn Ratio: Highlights burned fire scars and estimates burn severity across forest and shrub ecosystems (-1.0 to +1.0).",
                 ColorHex = "#D97706",
@@ -63,6 +69,7 @@ namespace GeoStudio.Raster.Services
             ["FALSE_COLOR"] = new SpectralModeInfo
             {
                 Mode = "FALSE_COLOR",
+                Title = "False Color Composite — Infrared (NIR / Red / Green)",
                 Formula = "R = NIR, G = Red, B = Green (Standard Color Infrared)",
                 Description = "Infrared Color Composite: Maps NIR to Red channel so dense chlorophyll vegetation appears vivid crimson red, water deep dark, and urban gray-cyan.",
                 ColorHex = "#9333EA",
