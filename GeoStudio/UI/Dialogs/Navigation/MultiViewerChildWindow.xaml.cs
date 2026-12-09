@@ -52,6 +52,7 @@ namespace GeoStudio.UI.Dialogs.Navigation
                 if (ViewerWebView.CoreWebView2 == null) return;
 
                 ViewerWebView.DefaultBackgroundColor = System.Drawing.Color.White;
+                ViewerWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 ViewerWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
 
                 string rasterCacheDir = GeoStudio.Raster.GdalRasterService.GetCacheDirectory();

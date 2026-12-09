@@ -228,6 +228,7 @@ namespace GeoStudio
                 if (MapWebView.CoreWebView2 != null)
                 {
                     MapWebView.AllowExternalDrop = true;
+                    MapWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     MapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
                     await MapWebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
                         "if (document.documentElement) document.documentElement.style.backgroundColor = '#ffffff'; if (document.body) document.body.style.backgroundColor = '#ffffff';"
