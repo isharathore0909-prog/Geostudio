@@ -10,6 +10,9 @@
         Title="GeoStudio v1.0.0 — Standalone GIS" Height="860" Width="1380"
         WindowStartupLocation="CenterScreen"
         Background="#F8FAFC"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Grid>

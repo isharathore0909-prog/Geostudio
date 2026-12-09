@@ -32,6 +32,11 @@ namespace GeoStudio
 
         public async void LoadVectorFile(string filePath, string? customColor = null, bool isContour = false, bool zoomTo = true, double? contourInterval = null)
         {
+            await LoadVectorFileAsync(filePath, customColor, isContour, zoomTo, contourInterval);
+        }
+
+        public async System.Threading.Tasks.Task LoadVectorFileAsync(string filePath, string? customColor = null, bool isContour = false, bool zoomTo = true, double? contourInterval = null)
+        {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return;
             var sw = Stopwatch.StartNew();
             if (CardBenchmark != null) CardBenchmark.Visibility = Visibility.Visible;

@@ -29,6 +29,19 @@ namespace GeoStudio
                     MapLoadingOverlay.Visibility = Visibility.Collapsed;
                     TxtStatus.Text = "Map Engine Ready (GPU WebGL Accelerated)";
                 }
+                else if (action == "filesDropped")
+                {
+                    var paths = e.AdditionalObjects?
+                        .OfType<Microsoft.Web.WebView2.Core.CoreWebView2File>()
+                        .Select(f => f.Path)
+                        .Where(p => !string.IsNullOrEmpty(p))
+                        .ToArray();
+
+                    if (paths != null && paths.Length > 0)
+                    {
+                        _ = Dispatcher.InvokeAsync(() => OpenDroppedFilesAsync(paths));
+                    }
+                }
                 else if (action == "openLidarExportDialog")
                 {
                     List<byte>? classes = null;
