@@ -108,10 +108,20 @@ namespace GeoStudio
 
         internal void BtnPrint_Click(object sender, RoutedEventArgs e)
         {
-            TxtStatus.Text = "Launching Map Layout & Cartography Workstation...";
-            string? targetFile = Layers.FirstOrDefault(l => l.FilePath == _activeRasterFilePath)?.FilePath
-                ?? Layers.FirstOrDefault(l => l.Type == LayerType.Raster || l.Type == LayerType.Vector)?.FilePath;
-            PythonPipelineService.LaunchMapLayout(targetFile);
+            if (ActiveMapLayoutWindow != null && ActiveMapLayoutWindow.IsLoaded)
+            {
+                ActiveMapLayoutWindow.SyncFromMainMap();
+                if (ActiveMapLayoutWindow.WindowState == WindowState.Minimized)
+                    ActiveMapLayoutWindow.WindowState = WindowState.Normal;
+                ActiveMapLayoutWindow.Activate();
+                TxtStatus.Text = "Map Layout Designer synced with current map";
+                return;
+            }
+
+            ActiveMapLayoutWindow = new UI.Dialogs.Layout.MapLayoutWindow(this);
+            ActiveMapLayoutWindow.Closed += (_, _) => ActiveMapLayoutWindow = null;
+            ActiveMapLayoutWindow.Show();
+            TxtStatus.Text = "Map Layout Designer opened";
         }
 
         internal void BtnUndo_Click(object sender, RoutedEventArgs e) => BtnPreviousExtent_Click(sender, e);

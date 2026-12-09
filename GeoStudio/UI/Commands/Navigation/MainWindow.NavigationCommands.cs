@@ -238,8 +238,15 @@ namespace GeoStudio
         }
 
         internal void ReplayLayersIntoViewer(UI.Dialogs.Navigation.MultiViewerChildWindow viewer, System.Collections.Generic.IReadOnlyCollection<string> selectedLayerIds)
+            => ReplayLayersToTarget(viewer.PostJson, viewer.PostMessage, selectedLayerIds, respectMainVisibility: false);
+
+        internal void ReplayLayersToTarget(
+            Action<string> postJson,
+            Action<object> postMessage,
+            System.Collections.Generic.IReadOnlyCollection<string> selectedLayerIds,
+            bool respectMainVisibility = false)
         {
-            viewer.PostMessage(new { action = "clearAllLayers" });
+            postMessage(new { action = "clearAllLayers" });
 
             if (selectedLayerIds.Count == 0) return;
 
@@ -249,26 +256,33 @@ namespace GeoStudio
             foreach (var layer in Layers)
             {
                 if (!selectedSet.Contains(layer.Id)) continue;
+                if (respectMainVisibility && !layer.IsVisible) continue;
                 if (_layerIpcHistory.TryGetValue(layer.Id, out var messages))
                 {
                     foreach (var msgJson in messages)
                     {
-                        viewer.PostJson(msgJson);
+                        postJson(msgJson);
                     }
-                    // Ensure the layer is visible in this viewer regardless of main canvas visibility
-                    viewer.PostMessage(new { action = "toggleLayer", id = layer.Id, type = layer.Type.ToString(), visible = true });
+                    bool visible = respectMainVisibility ? layer.IsVisible : true;
+                    postMessage(new { action = "toggleLayer", id = layer.Id, type = layer.Type.ToString(), visible });
                 }
             }
 
-            var orderIds = Layers.Where(l => selectedSet.Contains(l.Id)).Select(l => l.Id).ToArray();
-            viewer.PostMessage(new { action = "setLayerOrder", order = orderIds });
+            var orderIds = Layers
+                .Where(l => selectedSet.Contains(l.Id) && (!respectMainVisibility || l.IsVisible))
+                .Select(l => l.Id)
+                .ToArray();
+            postMessage(new { action = "setLayerOrder", order = orderIds });
         }
 
         internal void SyncInitialCameraToViewer(UI.Dialogs.Navigation.MultiViewerChildWindow viewer)
+            => SyncInitialCameraToTarget(viewer.PostMessage);
+
+        internal void SyncInitialCameraToTarget(Action<object> postMessage)
         {
             if (_lastViewerCameraCenter != null && _lastViewerCameraResolution.HasValue)
             {
-                viewer.PostMessage(new
+                postMessage(new
                 {
                     action = "syncCamera",
                     center = _lastViewerCameraCenter,
@@ -276,6 +290,9 @@ namespace GeoStudio
                 });
             }
         }
+
+        internal (double[]? Center, double? Resolution) GetLastCameraState()
+            => (_lastViewerCameraCenter, _lastViewerCameraResolution);
 
         internal void BroadcastViewerCamera(UI.Dialogs.Navigation.MultiViewerChildWindow source, double cx, double cy, double resolution)
         {

@@ -27,6 +27,7 @@ namespace GeoStudio
         public UI.Dialogs.SpectralIndicesWindow? ActiveSpectralIndicesWindow { get; set; }
         public UI.Dialogs.Routing.RoutingWindow? ActiveRoutingWindow { get; set; }
         public UI.Dialogs.PointCloud.LidarClassFilterWindow? ActiveLidarClassFilterWindow { get; set; }
+        public UI.Dialogs.Layout.MapLayoutWindow? ActiveMapLayoutWindow { get; set; }
         private PointCloud.PointCloudBatch? _activePointCloudBatch = null;
         public PointCloud.PointCloudBatch? ActivePointCloudBatch => _activePointCloudBatch;
         private bool _lidarClassifiedWithSmrf = false;

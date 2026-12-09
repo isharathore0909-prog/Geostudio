@@ -30,8 +30,3 @@ try:
 except ImportError:
     pass
 
-# Direct MapLayout aliases
-from ui import MapLayout
-sys.modules.setdefault("app.MapLayout", MapLayout)
-sys.modules.setdefault("app.ui.MapLayout", MapLayout)
-
