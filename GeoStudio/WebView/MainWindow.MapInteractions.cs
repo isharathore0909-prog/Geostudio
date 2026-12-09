@@ -25,7 +25,10 @@ namespace GeoStudio
                 if (action == "ready")
                 {
                     _isMapReady = true;
-                    MapWebView.Visibility = Visibility.Visible;
+                    if (ProjectBackstage?.Visibility != Visibility.Visible)
+                    {
+                        MapWebView.Visibility = Visibility.Visible;
+                    }
                     MapLoadingOverlay.Visibility = Visibility.Collapsed;
                     TxtStatus.Text = "Map Engine Ready (GPU WebGL Accelerated)";
                 }

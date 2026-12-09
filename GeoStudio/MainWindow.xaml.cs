@@ -84,6 +84,8 @@ namespace GeoStudio
         }
 
         #region Tabbed Ribbon Navigation
+        private string _lastActiveRibbonTab = "Home";
+
         internal void RibbonTab_Checked(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement fe && fe.Tag is string tag)
@@ -94,6 +96,28 @@ namespace GeoStudio
 
         internal void SwitchRibbonTab(string tabName)
         {
+            if (tabName == "Project" || tabName == "File")
+            {
+                if (MapWebView != null) MapWebView.Visibility = Visibility.Collapsed;
+                if (MainWorkspaceGrid != null) MainWorkspaceGrid.Visibility = Visibility.Collapsed;
+                if (ProjectBackstage != null)
+                {
+                    ProjectBackstage.OpenBackstage("Open");
+                }
+                return;
+            }
+
+            _lastActiveRibbonTab = tabName;
+            if (ProjectBackstage != null && ProjectBackstage.Visibility == Visibility.Visible)
+            {
+                ProjectBackstage.Visibility = Visibility.Collapsed;
+            }
+            if (MainWorkspaceGrid != null) MainWorkspaceGrid.Visibility = Visibility.Visible;
+            if (MapWebView != null && MapLoadingOverlay?.Visibility != Visibility.Visible)
+            {
+                MapWebView.Visibility = Visibility.Visible;
+            }
+
             if (PanelRibbonFile == null) return;
 
             if (PanelRibbonHome != null)
@@ -129,6 +153,43 @@ namespace GeoStudio
             if (PanelRibbonHelp != null) PanelRibbonHelp.Visibility = tabName == "Help" ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        internal void ReturnFromProjectBackstage()
+        {
+            if (MainWorkspaceGrid != null) MainWorkspaceGrid.Visibility = Visibility.Visible;
+            if (MapWebView != null && MapLoadingOverlay?.Visibility != Visibility.Visible)
+            {
+                MapWebView.Visibility = Visibility.Visible;
+            }
+            var targetTab = string.IsNullOrWhiteSpace(_lastActiveRibbonTab) ? "Home" : _lastActiveRibbonTab;
+            switch (targetTab)
+            {
+                case "Data": if (TabData != null) TabData.IsChecked = true; break;
+                case "Style": if (TabStyle != null) TabStyle.IsChecked = true; break;
+                case "Edit": if (TabEdit != null) TabEdit.IsChecked = true; break;
+                case "Analyze": if (TabAnalyze != null) TabAnalyze.IsChecked = true; break;
+                case "View": if (TabView != null) TabView.IsChecked = true; break;
+                case "LiDAR": if (TabLidar != null) TabLidar.IsChecked = true; break;
+                case "Vector": if (TabVector != null) TabVector.IsChecked = true; break;
+                case "Raster": if (TabRaster != null) TabRaster.IsChecked = true; break;
+                case "Satellite": if (TabSatellite != null) TabSatellite.IsChecked = true; break;
+                case "Processing": if (TabProcessing != null) TabProcessing.IsChecked = true; break;
+                case "3D": if (Tab3D != null) Tab3D.IsChecked = true; break;
+                case "Settings": if (TabSettings != null) TabSettings.IsChecked = true; break;
+                case "Plugins": if (TabPlugins != null) TabPlugins.IsChecked = true; break;
+                case "Help": if (TabHelp != null) TabHelp.IsChecked = true; break;
+                default: if (TabHome != null) TabHome.IsChecked = true; break;
+            }
+        }
+
+        internal (string Name, string? FilePath, int LayerCount, string Crs, bool IsDirty) GetProjectBackstageInfo()
+        {
+            string name = string.IsNullOrWhiteSpace(_currentProjectPath)
+                ? "Untitled Project"
+                : Path.GetFileNameWithoutExtension(_currentProjectPath);
+            string crs = TxtCrs?.Text?.Replace("CRS:", "").Trim() ?? "EPSG:4326";
+            return (name, _currentProjectPath, Layers.Count, crs, _isProjectDirty);
+        }
+
         internal void BtnToggleRibbon_Click(object sender, RoutedEventArgs e)
         {
             if (RibbonContentBorder != null)
@@ -161,6 +222,13 @@ namespace GeoStudio
 
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
+            if (e.Key == System.Windows.Input.Key.Escape && ProjectBackstage != null && ProjectBackstage.Visibility == Visibility.Visible)
+            {
+                ProjectBackstage.CloseBackstage();
+                e.Handled = true;
+                return;
+            }
+
             var ctrl = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0;
             var shift = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0;
             var alt = (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) != 0;

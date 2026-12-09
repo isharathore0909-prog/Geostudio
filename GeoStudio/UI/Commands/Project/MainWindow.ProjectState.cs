@@ -96,7 +96,7 @@ namespace GeoStudio
             }
         }
 
-        private async Task<bool> ConfirmSaveIfDirtyAsync()
+        internal async Task<bool> ConfirmSaveIfDirtyAsync()
         {
             if (!_isProjectDirty) return true;
 

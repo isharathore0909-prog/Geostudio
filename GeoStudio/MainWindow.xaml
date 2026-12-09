@@ -6,6 +6,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:ribbon="clr-namespace:GeoStudio.UI.Views.Ribbon"
         xmlns:sidebar="clr-namespace:GeoStudio.UI.Views.Sidebar"
+        xmlns:project="clr-namespace:GeoStudio.UI.Views.Project"
         mc:Ignorable="d"
         Title="GeoStudio v1.0.0 — Standalone GIS" Height="860" Width="1380"
         WindowStartupLocation="CenterScreen"
@@ -159,7 +160,7 @@
         <!-- ========================================================================= -->
         <!-- ROW 3: MAIN WORKSPACE (SIDEBAR + MAP CANVAS)                              -->
         <!-- ========================================================================= -->
-        <Grid Grid.Row="3">
+        <Grid x:Name="MainWorkspaceGrid" Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <!-- Left Sidebar: Layers Panel -->
                 <ColumnDefinition x:Name="SidebarColumn" Width="280" MinWidth="0" MaxWidth="500"/>
@@ -231,5 +232,10 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- ========================================================================= -->
+        <!-- ARCGIS-STYLE PROJECT BACKSTAGE OVERLAY (COVERS ROWS 1-4)                  -->
+        <!-- ========================================================================= -->
+        <project:ProjectBackstageView x:Name="ProjectBackstage" Grid.Row="1" Grid.RowSpan="4" Panel.ZIndex="100"/>
     </Grid>
 </Window>
