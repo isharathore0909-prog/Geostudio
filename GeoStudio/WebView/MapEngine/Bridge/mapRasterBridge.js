@@ -60,7 +60,7 @@ function handleUpdateRasterOverview(msg) {
     hiresRasterLayer.setSource(null);
   }
 
-  const overviewSource = new ol.source.ImageStatic({ url: url, imageExtent: fullExt, projection: 'EPSG:3857', interpolate: true });
+  const overviewSource = new ol.source.ImageStatic({ url: url, imageExtent: fullExt, projection: 'EPSG:3857', interpolate: false });
   overviewSource.on('imageloadend', function () {
     if (activeRasterInfo && activeRasterInfo.renderStartTime) {
       const canvasMs = Math.max(1, Math.round(performance.now() - activeRasterInfo.renderStartTime));
@@ -130,7 +130,7 @@ function handleUpdateRasterWindow(msg) {
     ? [Math.min(ol.proj.fromLonLat([minX, minY])[0], ol.proj.fromLonLat([maxX, maxY])[0]), Math.min(ol.proj.fromLonLat([minX, minY])[1], ol.proj.fromLonLat([maxX, maxY])[1]), Math.max(ol.proj.fromLonLat([minX, minY])[0], ol.proj.fromLonLat([maxX, maxY])[0]), Math.max(ol.proj.fromLonLat([minX, minY])[1], ol.proj.fromLonLat([maxX, maxY])[1])]
     : [minX, minY, maxX, maxY];
 
-  const hiresSource = new ol.source.ImageStatic({ url: msg.imageUrl, imageExtent: hiresExtent, projection: 'EPSG:3857', interpolate: true });
+  const hiresSource = new ol.source.ImageStatic({ url: msg.imageUrl, imageExtent: hiresExtent, projection: 'EPSG:3857', interpolate: false });
   hiresSource.on('imageloadend', function () {
     if (activeRasterInfo && activeRasterInfo.renderStartTime) {
       const canvasMs = Math.max(1, Math.round(performance.now() - activeRasterInfo.renderStartTime));

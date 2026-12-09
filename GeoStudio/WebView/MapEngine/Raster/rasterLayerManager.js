@@ -139,7 +139,7 @@ function addRasterLayer(data) {
       url: imgUrl,
       imageExtent: extent,
       projection: 'EPSG:3857',
-      interpolate: true
+      interpolate: false
     });
 
     overviewSource.on('imageloadend', function () {
@@ -213,7 +213,7 @@ function updateRasterLayerStyle(data) {
       url: newUrl + '?t=' + performance.now(),
       imageExtent: extent,
       projection: 'EPSG:3857',
-      interpolate: true
+      interpolate: false
     });
     newSource.on('imageloadend', function () {
       map.render();
