@@ -60,7 +60,7 @@
                 </StackPanel>
 
                 <!-- Center: Project Title -->
-                <TextBlock Grid.Column="1" Text="World Atlas — World Map" FontSize="11.5" Foreground="#64748B" 
+                <TextBlock x:Name="TxtProjectTitle" Grid.Column="1" Text="Untitled Project — GeoStudio" FontSize="11.5" Foreground="#64748B" 
                            FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
                 <!-- Right: Command Search Bar -->

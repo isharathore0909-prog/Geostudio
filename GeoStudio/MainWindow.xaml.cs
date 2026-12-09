@@ -63,7 +63,9 @@ namespace GeoStudio
             MapWebView.DefaultBackgroundColor = System.Drawing.Color.White;
             _isInitialized = true;
             LayersListControl.ItemsSource = Layers;
+            InitializeProjectTracking();
             Loaded += MainWindow_Loaded;
+            Closing += MainWindow_Closing;
             KeyDown += MainWindow_KeyDown;
         }
 
@@ -166,6 +168,7 @@ namespace GeoStudio
             if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.N) { MenuNewProject_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.O) { MenuOpenProject_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.S) { MenuSaveProject_Click(this, new RoutedEventArgs()); e.Handled = true; }
+            else if (ctrl && shift && !alt && e.Key == System.Windows.Input.Key.S) { MenuSaveProjectAs_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.P) { BtnPrint_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.Z) { BtnUndo_Click(this, new RoutedEventArgs()); e.Handled = true; }
             else if (ctrl && !shift && !alt && e.Key == System.Windows.Input.Key.Y) { BtnRedo_Click(this, new RoutedEventArgs()); e.Handled = true; }
@@ -248,22 +251,25 @@ namespace GeoStudio
                         Dispatcher.InvokeAsync(() =>
                         {
                             if (ProgressBarFileLoad != null) ProgressBarFileLoad.Visibility = Visibility.Collapsed;
-                            if (_activeRasterFilePath == filePath)
+                            var matchingLayers = Layers
+                                .Where(l => string.Equals(l.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+                                .ToList();
+
+                            foreach (var lyr in matchingLayers)
                             {
                                 TxtStatus.Text = $"Rendered: {Path.GetFileName(filePath)} (Overview ready)";
-                                var activeLyr = Layers.FirstOrDefault(l => l.Id == _activeRasterLayerId);
                                 PostMessageToMap(new
                                 {
                                     action = "updateRasterOverview",
-                                    id = _activeRasterLayerId,
+                                    id = lyr.Id,
                                     imageUrl = previewUrl,
                                     imageUri = previewUrl,
-                                    shaderMode = _activeRasterShaderMode,
-                                    palette = _activeRasterPalette,
-                                    minElev = activeLyr?.MinElevation ?? 0,
-                                    maxElev = activeLyr?.MaxElevation ?? 0,
-                                    isElevation = activeLyr?.IsElevation ?? false,
-                                    visible = activeLyr?.IsVisible ?? true
+                                    shaderMode = lyr.ShaderMode ?? _activeRasterShaderMode,
+                                    palette = lyr.Palette ?? _activeRasterPalette,
+                                    minElev = lyr.MinElevation,
+                                    maxElev = lyr.MaxElevation,
+                                    isElevation = lyr.IsElevation,
+                                    visible = lyr.IsVisible
                                 });
                             }
                         });

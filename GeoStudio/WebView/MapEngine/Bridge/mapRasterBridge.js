@@ -81,6 +81,10 @@ function handleUpdateRasterOverview(msg) {
   newImgLayer.setVisible(isVis);
   map.addLayer(newImgLayer);
 
+  if (typeof window._lastLayerOrder !== 'undefined' && Array.isArray(window._lastLayerOrder) && typeof handleSetLayerOrder === 'function') {
+    handleSetLayerOrder({ order: window._lastLayerOrder });
+  }
+
   if (mapView.getZoom() >= 12 && isVis) {
     clearTimeout(rasterDebounceTimer);
     rasterDebounceTimer = setTimeout(requestHighResRasterWindow, 60);

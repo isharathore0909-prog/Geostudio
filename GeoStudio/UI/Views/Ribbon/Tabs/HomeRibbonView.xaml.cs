@@ -23,6 +23,8 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuNewProject_Click(object s, RoutedEventArgs e) => Main?.MenuNewProject_Click(s, e);
         private void MenuProcessingToolbox_Click(object s, RoutedEventArgs e) => Main?.MenuProcessingToolbox_Click(s, e);
         private void MenuOpenProject_Click(object s, RoutedEventArgs e) => Main?.MenuOpenProject_Click(s, e);
+        private void MenuRecentProjects_Click(object s, RoutedEventArgs e) => Main?.MenuRecentProjects_Click(s, e);
+        private void MenuSaveProjectAs_Click(object s, RoutedEventArgs e) => Main?.MenuSaveProjectAs_Click(s, e);
         private void BtnPrint_Click(object s, RoutedEventArgs e) => Main?.BtnPrint_Click(s, e);
         private void BtnFileBrowser_Click(object s, RoutedEventArgs e) => Main?.BtnFileBrowser_Click(s, e);
         private void BtnToggleSidebar_Click(object s, RoutedEventArgs e) => Main?.BtnToggleSidebar_Click(s, e);

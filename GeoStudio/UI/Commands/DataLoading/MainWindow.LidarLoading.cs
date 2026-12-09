@@ -25,7 +25,7 @@ namespace GeoStudio
             }
         }
 
-        public async System.Threading.Tasks.Task LoadLidarFile(string filePath)
+        public async System.Threading.Tasks.Task LoadLidarFile(string filePath, string? existingLayerId = null)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return;
             try
@@ -62,7 +62,7 @@ namespace GeoStudio
 
                 var layer = new LayerItem
                 {
-                    Id = Guid.NewGuid().ToString(),
+                    Id = !string.IsNullOrEmpty(existingLayerId) ? existingLayerId : Guid.NewGuid().ToString(),
                     Name = Path.GetFileName(filePath),
                     Type = LayerType.PointCloud,
                     FilePath = actualPath,

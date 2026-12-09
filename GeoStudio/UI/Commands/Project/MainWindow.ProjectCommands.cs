@@ -1,12 +1,15 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
+using GeoStudio.Models;
+using GeoStudio.Services;
 using GeoStudio.Python;
 using GeoStudio.DuckDB;
 using GeoStudio.Raster;
-using GeoStudio.PointCloud;
 using GeoStudio.UI.Dialogs;
 
 namespace GeoStudio
@@ -14,46 +17,84 @@ namespace GeoStudio
     public partial class MainWindow
     {
         #region Project File Operations
-        internal void MenuNewProject_Click(object sender, RoutedEventArgs e)
+        internal async void MenuNewProject_Click(object sender, RoutedEventArgs e)
         {
-            Layers.Clear();
-            _activeRasterLayerId = null;
-            _activeRasterFilePath = null;
-            _rasterCts?.Cancel();
+            if (!await ConfirmSaveIfDirtyAsync()) return;
 
-            UpdateLayerCount();
-            GdalRasterService.ClearCache();
-            DuckDbPointCloudService.Clear();
-            if (CardBenchmark != null) CardBenchmark.Visibility = Visibility.Collapsed;
-            PostMessageToMap(new { action = "clearAllLayers" });
-            TxtStatus.Text = "New GeoStudio Project Created";
+            _isRestoringProject = true;
+            try
+            {
+                ResetWorkspaceForProject();
+                _currentProjectPath = null;
+                _projectCreatedAt = DateTime.UtcNow;
+                _isProjectDirty = false;
+                UpdateProjectTitle();
+                TxtStatus.Text = "New GeoStudio Project Created";
+            }
+            finally
+            {
+                _isRestoringProject = false;
+            }
         }
 
-        internal void MenuOpenProject_Click(object sender, RoutedEventArgs e)
+        internal async void MenuOpenProject_Click(object sender, RoutedEventArgs e)
         {
+            if (!await ConfirmSaveIfDirtyAsync()) return;
+
             var dlg = new OpenFileDialog
             {
                 Title = "Open GeoStudio Project",
-                Filter = "GeoStudio Project (*.geoproj;*.qgs)|*.geoproj;*.qgs|All Files (*.*)|*.*"
+                Filter = "GeoStudio Project (*.geoproj;*.geoproz)|*.geoproj;*.geoproz|Portable Bundle (*.geoproz)|*.geoproz|All Files (*.*)|*.*"
             };
             if (dlg.ShowDialog() == true)
             {
-                TxtStatus.Text = $"Loaded project: {Path.GetFileName(dlg.FileName)}";
+                await OpenProjectFromPathAsync(dlg.FileName);
             }
         }
 
-        internal void MenuSaveProject_Click(object sender, RoutedEventArgs e)
+        internal async void MenuSaveProject_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new SaveFileDialog
+            await SaveProjectInteractiveAsync(forceSaveAs: false);
+        }
+
+        internal async void MenuSaveProjectAs_Click(object sender, RoutedEventArgs e)
+        {
+            await SaveProjectInteractiveAsync(forceSaveAs: true);
+        }
+
+        internal void MenuRecentProjects_Click(object sender, RoutedEventArgs e)
+        {
+            var recent = ProjectService.GetRecentProjects();
+            var menu = new ContextMenu();
+
+            if (recent.Count == 0)
             {
-                Title = "Save GeoStudio Project",
-                Filter = "GeoStudio Project (*.geoproj)|*.geoproj",
-                FileName = "Untitled_Project.geoproj"
-            };
-            if (dlg.ShowDialog() == true)
-            {
-                TxtStatus.Text = $"Project saved to {Path.GetFileName(dlg.FileName)}";
+                menu.Items.Add(new MenuItem { Header = "No recent projects", IsEnabled = false });
             }
+            else
+            {
+                foreach (var entry in recent)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = $"{entry.Name}  —  {entry.FilePath}",
+                        Tag = entry.FilePath
+                    };
+                    item.Click += async (_, _) =>
+                    {
+                        if (!await ConfirmSaveIfDirtyAsync()) return;
+                        await OpenProjectFromPathAsync(entry.FilePath);
+                    };
+                    menu.Items.Add(item);
+                }
+            }
+
+            if (sender is FrameworkElement target)
+            {
+                menu.PlacementTarget = target;
+                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            }
+            menu.IsOpen = true;
         }
 
         internal void MenuClearCache_Click(object sender, RoutedEventArgs e)

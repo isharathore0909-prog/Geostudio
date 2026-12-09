@@ -35,7 +35,7 @@ namespace GeoStudio
             await LoadVectorFileAsync(filePath, customColor, isContour, zoomTo, contourInterval);
         }
 
-        public async System.Threading.Tasks.Task LoadVectorFileAsync(string filePath, string? customColor = null, bool isContour = false, bool zoomTo = true, double? contourInterval = null)
+        public async System.Threading.Tasks.Task LoadVectorFileAsync(string filePath, string? customColor = null, bool isContour = false, bool zoomTo = true, double? contourInterval = null, string? existingLayerId = null, bool initialVisible = true, double initialOpacity = 1.0)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return;
             var sw = Stopwatch.StartNew();
@@ -54,7 +54,7 @@ namespace GeoStudio
             bool isGeoJson = ext == ".geojson" || ext == ".json";
             bool isContourDetected = isContour || filePath.Contains("contour", StringComparison.OrdinalIgnoreCase);
 
-            string layerId = Guid.NewGuid().ToString("N");
+            string layerId = !string.IsNullOrEmpty(existingLayerId) ? existingLayerId : Guid.NewGuid().ToString("N");
             string layerName = Path.GetFileNameWithoutExtension(filePath);
             string colorHex = customColor ?? (isContourDetected ? "#D97706" : "#10B981");
 
@@ -287,6 +287,8 @@ namespace GeoStudio
                 Type = LayerType.Vector,
                 FilePath = filePath,
                 FileSizeBytes = fileInfo.Length,
+                IsVisible = initialVisible,
+                Opacity = initialOpacity,
                 Details = isContourDetected
                     ? $"CONTOURS | {(featureCount > 0 ? $"{featureCount:N0} segments • " : "")}{fileInfo.Length / 1024.0:F1} KB"
                     : $"{ext.ToUpperInvariant().TrimStart('.')} | {(featureCount > 0 ? $"{featureCount:N0} features • " : "")}{fileInfo.Length / 1024.0:F1} KB",
@@ -347,7 +349,10 @@ namespace GeoStudio
                     featureCount = featureCount,
                     fileLoadMs = readMs,
                     useGpu = true,
-                    isHeavy = isHeavy
+                    isHeavy = isHeavy,
+                    visible = initialVisible,
+                    opacity = initialOpacity,
+                    zoomTo = zoomTo
                 });
             }
 

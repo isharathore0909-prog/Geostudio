@@ -95,8 +95,9 @@
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="New" Tag="/Resources/Icons/new_project.png" ToolTip="New Project (Ctrl+N)" Click="MenuNewProject_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Open" Tag="/Resources/Icons/open_project.png" ToolTip="Open Project (Ctrl+O)" Click="MenuOpenProject_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Recent" Tag="/Resources/Icons/open_project.png" ToolTip="Open Recent Project" Click="MenuRecentProjects_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Save" Tag="/Resources/Icons/save_project.png" ToolTip="Save Project (Ctrl+S)" Click="MenuSaveProject_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Save As" Tag="/Resources/Icons/save_project_as.png" ToolTip="Save Project As (Ctrl+Shift+S)" Click="MenuSaveProject_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Save As" Tag="/Resources/Icons/save_project_as.png" ToolTip="Save Project As (Ctrl+Shift+S)" Click="MenuSaveProjectAs_Click"/>
                 </StackPanel>
                 <TextBlock Text="Project" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>

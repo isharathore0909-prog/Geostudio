@@ -63,7 +63,7 @@ namespace GeoStudio
             }
         }
 
-        public async System.Threading.Tasks.Task LoadRasterFile(string selectedFile)
+        public async System.Threading.Tasks.Task LoadRasterFile(string selectedFile, string? existingLayerId = null, bool zoomTo = true, bool initialVisible = true, double initialOpacity = 1.0)
         {
             bool viewImageOnly = false;
             if (IsStandardImageFile(selectedFile) && !HasImageGeoreferencing(selectedFile))
@@ -169,13 +169,15 @@ namespace GeoStudio
 
                     var layer = new LayerItem
                     {
-                        Id = Guid.NewGuid().ToString(),
+                        Id = !string.IsNullOrEmpty(existingLayerId) ? existingLayerId : Guid.NewGuid().ToString(),
                         Name = Path.GetFileName(selectedFile),
                         Type = LayerType.Raster,
                         FilePath = selectedFile,
                         FileSizeBytes = fileLen,
                         BoundingBox = meta.BoundingBox,
                         Details = details,
+                        IsVisible = initialVisible,
+                        Opacity = initialOpacity,
                         ColorHex = isThermal ? "#F97316" : (isClassified ? "#10B981" : (isSpectral ? "#0284C7" : (meta.IsElevation ? "#10B981" : "#D97706"))),
                         IsElevation = meta.IsElevation && !isThermal && !isSpectral && !isClassified,
                         MinElevation = meta.MinElevation,
@@ -230,7 +232,9 @@ namespace GeoStudio
                         isElevation = layer.IsElevation,
                         isThermal = isThermal,
                         isSpectral = isSpectral,
-                        opacity = layer.Opacity
+                        opacity = layer.Opacity,
+                        visible = layer.IsVisible,
+                        zoomTo = zoomTo
                     });
                     SyncLayerOrderToMap();
 

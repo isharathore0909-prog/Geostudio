@@ -130,7 +130,9 @@ function addRasterLayer(data) {
     ];
   }
 
-  mapView.fit(extent, { padding: [50, 50, 50, 50], duration: 800 });
+  if (data.zoomTo !== false) {
+    mapView.fit(extent, { padding: [50, 50, 50, 50], duration: 800 });
+  }
 
   if (imgUrl) {
     const overviewSource = new ol.source.ImageStatic({

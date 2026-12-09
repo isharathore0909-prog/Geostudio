@@ -1,0 +1,58 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Project.MissingLayersDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Handle Unavailable Layers"
+        Width="680" Height="420"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="#F8FAFC">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Missing Layer Data Sources" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A"/>
+            <TextBlock Text="One or more datasets referenced by this project could not be found. Locate the moved files, skip them, or remove them from the project."
+                       FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <DataGrid x:Name="GridMissingLayers"
+                  Grid.Row="1"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  Background="#FFFFFF"
+                  BorderBrush="#CBD5E1"
+                  BorderThickness="1"
+                  RowHeight="34"
+                  SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Layer Name" Binding="{Binding Name}" Width="140" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="80" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Expected Path" Binding="{Binding OriginalPath}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Action" Binding="{Binding StatusText}" Width="105" IsReadOnly="True"/>
+                <DataGridTemplateColumn Header="Resolve" Width="170">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0">
+                                <Button Content="Locate..." Padding="8,3" Margin="0,0,4,0" FontSize="11" Click="BtnLocate_Click" Tag="{Binding}"/>
+                                <Button Content="Skip" Padding="6,3" Margin="0,0,4,0" FontSize="11" Click="BtnSkip_Click" Tag="{Binding}"/>
+                                <Button Content="Remove" Padding="6,3" FontSize="11" Foreground="#B91C1C" Click="BtnRemove_Click" Tag="{Binding}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel Open" Width="100" Height="30" Margin="0,0,8,0" Click="BtnCancel_Click"/>
+            <Button Content="Apply &amp; Load Project" Width="145" Height="30" Background="#0284C7" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Click="BtnApply_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
