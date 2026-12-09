@@ -28,14 +28,7 @@ namespace GeoStudio.UI.Dialogs.Raster
 
         private void PopulateLayers()
         {
-            if (_main != null)
-            {
-                PickerInput.Populate(_main.Layers, l => l.Type == LayerType.Raster || l.Type == LayerType.Elevation);
-                if (!string.IsNullOrEmpty(_main.ActiveRasterFilePath))
-                {
-                    PickerInput.SelectedPath = _main.ActiveRasterFilePath;
-                }
-            }
+            PickerInput.PopulateRasters(_main);
             AutoDetectNoiseXml();
             UpdateDefaultOutputPath();
         }
@@ -43,31 +36,11 @@ namespace GeoStudio.UI.Dialogs.Raster
         private void AutoDetectNoiseXml()
         {
             if (TxtNoiseXml == null) return;
-            string? inputPath = PickerInput?.SelectedPath;
-            if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath)) return;
-
-            try
+            string? match = FileDialogHelper.FindSentinel1SupportXml(PickerInput?.SelectedPath, "noise-");
+            if (!string.IsNullOrEmpty(match))
             {
-                string? measDir = Path.GetDirectoryName(Path.GetFullPath(inputPath));
-                string? safeDir = measDir != null ? Path.GetDirectoryName(measDir) : null;
-                if (safeDir == null) return;
-
-                string calDir = Path.Combine(safeDir, "annotation", "calibration");
-                if (!Directory.Exists(calDir)) return;
-
-                string stem = Path.GetFileNameWithoutExtension(inputPath).ToLowerInvariant();
-                string? pol = new[] { "-vv-", "-vh-", "-hh-", "-hv-" }.FirstOrDefault(stem.Contains);
-
-                var files = Directory.GetFiles(calDir, "noise-*.xml").OrderBy(f => f).ToArray();
-                if (files.Length == 0) return;
-
-                string? match = pol != null
-                    ? files.FirstOrDefault(f => Path.GetFileName(f).ToLowerInvariant().Contains(pol)) ?? files[0]
-                    : files[0];
-
                 TxtNoiseXml.Text = match;
             }
-            catch { }
         }
 
         private void UpdateDefaultOutputPath()

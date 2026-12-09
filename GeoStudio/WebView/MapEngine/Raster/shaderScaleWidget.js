@@ -266,23 +266,4 @@ function hideShaderScaleWidget() {
   if (widget) widget.style.display = 'none';
 }
 
-(function initShaderScaleEvents() {
-  function setup() {
-    const header = document.getElementById('shaderScaleHeader');
-    const widget = document.getElementById('shaderScaleWidget');
-    const toggleBtn = document.getElementById('shaderScaleToggle');
-    if (!header || !widget || !toggleBtn) {
-      setTimeout(setup, 100);
-      return;
-    }
-    header.addEventListener('click', function () {
-      widget.classList.toggle('collapsed');
-      toggleBtn.textContent = widget.classList.contains('collapsed') ? '▸' : '▾';
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setup);
-  } else {
-    setup();
-  }
-})();
+bindCollapsibleWidget('shaderScaleHeader', 'shaderScaleWidget', 'shaderScaleToggle');

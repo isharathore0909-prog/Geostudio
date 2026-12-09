@@ -112,6 +112,16 @@ namespace GeoStudio.UI.Components
                 ComboLayers.SelectedIndex = 0;
         }
 
+        public void PopulateRasters(MainWindow? main)
+        {
+            if (main == null) return;
+            Populate(main.Layers, l => l.Type == LayerType.Raster || l.Type == LayerType.Elevation);
+            if (!string.IsNullOrEmpty(main.ActiveRasterFilePath))
+            {
+                SelectedPath = main.ActiveRasterFilePath;
+            }
+        }
+
         public string? SelectedPath
         {
             get

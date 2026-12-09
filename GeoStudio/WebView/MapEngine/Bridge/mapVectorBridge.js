@@ -1,4 +1,59 @@
 // IPC Bridge Handlers for Vector Datasets and Contour Styling
+function toRgba(colorStr, alpha) {
+  if (!colorStr) return `rgba(16, 185, 129, ${alpha})`;
+  if (colorStr.startsWith('rgba')) return colorStr;
+  if (colorStr.startsWith('rgb(')) return colorStr.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
+  if (colorStr.startsWith('#')) {
+    let c = colorStr.substring(1);
+    if (c.length === 3) c = c.split('').map(x => x + x).join('');
+    if (c.length >= 6) {
+      const r = parseInt(c.substring(0, 2), 16) || 0;
+      const g = parseInt(c.substring(2, 4), 16) || 0;
+      const b = parseInt(c.substring(4, 6), 16) || 0;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+  }
+  return colorStr;
+}
+
+function buildFeatureGeometryStyle(geomType, featColor, pointRadius, strokeWidth, lineDash, fillOpacity) {
+  if (geomType.includes('Point')) {
+    return new ol.style.Style({
+      image: new ol.style.Circle({
+        radius: pointRadius,
+        fill: new ol.style.Fill({ color: featColor }),
+        stroke: new ol.style.Stroke({ color: '#ffffff', width: 2.0 })
+      }),
+      zIndex: 50
+    });
+  }
+  if (geomType.includes('Line')) {
+    return new ol.style.Style({
+      stroke: new ol.style.Stroke({
+        color: featColor,
+        width: strokeWidth,
+        lineDash: lineDash,
+        lineJoin: 'round',
+        lineCap: 'round'
+      }),
+      zIndex: 25
+    });
+  }
+  return new ol.style.Style({
+    stroke: new ol.style.Stroke({
+      color: featColor,
+      width: Math.max(1.0, strokeWidth),
+      lineDash: lineDash,
+      lineJoin: 'round',
+      lineCap: 'round'
+    }),
+    fill: new ol.style.Fill({
+      color: toRgba(featColor, fillOpacity)
+    }),
+    zIndex: 12
+  });
+}
+
 function handleAddVectorLayer(msg) {
   if (!msg.id) return;
   const layerStart = performance.now();
@@ -20,23 +75,6 @@ function handleAddVectorLayer(msg) {
   const indexBaseStyle = new ol.style.Style({ stroke: indexStroke });
   const intermediateStyle = new ol.style.Style({ stroke: intermediateStroke });
 
-  function toRgbaString(colorStr, alpha) {
-    if (!colorStr) return `rgba(16, 185, 129, ${alpha})`;
-    if (colorStr.startsWith('rgba')) return colorStr;
-    if (colorStr.startsWith('rgb(')) return colorStr.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
-    if (colorStr.startsWith('#')) {
-      let c = colorStr.substring(1);
-      if (c.length === 3) c = c.split('').map(x => x + x).join('');
-      if (c.length >= 6) {
-        const r = parseInt(c.substring(0, 2), 16) || 0;
-        const g = parseInt(c.substring(2, 4), 16) || 0;
-        const b = parseInt(c.substring(4, 6), 16) || 0;
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      }
-    }
-    return colorStr;
-  }
-
   const featureStyleCache = new Map();
 
   const genericPointStyle = new ol.style.Style({
@@ -47,7 +85,7 @@ function handleAddVectorLayer(msg) {
   });
   const genericPolyStyle = new ol.style.Style({
     stroke: new ol.style.Stroke({ color: baseColor, width: 1.6, lineJoin: 'round', lineCap: 'round' }),
-    fill: new ol.style.Fill({ color: toRgbaString(baseColor, 0.28) })
+    fill: new ol.style.Fill({ color: toRgba(baseColor, 0.28) })
   });
 
   const labelCache = new Map();
@@ -518,23 +556,6 @@ function handleUpdateVectorLayerStyle(msg) {
   layer.set('pointRadius', pointRadius);
   layer.set('dashPattern', dashPattern);
 
-  function toRgba(colorStr, alpha) {
-    if (!colorStr) return `rgba(16, 185, 129, ${alpha})`;
-    if (colorStr.startsWith('rgba')) return colorStr;
-    if (colorStr.startsWith('rgb(')) return colorStr.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
-    if (colorStr.startsWith('#')) {
-      let c = colorStr.substring(1);
-      if (c.length === 3) c = c.split('').map(x => x + x).join('');
-      if (c.length >= 6) {
-        const r = parseInt(c.substring(0, 2), 16) || 0;
-        const g = parseInt(c.substring(2, 4), 16) || 0;
-        const b = parseInt(c.substring(4, 6), 16) || 0;
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      }
-    }
-    return colorStr;
-  }
-
   let lineDash = undefined;
   if (dashPattern === 'dashed' || dashPattern === 'dash') {
     lineDash = [8, 6];
@@ -572,41 +593,7 @@ function handleUpdateVectorLayerStyle(msg) {
       const cacheKey = geomType + '_' + featColor;
       let s = catStyleCache.get(cacheKey);
       if (!s) {
-        if (geomType.includes('Point')) {
-          s = new ol.style.Style({
-            image: new ol.style.Circle({
-              radius: pointRadius,
-              fill: new ol.style.Fill({ color: featColor }),
-              stroke: new ol.style.Stroke({ color: '#ffffff', width: 2.0 })
-            }),
-            zIndex: 50
-          });
-        } else if (geomType.includes('Line')) {
-          s = new ol.style.Style({
-            stroke: new ol.style.Stroke({
-              color: featColor,
-              width: strokeWidth,
-              lineDash: lineDash,
-              lineJoin: 'round',
-              lineCap: 'round'
-            }),
-            zIndex: 25
-          });
-        } else {
-          s = new ol.style.Style({
-            stroke: new ol.style.Stroke({
-              color: featColor,
-              width: Math.max(1.0, strokeWidth),
-              lineDash: lineDash,
-              lineJoin: 'round',
-              lineCap: 'round'
-            }),
-            fill: new ol.style.Fill({
-              color: toRgba(featColor, fillOpacity)
-            }),
-            zIndex: 12
-          });
-        }
+        s = buildFeatureGeometryStyle(geomType, featColor, pointRadius, strokeWidth, lineDash, fillOpacity);
         catStyleCache.set(cacheKey, s);
       }
       return s;
@@ -636,41 +623,7 @@ function handleUpdateVectorLayerStyle(msg) {
       const cacheKey = geomType + '_' + featColor;
       let s = gradStyleCache.get(cacheKey);
       if (!s) {
-        if (geomType.includes('Point')) {
-          s = new ol.style.Style({
-            image: new ol.style.Circle({
-              radius: pointRadius,
-              fill: new ol.style.Fill({ color: featColor }),
-              stroke: new ol.style.Stroke({ color: '#ffffff', width: 2.0 })
-            }),
-            zIndex: 50
-          });
-        } else if (geomType.includes('Line')) {
-          s = new ol.style.Style({
-            stroke: new ol.style.Stroke({
-              color: featColor,
-              width: strokeWidth,
-              lineDash: lineDash,
-              lineJoin: 'round',
-              lineCap: 'round'
-            }),
-            zIndex: 25
-          });
-        } else {
-          s = new ol.style.Style({
-            stroke: new ol.style.Stroke({
-              color: featColor,
-              width: Math.max(1.0, strokeWidth),
-              lineDash: lineDash,
-              lineJoin: 'round',
-              lineCap: 'round'
-            }),
-            fill: new ol.style.Fill({
-              color: toRgba(featColor, fillOpacity)
-            }),
-            zIndex: 12
-          });
-        }
+        s = buildFeatureGeometryStyle(geomType, featColor, pointRadius, strokeWidth, lineDash, fillOpacity);
         gradStyleCache.set(cacheKey, s);
       }
       return s;

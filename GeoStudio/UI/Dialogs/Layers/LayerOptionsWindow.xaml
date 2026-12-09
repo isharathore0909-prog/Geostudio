@@ -30,16 +30,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <Style x:Key="QgisStandardButton" TargetType="Button">
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="Background" Value="#F8FAFC"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="11"/>
-        </Style>
     </Window.Resources>
 
     <Grid>

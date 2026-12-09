@@ -30,14 +30,7 @@ namespace GeoStudio.UI.Dialogs.Raster
 
         private void PopulateLayers()
         {
-            if (_main != null)
-            {
-                PickerInput.Populate(_main.Layers, l => l.Type == LayerType.Raster || l.Type == LayerType.Elevation);
-                if (!string.IsNullOrEmpty(_main.ActiveRasterFilePath))
-                {
-                    PickerInput.SelectedPath = _main.ActiveRasterFilePath;
-                }
-            }
+            PickerInput.PopulateRasters(_main);
             AutoDetectSupportXmls();
             UpdateDefaultOutputPath();
         }
@@ -52,36 +45,8 @@ namespace GeoStudio.UI.Dialogs.Raster
         {
             if (TxtCalXml == null || TxtNoiseXml == null) return;
             string? inputPath = PickerInput?.SelectedPath;
-            if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath)) return;
-
-            try
-            {
-                string? measDir = Path.GetDirectoryName(Path.GetFullPath(inputPath));
-                string? safeDir = measDir != null ? Path.GetDirectoryName(measDir) : null;
-                if (safeDir == null) return;
-
-                string calDir = Path.Combine(safeDir, "annotation", "calibration");
-                if (!Directory.Exists(calDir)) return;
-
-                string stem = Path.GetFileNameWithoutExtension(inputPath).ToLowerInvariant();
-                string? pol = new[] { "-vv-", "-vh-", "-hh-", "-hv-" }.FirstOrDefault(stem.Contains);
-
-                string? FindXml(string prefix)
-                {
-                    var files = Directory.GetFiles(calDir, $"{prefix}*.xml").OrderBy(f => f).ToArray();
-                    if (files.Length == 0) return null;
-                    if (pol != null)
-                    {
-                        var match = files.FirstOrDefault(f => Path.GetFileName(f).ToLowerInvariant().Contains(pol));
-                        if (match != null) return match;
-                    }
-                    return files[0];
-                }
-
-                TxtCalXml.Text = FindXml("calibration-") ?? "";
-                TxtNoiseXml.Text = FindXml("noise-") ?? "";
-            }
-            catch { }
+            TxtCalXml.Text = FileDialogHelper.FindSentinel1SupportXml(inputPath, "calibration-") ?? "";
+            TxtNoiseXml.Text = FileDialogHelper.FindSentinel1SupportXml(inputPath, "noise-") ?? "";
         }
 
         private void UpdateDefaultOutputPath()

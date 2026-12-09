@@ -56,54 +56,9 @@ namespace GeoStudio.DuckDB
 
                 using (var fs = new FileStream(actualPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4194304))
                 {
-                    float cMin = 0f;
-                    float cMax = 255f;
-                    if (hasRgb)
-                    {
-                        var sampleVals = new List<ushort>(3000);
-                        int sampleStep = Math.Max(1, (int)(total / 1000));
-                        byte[] sBuf = new byte[recordLen];
-                        for (int s = 0; s < 1000; s++)
-                        {
-                            long sPos = (long)header.OffsetToPointData + ((long)s * sampleStep * recordLen);
-                            if (sPos + recordLen > fs.Length) break;
-                            fs.Seek(sPos, SeekOrigin.Begin);
-                            if (fs.Read(sBuf, 0, recordLen) < recordLen) break;
-
-                            ushort sr = BitConverter.ToUInt16(sBuf, rgbOffset);
-                            ushort sg = BitConverter.ToUInt16(sBuf, rgbOffset + 2);
-                            ushort sb = BitConverter.ToUInt16(sBuf, rgbOffset + 4);
-                            if (sr > 0 || sg > 0 || sb > 0)
-                            {
-                                sampleVals.Add(sr);
-                                sampleVals.Add(sg);
-                                sampleVals.Add(sb);
-                            }
-                        }
-
-                        if (sampleVals.Count > 60)
-                        {
-                            sampleVals.Sort();
-                            ushort pMax = sampleVals[^1];
-                            if (pMax > 255)
-                            {
-                                int idx1 = (int)(sampleVals.Count * 0.01);
-                                int idx99 = (int)(sampleVals.Count * 0.99);
-                                ushort p1 = sampleVals[Math.Clamp(idx1, 0, sampleVals.Count - 1)];
-                                ushort p99 = sampleVals[Math.Clamp(idx99, 0, sampleVals.Count - 1)];
-                                if (p99 - p1 > 100)
-                                {
-                                    cMin = p1;
-                                    cMax = p99;
-                                }
-                                else
-                                {
-                                    cMin = 0;
-                                    cMax = 65535;
-                                }
-                            }
-                        }
-                    }
+                    var (cMin, cMax) = hasRgb
+                        ? GeoStudio.PointCloud.LasSurfaceRasterizerService.SampleRgbRange(fs, (long)header.OffsetToPointData, total, recordLen, rgbOffset)
+                        : (0f, 255f);
 
                     double minGps = double.MaxValue, maxGps = double.MinValue;
                     int fmt = header.PointDataRecordFormat;

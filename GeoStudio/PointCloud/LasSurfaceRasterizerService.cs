@@ -21,67 +21,13 @@ namespace GeoStudio.PointCloud
             if (header.TotalPointCount == 0)
                 throw new InvalidOperationException("Invalid or empty LAS point cloud file");
 
-            double minX = header.MinX;
-            double maxX = header.MaxX;
-            double minY = header.MinY;
-            double maxY = header.MaxY;
-
-            SpatialReference? srcSrs = null;
-            CoordinateTransformation? ct = null;
-            try
-            {
-                if (!string.IsNullOrEmpty(header.CrsWkt))
-                {
-                    srcSrs = new SpatialReference(header.CrsWkt);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(header.EpsgCode.Value);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(32643);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-
-                if (srcSrs != null)
-                {
-                    using var dstSrs = new SpatialReference("");
-                    dstSrs.ImportFromEPSG(4326);
-                    dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-                    if (srcSrs.IsSame(dstSrs, null) == 0 && (srcSrs.IsProjected() == 1 || header.IsProjected))
-                    {
-                        ct = new CoordinateTransformation(srcSrs, dstSrs);
-                        double[] pMin = new double[] { minX, minY, header.MinZ };
-                        double[] pMax = new double[] { maxX, maxY, header.MaxZ };
-                        ct.TransformPoint(pMin);
-                        ct.TransformPoint(pMax);
-                        minX = Math.Min(pMin[0], pMax[0]);
-                        maxX = Math.Max(pMin[0], pMax[0]);
-                        minY = Math.Min(pMin[1], pMax[1]);
-                        maxY = Math.Max(pMin[1], pMax[1]);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"CRS setup warning in surface rasterizer: {ex.Message}");
-            }
+            double minX = header.MinX, maxX = header.MaxX;
+            double minY = header.MinY, maxY = header.MaxY;
+            CoordinateTransformation? ct = SetupWgs84TransformAndBounds(header, ref minX, ref maxX, ref minY, ref maxY, logWarning: true);
 
             double spanX = Math.Max(1e-9, maxX - minX);
             double spanY = Math.Max(1e-9, maxY - minY);
-            double aspect = spanX / spanY;
-
-            int gridW = aspect >= 1.0 ? targetResolution : Math.Max(512, (int)(targetResolution * aspect));
-            int gridH = aspect >= 1.0 ? Math.Max(512, (int)(targetResolution / aspect)) : targetResolution;
-
-            gridW = Math.Min(6144, Math.Max(512, gridW));
-            gridH = Math.Min(6144, Math.Max(512, gridH));
+            var (gridW, gridH) = ComputeGridDimensions(spanX, spanY, targetResolution, 512, 6144);
 
             int totalPixels = gridW * gridH;
             byte[] rGrid = new byte[totalPixels];
@@ -108,43 +54,9 @@ namespace GeoStudio.PointCloud
                 byte[] buf = new byte[recordLen];
                 long startPos = (long)header.OffsetToPointData;
 
-                float cMin = 0f;
-                float cMax = 255f;
-                if (hasRgb)
-                {
-                    var sampleVals = new List<ushort>(3000);
-                    int sampleStep = Math.Max(1, (int)(total / 1000));
-                    byte[] sBuf = new byte[recordLen];
-                    for (int s = 0; s < 1000; s++)
-                    {
-                        long sPos = startPos + ((long)s * sampleStep * recordLen);
-                        if (sPos + recordLen > fs.Length) break;
-                        fs.Seek(sPos, SeekOrigin.Begin);
-                        if (fs.Read(sBuf, 0, recordLen) < recordLen) break;
-                        ushort sr = BitConverter.ToUInt16(sBuf, rgbOffset);
-                        ushort sg = BitConverter.ToUInt16(sBuf, rgbOffset + 2);
-                        ushort sb = BitConverter.ToUInt16(sBuf, rgbOffset + 4);
-                        if (sr > 0 || sg > 0 || sb > 0)
-                        {
-                            sampleVals.Add(sr);
-                            sampleVals.Add(sg);
-                            sampleVals.Add(sb);
-                        }
-                    }
-
-                    if (sampleVals.Count > 60)
-                    {
-                        sampleVals.Sort();
-                        if (sampleVals[^1] > 255)
-                        {
-                            int idx1 = (int)(sampleVals.Count * 0.01);
-                            int idx99 = (int)(sampleVals.Count * 0.99);
-                            ushort p1 = sampleVals[Math.Clamp(idx1, 0, sampleVals.Count - 1)];
-                            ushort p99 = sampleVals[Math.Clamp(idx99, 0, sampleVals.Count - 1)];
-                            if (p99 - p1 > 100) { cMin = p1; cMax = p99; } else { cMin = 0; cMax = 65535; }
-                        }
-                    }
-                }
+                var (cMin, cMax) = hasRgb
+                    ? SampleRgbRange(fs, startPos, total, recordLen, rgbOffset)
+                    : (0f, 255f);
 
                 float cRange = Math.Max(1f, cMax - cMin);
                 double[] ptBuf = new double[3];
@@ -287,59 +199,11 @@ namespace GeoStudio.PointCloud
 
             double minX = header.MinX, maxX = header.MaxX;
             double minY = header.MinY, maxY = header.MaxY;
-
-            SpatialReference? srcSrs = null;
-            CoordinateTransformation? ct = null;
-            try
-            {
-                if (!string.IsNullOrEmpty(header.CrsWkt))
-                {
-                    srcSrs = new SpatialReference(header.CrsWkt);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(header.EpsgCode.Value);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(32643);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-
-                if (srcSrs != null)
-                {
-                    using var dstSrs = new SpatialReference("");
-                    dstSrs.ImportFromEPSG(4326);
-                    dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-                    if (srcSrs.IsSame(dstSrs, null) == 0 && (srcSrs.IsProjected() == 1 || header.IsProjected))
-                    {
-                        ct = new CoordinateTransformation(srcSrs, dstSrs);
-                        double[] pMin = new double[] { minX, minY, header.MinZ };
-                        double[] pMax = new double[] { maxX, maxY, header.MaxZ };
-                        ct.TransformPoint(pMin);
-                        ct.TransformPoint(pMax);
-                        minX = Math.Min(pMin[0], pMax[0]);
-                        maxX = Math.Max(pMin[0], pMax[0]);
-                        minY = Math.Min(pMin[1], pMax[1]);
-                        maxY = Math.Max(pMin[1], pMax[1]);
-                    }
-                }
-            }
-            catch { }
+            CoordinateTransformation? ct = SetupWgs84TransformAndBounds(header, ref minX, ref maxX, ref minY, ref maxY);
 
             double spanX = Math.Max(1e-9, maxX - minX);
             double spanY = Math.Max(1e-9, maxY - minY);
-            double aspect = spanX / spanY;
-
-            int gridW = aspect >= 1.0 ? targetResolution : Math.Max(256, (int)(targetResolution * aspect));
-            int gridH = aspect >= 1.0 ? Math.Max(256, (int)(targetResolution / aspect)) : targetResolution;
-            gridW = Math.Min(4096, Math.Max(256, gridW));
-            gridH = Math.Min(4096, Math.Max(256, gridH));
+            var (gridW, gridH) = ComputeGridDimensions(spanX, spanY, targetResolution, 256, 4096);
 
             int totalPixels = gridW * gridH;
             float[] dtmGrid = new float[totalPixels];
@@ -554,59 +418,11 @@ namespace GeoStudio.PointCloud
 
             double minX = header.MinX, maxX = header.MaxX;
             double minY = header.MinY, maxY = header.MaxY;
-
-            SpatialReference? srcSrs = null;
-            CoordinateTransformation? ct = null;
-            try
-            {
-                if (!string.IsNullOrEmpty(header.CrsWkt))
-                {
-                    srcSrs = new SpatialReference(header.CrsWkt);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(header.EpsgCode.Value);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(32643);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-
-                if (srcSrs != null)
-                {
-                    using var dstSrs = new SpatialReference("");
-                    dstSrs.ImportFromEPSG(4326);
-                    dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-
-                    if (srcSrs.IsSame(dstSrs, null) == 0 && (srcSrs.IsProjected() == 1 || header.IsProjected))
-                    {
-                        ct = new CoordinateTransformation(srcSrs, dstSrs);
-                        double[] pMin = new double[] { minX, minY, header.MinZ };
-                        double[] pMax = new double[] { maxX, maxY, header.MaxZ };
-                        ct.TransformPoint(pMin);
-                        ct.TransformPoint(pMax);
-                        minX = Math.Min(pMin[0], pMax[0]);
-                        maxX = Math.Max(pMin[0], pMax[0]);
-                        minY = Math.Min(pMin[1], pMax[1]);
-                        maxY = Math.Max(pMin[1], pMax[1]);
-                    }
-                }
-            }
-            catch { }
+            CoordinateTransformation? ct = SetupWgs84TransformAndBounds(header, ref minX, ref maxX, ref minY, ref maxY);
 
             double spanX = Math.Max(1e-9, maxX - minX);
             double spanY = Math.Max(1e-9, maxY - minY);
-            double aspect = spanX / spanY;
-
-            int gridW = aspect >= 1.0 ? targetResolution : Math.Max(256, (int)(targetResolution * aspect));
-            int gridH = aspect >= 1.0 ? Math.Max(256, (int)(targetResolution / aspect)) : targetResolution;
-            gridW = Math.Min(4096, Math.Max(256, gridW));
-            gridH = Math.Min(4096, Math.Max(256, gridH));
+            var (gridW, gridH) = ComputeGridDimensions(spanX, spanY, targetResolution, 256, 4096);
 
             int totalPixels = gridW * gridH;
             float[] dsmGrid = new float[totalPixels];
@@ -943,38 +759,11 @@ namespace GeoStudio.PointCloud
             double minY = header.MinY;
             double maxY = header.MaxY;
 
-            SpatialReference? srcSrs = null;
-            try
-            {
-                if (!string.IsNullOrEmpty(header.CrsWkt))
-                {
-                    srcSrs = new SpatialReference(header.CrsWkt);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(header.EpsgCode.Value);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-                else if (header.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
-                {
-                    srcSrs = new SpatialReference("");
-                    srcSrs.ImportFromEPSG(32643);
-                    srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
-                }
-            }
-            catch { }
+            SpatialReference? srcSrs = ResolveSourceSrs(header, minX, maxY);
 
             double spanX = Math.Max(1e-9, maxX - minX);
             double spanY = Math.Max(1e-9, maxY - minY);
-            double aspect = spanX / spanY;
-
-            int targetResolution = 2048;
-            int gridW = aspect >= 1.0 ? targetResolution : Math.Max(256, (int)(targetResolution * aspect));
-            int gridH = aspect >= 1.0 ? Math.Max(256, (int)(targetResolution / aspect)) : targetResolution;
-            gridW = Math.Min(4096, Math.Max(256, gridW));
-            gridH = Math.Min(4096, Math.Max(256, gridH));
+            var (gridW, gridH) = ComputeGridDimensions(spanX, spanY, 2048, 256, 4096);
 
             double cellX = spanX / gridW;
             double cellY = spanY / gridH;
@@ -1089,6 +878,130 @@ namespace GeoStudio.PointCloud
 
             progress?.Invoke(100, $"Raster export complete: {Path.GetFileName(outFilePath)} saved ({written:N0} points).");
             return (outFilePath, written);
+        }
+
+        private static SpatialReference? ResolveSourceSrs(LasHeaderInfo header, double minX, double maxY)
+        {
+            if (!string.IsNullOrEmpty(header.CrsWkt))
+            {
+                var srs = new SpatialReference(header.CrsWkt);
+                srs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
+                return srs;
+            }
+            if (header.EpsgCode.HasValue && header.EpsgCode.Value > 0)
+            {
+                var srs = new SpatialReference("");
+                srs.ImportFromEPSG(header.EpsgCode.Value);
+                srs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
+                return srs;
+            }
+            if (header.IsProjected || Math.Abs(minX) > 180 || Math.Abs(maxY) > 90)
+            {
+                var srs = new SpatialReference("");
+                srs.ImportFromEPSG(32643);
+                srs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
+                return srs;
+            }
+            return null;
+        }
+
+        private static CoordinateTransformation? SetupWgs84TransformAndBounds(
+            LasHeaderInfo header,
+            ref double minX,
+            ref double maxX,
+            ref double minY,
+            ref double maxY,
+            bool logWarning = false)
+        {
+            try
+            {
+                using var srcSrs = ResolveSourceSrs(header, minX, maxY);
+                if (srcSrs == null) return null;
+
+                using var dstSrs = new SpatialReference("");
+                dstSrs.ImportFromEPSG(4326);
+                dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
+
+                if (srcSrs.IsSame(dstSrs, null) == 0 && (srcSrs.IsProjected() == 1 || header.IsProjected))
+                {
+                    var ct = new CoordinateTransformation(srcSrs, dstSrs);
+                    double[] pMin = new double[] { minX, minY, header.MinZ };
+                    double[] pMax = new double[] { maxX, maxY, header.MaxZ };
+                    ct.TransformPoint(pMin);
+                    ct.TransformPoint(pMax);
+                    minX = Math.Min(pMin[0], pMax[0]);
+                    maxX = Math.Max(pMin[0], pMax[0]);
+                    minY = Math.Min(pMin[1], pMax[1]);
+                    maxY = Math.Max(pMin[1], pMax[1]);
+                    return ct;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (logWarning)
+                    System.Diagnostics.Debug.WriteLine($"CRS setup warning in surface rasterizer: {ex.Message}");
+            }
+            return null;
+        }
+
+        private static (int gridW, int gridH) ComputeGridDimensions(
+            double spanX,
+            double spanY,
+            int targetResolution,
+            int minDim,
+            int maxDim)
+        {
+            double aspect = spanX / spanY;
+            int gridW = aspect >= 1.0 ? targetResolution : Math.Max(minDim, (int)(targetResolution * aspect));
+            int gridH = aspect >= 1.0 ? Math.Max(minDim, (int)(targetResolution / aspect)) : targetResolution;
+            return (Math.Min(maxDim, Math.Max(minDim, gridW)), Math.Min(maxDim, Math.Max(minDim, gridH)));
+        }
+
+        internal static (float cMin, float cMax) SampleRgbRange(
+            FileStream fs,
+            long startPos,
+            ulong total,
+            int recordLen,
+            int rgbOffset)
+        {
+            float cMin = 0f;
+            float cMax = 255f;
+            var sampleVals = new List<ushort>(3000);
+            int sampleStep = Math.Max(1, (int)(total / 1000));
+            byte[] sBuf = new byte[recordLen];
+
+            for (int s = 0; s < 1000; s++)
+            {
+                long sPos = startPos + ((long)s * sampleStep * recordLen);
+                if (sPos + recordLen > fs.Length) break;
+                fs.Seek(sPos, SeekOrigin.Begin);
+                if (fs.Read(sBuf, 0, recordLen) < recordLen) break;
+
+                ushort sr = BitConverter.ToUInt16(sBuf, rgbOffset);
+                ushort sg = BitConverter.ToUInt16(sBuf, rgbOffset + 2);
+                ushort sb = BitConverter.ToUInt16(sBuf, rgbOffset + 4);
+                if (sr > 0 || sg > 0 || sb > 0)
+                {
+                    sampleVals.Add(sr);
+                    sampleVals.Add(sg);
+                    sampleVals.Add(sb);
+                }
+            }
+
+            if (sampleVals.Count > 60)
+            {
+                sampleVals.Sort();
+                if (sampleVals[^1] > 255)
+                {
+                    int idx1 = (int)(sampleVals.Count * 0.01);
+                    int idx99 = (int)(sampleVals.Count * 0.99);
+                    ushort p1 = sampleVals[Math.Clamp(idx1, 0, sampleVals.Count - 1)];
+                    ushort p99 = sampleVals[Math.Clamp(idx99, 0, sampleVals.Count - 1)];
+                    if (p99 - p1 > 100) { cMin = p1; cMax = p99; } else { cMin = 0; cMax = 65535; }
+                }
+            }
+
+            return (cMin, cMax);
         }
     }
 }

@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Controls;
 using Microsoft.Win32;
 
@@ -58,5 +60,37 @@ public static class FileDialogHelper
         string? path = PromptSave(filter, initialName, title);
         if (path != null) targetBox.Text = path;
         return path;
+    }
+
+    public static string? FindSentinel1SupportXml(string? inputPath, string prefix)
+    {
+        if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath)) return null;
+
+        try
+        {
+            string? measDir = Path.GetDirectoryName(Path.GetFullPath(inputPath));
+            string? safeDir = measDir != null ? Path.GetDirectoryName(measDir) : null;
+            if (safeDir == null) return null;
+
+            string calDir = Path.Combine(safeDir, "annotation", "calibration");
+            if (!Directory.Exists(calDir)) return null;
+
+            string stem = Path.GetFileNameWithoutExtension(inputPath).ToLowerInvariant();
+            string? pol = new[] { "-vv-", "-vh-", "-hh-", "-hv-" }.FirstOrDefault(stem.Contains);
+
+            var files = Directory.GetFiles(calDir, $"{prefix}*.xml").OrderBy(f => f).ToArray();
+            if (files.Length == 0) return null;
+
+            if (pol != null)
+            {
+                var match = files.FirstOrDefault(f => Path.GetFileName(f).ToLowerInvariant().Contains(pol));
+                if (match != null) return match;
+            }
+            return files[0];
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
