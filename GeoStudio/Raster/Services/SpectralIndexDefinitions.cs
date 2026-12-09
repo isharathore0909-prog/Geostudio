@@ -66,6 +66,24 @@ namespace GeoStudio.Raster.Services
                 ColorHex = "#D97706",
                 NeedsNir = true, NeedsSwir2 = true
             },
+            ["SAVI"] = new SpectralModeInfo
+            {
+                Mode = "SAVI",
+                Title = "SAVI — Soil Adjusted Vegetation Index",
+                Formula = "1.5 * (NIR - Red) / (NIR + Red + 0.5)",
+                Description = "Soil Adjusted Vegetation Index: Minimizes soil brightness influences in sparse vegetation / arid regions (L = 0.5).",
+                ColorHex = "#10B981",
+                NeedsNir = true, NeedsRed = true
+            },
+            ["NDSI"] = new SpectralModeInfo
+            {
+                Mode = "NDSI",
+                Title = "NDSI — Normalized Difference Snow Index",
+                Formula = "(Green - SWIR1) / (Green + SWIR1)",
+                Description = "Normalized Difference Snow Index: Separates snow and ice cover from clouds and bare terrain (-1.0 to +1.0).",
+                ColorHex = "#0EA5E9",
+                NeedsGreen = true, NeedsSwir1 = true
+            },
             ["FALSE_COLOR"] = new SpectralModeInfo
             {
                 Mode = "FALSE_COLOR",

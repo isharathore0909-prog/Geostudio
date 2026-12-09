@@ -35,6 +35,9 @@
                             <ComboBoxItem Content="Dissolve" Tag="dissolve"/>
                             <ComboBoxItem Content="Voronoi (Thiessen)" Tag="voronoi"/>
                             <ComboBoxItem Content="Clip Vector" Tag="clip"/>
+                            <ComboBoxItem Content="Intersect" Tag="intersect"/>
+                            <ComboBoxItem Content="Union" Tag="union"/>
+                            <ComboBoxItem Content="Difference" Tag="difference"/>
                         </ComboBox>
                     </StackPanel>
 

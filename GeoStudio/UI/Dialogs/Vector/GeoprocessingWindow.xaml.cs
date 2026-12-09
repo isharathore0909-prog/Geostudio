@@ -132,6 +132,21 @@ namespace GeoStudio.UI.Dialogs
                     PanelClipParams.Visibility = Visibility.Visible;
                     Title = "Clip Vector by Mask Polygon";
                     break;
+
+                case "intersect":
+                    PanelClipParams.Visibility = Visibility.Visible;
+                    Title = "Vector Intersection (Two-Layer)";
+                    break;
+
+                case "union":
+                    PanelClipParams.Visibility = Visibility.Visible;
+                    Title = "Vector Union (Two-Layer)";
+                    break;
+
+                case "difference":
+                    PanelClipParams.Visibility = Visibility.Visible;
+                    Title = "Vector Difference / Erase";
+                    break;
             }
         }
 
@@ -261,12 +276,12 @@ namespace GeoStudio.UI.Dialogs
             {
                 param1 = (ComboDissolveField.SelectedItem is ComboBoxItem df && df.Tag is string f) ? f : "";
             }
-            else if (_activeMode == "clip")
+            else if (_activeMode == "clip" || _activeMode == "intersect" || _activeMode == "union" || _activeMode == "difference")
             {
                 string? maskPath = GetSelectedClipMaskPath();
                 if (string.IsNullOrEmpty(maskPath) || !File.Exists(maskPath))
                 {
-                    MessageBox.Show("Please select a layer, browse a file, or draw a polygon on the map canvas to use as the clipping mask.", "Clip Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("Please select a layer, browse a file, or draw a polygon on the map canvas to use as the overlay layer.", "Overlay Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 param1 = maskPath;
@@ -307,6 +322,9 @@ namespace GeoStudio.UI.Dialogs
                         "dissolve" => "#059669",
                         "voronoi" => "#D97706",
                         "clip" => "#E11D48",
+                        "intersect" => "#0284C7",
+                        "union" => "#7C3AED",
+                        "difference" => "#DC2626",
                         _ => "#3B82F6"
                     };
 

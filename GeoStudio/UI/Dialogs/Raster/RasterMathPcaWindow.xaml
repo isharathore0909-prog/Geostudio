@@ -1,0 +1,39 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Raster.RasterMathPcaWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:GeoStudio.UI.Components"
+        Title="Raster Band Math &amp; PCA"
+        Width="580" MinHeight="320" MinWidth="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC" Foreground="#0F172A"
+        FontFamily="Segoe UI" ResizeMode="NoResize">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource DialogCard}">
+            <StackPanel>
+                <components:LayerPicker x:Name="PickerInput" Label="Input Raster Layer:" BrowseFilter="GeoTIFF / Raster|*.tif;*.tiff;*.img;*.vrt|All Files|*.*" Margin="0,0,0,10" SelectionChanged="PickerInput_SelectionChanged"/>
+
+                <StackPanel x:Name="PanelFormula" Margin="0,0,0,10">
+                    <TextBlock Text="Formula (use B1, B2... or A, B... and numpy ops):" Style="{StaticResource DialogParamLabel}"/>
+                    <TextBox x:Name="TxtFormula" Text="(B4 - B3) / (B4 + B3)" Height="32" Padding="8,0" VerticalContentAlignment="Center" Background="#FFFFFF" BorderBrush="#CBD5E1"/>
+                </StackPanel>
+
+                <StackPanel x:Name="PanelPca" Visibility="Collapsed" Margin="0,0,0,10">
+                    <TextBlock Text="Number of Principal Components:" Style="{StaticResource DialogParamLabel}"/>
+                    <TextBox x:Name="TxtComponents" Text="3" Height="32" Padding="8,0" VerticalContentAlignment="Center" Background="#FFFFFF" BorderBrush="#CBD5E1"/>
+                </StackPanel>
+
+                <components:OutputPathPicker x:Name="PickerOutput" Label="Output GeoTIFF:" FileFilter="GeoTIFF|*.tif"/>
+            </StackPanel>
+        </Border>
+
+        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1" Margin="0,12,0,0"
+                                  ActionText="Run" RunClick="BtnRun_Click" CancelClick="BtnCancel_Click"/>
+    </Grid>
+</Window>

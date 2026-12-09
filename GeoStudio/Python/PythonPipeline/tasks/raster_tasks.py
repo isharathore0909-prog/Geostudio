@@ -65,7 +65,8 @@ def task_satellite_index(args):
     swir2_band = max(1, min(band_count, int(band_map.get("swir2", 12 if band_count >= 12 else (7 if band_count >= 7 else 1)))))
 
     # Reference dataset for dimensions and projection
-    ref_ds = gdal.Open(nir_file or red_file, gdal.GA_ReadOnly) if (nir_file or red_file) else ds
+    ref_file = nir_file or red_file or green_file or swir1_file or swir2_file or blue_file
+    ref_ds = gdal.Open(ref_file, gdal.GA_ReadOnly) if ref_file else ds
     driver = gdal.GetDriverByName("GTiff")
     geo_xform = ref_ds.GetGeoTransform()
     proj_ref = ref_ds.GetProjection()
@@ -139,6 +140,22 @@ def task_satellite_index(args):
         denom = nir + swir2
         denom[denom == 0] = 1e-6
         result = (nir - swir2) / denom
+        result = np.clip(result, -1.0, 1.0)
+    elif index_name == "SAVI":
+        red = align_shapes(read_band_array(ds, red_band, red_file), target_shape)
+        L = float(band_map.get("L", 0.5))
+        denom = nir + red + L
+        denom[denom == 0] = 1e-6
+        result = (1.0 + L) * (nir - red) / denom
+        result = np.clip(result, -1.5, 1.5)
+    elif index_name in ("NDSI", "SNOW"):
+        green = align_shapes(read_band_array(ds, green_band, green_file), target_shape)
+        swir1 = align_shapes(read_band_array(ds, swir1_band, swir1_file), target_shape)
+        target_shape = green.shape
+        swir1 = align_shapes(swir1, target_shape)
+        denom = green + swir1
+        denom[denom == 0] = 1e-6
+        result = (green - swir1) / denom
         result = np.clip(result, -1.0, 1.0)
     else:
         red = align_shapes(read_band_array(ds, red_band, red_file), target_shape)
@@ -414,3 +431,143 @@ def task_viewshed(args):
         "coverage_percentage": round(coverage_pct, 2)
     })
 
+
+
+def task_band_math(args):
+    """Evaluate a custom band-math expression (e.g. '(B4 - B3) / (B4 + B3)') on raster bands."""
+    from osgeo import gdal
+    gdal.UseExceptions()
+
+    raster_path = args.input
+    if not raster_path or not os.path.exists(raster_path):
+        raise FileNotFoundError(f"Input raster not found: {raster_path}")
+
+    formula = (args.param1 or "").strip()
+    if not formula:
+        raise ValueError("Band math expression is required (e.g. (B4 - B3) / (B4 + B3)).")
+
+    out_path = args.output or os.path.splitext(raster_path)[0] + "_bandmath.tif"
+    report_progress(15, "Opening raster for Band Math...")
+    ds = gdal.Open(raster_path, gdal.GA_ReadOnly)
+    band_count = ds.RasterCount
+    if band_count < 1:
+        raise ValueError("Input raster has no bands.")
+
+    geo_xform = ds.GetGeoTransform()
+    proj_ref = ds.GetProjection()
+
+    env = {
+        "__builtins__": {},
+        "np": np,
+        "where": np.where,
+        "sqrt": np.sqrt,
+        "log": np.log,
+        "log10": np.log10,
+        "exp": np.exp,
+        "abs": np.abs,
+        "clip": np.clip,
+        "minimum": np.minimum,
+        "maximum": np.maximum,
+        "sin": np.sin,
+        "cos": np.cos,
+        "tan": np.tan,
+        "nan_to_num": np.nan_to_num,
+    }
+    aliases = "ABCDEFGH"
+    for b in range(1, band_count + 1):
+        band = ds.GetRasterBand(b)
+        nodata = band.GetNoDataValue()
+        arr = band.ReadAsArray().astype(np.float32)
+        if nodata is not None and np.isfinite(nodata):
+            arr[arr == nodata] = np.nan
+        env[f"B{b}"] = arr
+        env[f"b{b}"] = arr
+        if b - 1 < len(aliases):
+            env[aliases[b - 1]] = arr
+
+    report_progress(55, f"Evaluating formula: {formula}")
+    np.seterr(divide="ignore", invalid="ignore")
+    result = eval(formula, env, {})
+    if np.isscalar(result):
+        result = np.full((ds.RasterYSize, ds.RasterXSize), float(result), dtype=np.float32)
+    else:
+        result = np.asarray(result, dtype=np.float32)
+
+    report_progress(85, "Writing Band Math output GeoTIFF...")
+    result = np.nan_to_num(result, nan=-9999.0, posinf=-9999.0, neginf=-9999.0).astype(np.float32)
+    write_geotiff(out_path, result, geo_xform, proj_ref, dtype=gdal.GDT_Float32, nodata=-9999.0, compress="DEFLATE", tiled=False)
+    ds = None
+    report_progress(100, "Band Math completed")
+    report_result(True, {"output_file": out_path, "formula": formula})
+
+
+def task_raster_pca(args):
+    """Compute Principal Component Analysis (PCA) on a multi-band raster."""
+    from osgeo import gdal
+    gdal.UseExceptions()
+
+    raster_path = args.input
+    if not raster_path or not os.path.exists(raster_path):
+        raise FileNotFoundError(f"Input raster not found: {raster_path}")
+
+    out_path = args.output or os.path.splitext(raster_path)[0] + "_PCA.tif"
+    report_progress(10, "Reading multi-band raster for PCA...")
+    ds = gdal.Open(raster_path, gdal.GA_ReadOnly)
+    band_count = ds.RasterCount
+    if band_count < 2:
+        raise ValueError("PCA requires a multi-band raster with at least 2 bands.")
+
+    n_components = int(args.param1) if (args.param1 and str(args.param1).isdigit()) else min(band_count, 3)
+    n_components = max(1, min(band_count, n_components))
+
+    geo_xform = ds.GetGeoTransform()
+    proj_ref = ds.GetProjection()
+    rows, cols = ds.RasterYSize, ds.RasterXSize
+
+    bands = []
+    valid_mask = np.ones((rows, cols), dtype=bool)
+    for b in range(1, band_count + 1):
+        band = ds.GetRasterBand(b)
+        nodata = band.GetNoDataValue()
+        arr = band.ReadAsArray().astype(np.float32)
+        valid_mask &= np.isfinite(arr)
+        if nodata is not None and np.isfinite(nodata):
+            valid_mask &= (arr != nodata)
+        bands.append(arr)
+
+    stack = np.stack(bands, axis=0).reshape(band_count, -1)
+    flat_valid = valid_mask.reshape(-1)
+    if not np.any(flat_valid):
+        raise ValueError("No valid pixels found for PCA.")
+
+    report_progress(45, "Computing covariance matrix and eigenvectors...")
+    samples = stack[:, flat_valid].T
+    if samples.shape[0] > 200000:
+        step = max(1, samples.shape[0] // 200000)
+        fit_samples = samples[::step]
+    else:
+        fit_samples = samples
+
+    mean = np.mean(fit_samples, axis=0, dtype=np.float64)
+    centered_fit = fit_samples.astype(np.float64) - mean
+    cov = np.cov(centered_fit, rowvar=False)
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    order = np.argsort(eigvals)[::-1][:n_components]
+    components = eigvecs[:, order].astype(np.float32)
+    explained = eigvals[order] / max(1e-12, float(np.sum(eigvals)))
+
+    report_progress(75, f"Projecting top {n_components} principal components...")
+    out_stack = np.full((n_components, rows * cols), -9999.0, dtype=np.float32)
+    projected = (samples.astype(np.float32) - mean.astype(np.float32)) @ components
+    out_stack[:, flat_valid] = projected.T
+    out_cube = out_stack.reshape(n_components, rows, cols)
+
+    report_progress(90, "Writing PCA GeoTIFF...")
+    write_geotiff(out_path, out_cube, geo_xform, proj_ref, dtype=gdal.GDT_Float32, nodata=-9999.0, compress="DEFLATE", tiled=False)
+    ds = None
+    report_progress(100, "PCA completed")
+    report_result(True, {
+        "output_file": out_path,
+        "components": n_components,
+        "explained_variance_ratio": [round(float(v), 4) for v in explained]
+    })

@@ -37,6 +37,8 @@ TASK_MODULE_MAP = {
 
     # Raster & Satellite Remote Sensing Tasks
     "satellite": ("raster_tasks", "task_satellite_index"),
+    "band_math": ("raster_tasks", "task_band_math"),
+    "raster_pca": ("raster_tasks", "task_raster_pca"),
     "clip_raster": ("raster_tasks", "task_clip_raster"),
     "raster_stats": ("raster_tasks", "task_raster_stats"),
     "landsat_lst": ("landsat_tasks", "task_landsat_lst"),
@@ -55,6 +57,7 @@ TASK_MODULE_MAP = {
     # Vector & Attribute Geoprocessing Tasks
     "transpose_fields": ("vector_tasks", "task_transpose_fields"),
     "vector_geoprocessing": ("vector_tasks", "task_vector_geoprocessing"),
+    "vector_io": ("vector_tasks", "task_vector_io"),
 
     # Spatial Interpolation & Kriging Tasks
     "spatial_interpolation": ("interpolation_tasks", "task_spatial_interpolation"),

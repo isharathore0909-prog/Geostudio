@@ -234,6 +234,67 @@ def task_vector_geoprocessing(args):
                         "properties": props
                     })
 
+    elif mode in ("intersect", "union", "difference"):
+        overlay_file = args.param1
+        if not overlay_file or not os.path.exists(overlay_file):
+            raise ValueError(f"Overlay vector layer not found: {overlay_file}")
+        ov_ds = ogr.Open(overlay_file)
+        ov_layer = ov_ds.GetLayer(0)
+        overlay_data = []
+        for feat in ov_layer:
+            g_ref = feat.GetGeometryRef()
+            if not g_ref:
+                continue
+            ov_shp = shapely.geometry.shape(json.loads(g_ref.ExportToJson()))
+            if not ov_shp.is_valid:
+                ov_shp = ov_shp.buffer(0)
+            ov_props = {ov_layer.GetLayerDefn().GetFieldDefn(i).GetName(): feat.GetField(i) for i in range(feat.GetFieldCount())}
+            overlay_data.append((ov_shp, ov_props))
+
+        if mode == "intersect":
+            for geom, props in features_data:
+                for ov_geom, ov_props in overlay_data:
+                    if geom.intersects(ov_geom):
+                        inter = geom.intersection(ov_geom)
+                        if not inter.is_empty:
+                            merged_props = dict(props)
+                            for k, v in ov_props.items():
+                                merged_props[k if k not in merged_props else f"ov_{k}"] = v
+                            out_features.append({
+                                "type": "Feature",
+                                "geometry": shapely.geometry.mapping(inter),
+                                "properties": merged_props
+                            })
+        elif mode == "difference":
+            ov_union = shapely.ops.unary_union([g for g, _ in overlay_data]) if overlay_data else None
+            for geom, props in features_data:
+                diff = geom.difference(ov_union) if ov_union is not None else geom
+                if not diff.is_empty:
+                    out_features.append({
+                        "type": "Feature",
+                        "geometry": shapely.geometry.mapping(diff),
+                        "properties": props
+                    })
+        elif mode == "union":
+            ov_union = shapely.ops.unary_union([g for g, _ in overlay_data]) if overlay_data else None
+            in_union = shapely.ops.unary_union(geometries) if geometries else None
+            for geom, props in features_data:
+                for ov_geom, ov_props in overlay_data:
+                    if geom.intersects(ov_geom):
+                        inter = geom.intersection(ov_geom)
+                        if not inter.is_empty:
+                            merged = dict(props)
+                            for k, v in ov_props.items():
+                                merged[k if k not in merged else f"ov_{k}"] = v
+                            out_features.append({"type": "Feature", "geometry": shapely.geometry.mapping(inter), "properties": merged})
+                rem = geom.difference(ov_union) if ov_union is not None else geom
+                if not rem.is_empty:
+                    out_features.append({"type": "Feature", "geometry": shapely.geometry.mapping(rem), "properties": props})
+            for ov_geom, ov_props in overlay_data:
+                rem = ov_geom.difference(in_union) if in_union is not None else ov_geom
+                if not rem.is_empty:
+                    out_features.append({"type": "Feature", "geometry": shapely.geometry.mapping(rem), "properties": ov_props})
+
     else:
         raise ValueError(f"Unknown geoprocessing mode: {mode}")
 
@@ -257,3 +318,147 @@ def task_vector_geoprocessing(args):
         "feature_count": len(out_features),
         "mode": mode
     })
+
+
+def task_vector_io(args):
+    """Vector & Table I/O operations: csv_import, export, reproject, merge."""
+    mode = (args.mode or "export").lower()
+    in_file = args.input
+    if not in_file or not os.path.exists(in_file):
+        raise ValueError(f"Input file not found: {in_file}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.output or in_file)), exist_ok=True)
+    report_progress(15, f"Running Vector I/O ({mode})...")
+
+    if mode == "csv_import":
+        import csv
+        opts = json.loads(args.param1) if (args.param1 and args.param1.strip().startswith("{")) else {}
+        x_col = (opts.get("x_col") or "").strip()
+        y_col = (opts.get("y_col") or "").strip()
+        src_crs = (opts.get("crs") or "EPSG:4326").strip()
+
+        out_file = args.output or (os.path.splitext(in_file)[0] + "_points.geojson")
+        features = []
+        with open(in_file, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            if not reader.fieldnames:
+                raise ValueError("CSV file has no header row.")
+            fields_lower = {c.lower(): c for c in reader.fieldnames}
+            if not x_col:
+                for cand in ("lon", "lng", "longitude", "x", "easting", "long"):
+                    if cand in fields_lower:
+                        x_col = fields_lower[cand]
+                        break
+            if not y_col:
+                for cand in ("lat", "latitude", "y", "northing"):
+                    if cand in fields_lower:
+                        y_col = fields_lower[cand]
+                        break
+            if not x_col or not y_col:
+                raise ValueError(f"Could not detect X/Y columns in CSV headers: {reader.fieldnames}")
+
+            for row in reader:
+                try:
+                    x = float(row[x_col])
+                    y = float(row[y_col])
+                except (TypeError, ValueError, KeyError):
+                    continue
+                props = {}
+                for k, v in row.items():
+                    if k is None:
+                        continue
+                    try:
+                        props[k] = int(v) if (v and v.lstrip("-").isdigit()) else (float(v) if v and "." in v else v)
+                    except ValueError:
+                        props[k] = v
+                features.append({
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [x, y]},
+                    "properties": props
+                })
+
+        doc = {
+            "type": "FeatureCollection",
+            "name": os.path.splitext(os.path.basename(out_file))[0],
+            "crs": {"type": "name", "properties": {"name": src_crs}},
+            "features": features
+        }
+        with open(out_file, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=2)
+        report_progress(100, f"Imported {len(features)} CSV point features")
+        report_result(True, {"output_file": out_file, "feature_count": len(features), "mode": mode})
+        return
+
+    from osgeo import gdal, ogr
+    gdal.UseExceptions()
+    ogr.UseExceptions()
+
+    if mode in ("export", "reproject"):
+        target_crs = (args.param1 or "").strip()
+        if mode == "reproject" and not target_crs:
+            target_crs = "EPSG:4326"
+        out_file = args.output or (os.path.splitext(in_file)[0] + f"_{mode}.geojson")
+        ext = os.path.splitext(out_file)[1].lower()
+        fmt = {
+            ".geojson": "GeoJSON",
+            ".json": "GeoJSON",
+            ".shp": "ESRI Shapefile",
+            ".gpkg": "GPKG",
+            ".kml": "KML",
+            ".csv": "CSV",
+        }.get(ext, "GeoJSON")
+
+        kwargs = {"format": fmt}
+        if target_crs:
+            kwargs["dstSRS"] = target_crs
+            kwargs["reproject"] = True
+        report_progress(50, f"Translating vector to {fmt}...")
+        out_ds = gdal.VectorTranslate(out_file, in_file, **kwargs)
+        if out_ds is None:
+            raise RuntimeError(f"VectorTranslate failed for {in_file}")
+        out_ds = None
+        report_progress(100, f"Vector {mode} completed")
+        report_result(True, {"output_file": out_file, "mode": mode})
+        return
+
+    if mode == "merge":
+        extra_raw = (args.param1 or "").strip()
+        if extra_raw.startswith("["):
+            extra_files = json.loads(extra_raw)
+        else:
+            extra_files = [p.strip() for p in extra_raw.split(";") if p.strip()]
+        all_files = [in_file] + [p for p in extra_files if os.path.exists(p)]
+        if len(all_files) < 2:
+            raise ValueError("Merge requires at least two valid vector files.")
+
+        out_file = args.output or (os.path.splitext(in_file)[0] + "_merged.geojson")
+        merged_features = []
+        for idx, path in enumerate(all_files):
+            ds = ogr.Open(path)
+            lyr = ds.GetLayer(0)
+            defn = lyr.GetLayerDefn()
+            for feat in lyr:
+                g_ref = feat.GetGeometryRef()
+                if not g_ref:
+                    continue
+                props = {defn.GetFieldDefn(i).GetName(): feat.GetField(i) for i in range(feat.GetFieldCount())}
+                props["_source_layer"] = os.path.basename(path)
+                merged_features.append({
+                    "type": "Feature",
+                    "geometry": json.loads(g_ref.ExportToJson()),
+                    "properties": props
+                })
+            report_progress(int(20 + 70 * (idx + 1) / len(all_files)), f"Merged {os.path.basename(path)}")
+
+        doc = {
+            "type": "FeatureCollection",
+            "name": os.path.splitext(os.path.basename(out_file))[0],
+            "features": merged_features
+        }
+        with open(out_file, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=2)
+        report_progress(100, f"Merged {len(merged_features)} features from {len(all_files)} layers")
+        report_result(True, {"output_file": out_file, "feature_count": len(merged_features), "mode": mode})
+        return
+
+    raise ValueError(f"Unknown vector_io mode: {mode}")
