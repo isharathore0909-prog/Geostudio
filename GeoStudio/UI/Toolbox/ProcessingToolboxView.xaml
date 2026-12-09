@@ -1,0 +1,141 @@
+<UserControl x:Class="GeoStudio.UI.Toolbox.ProcessingToolboxView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#FFFFFF"
+             BorderBrush="#CBD5E1"
+             BorderThickness="1,0,0,0">
+    <UserControl.Resources>
+        <!-- Search Box Watermark Style -->
+        <Style x:Key="ToolboxSearchStyle" TargetType="TextBox">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Background">
+                        <Setter.Value>
+                            <VisualBrush Stretch="None" AlignmentX="Left">
+                                <VisualBrush.Visual>
+                                    <TextBlock Text="Search algorithms (slope, ndvi, lidar...)" Foreground="#94A3B8" FontSize="11"/>
+                                </VisualBrush.Visual>
+                            </VisualBrush>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- 0: Header -->
+            <RowDefinition Height="Auto"/>
+            <!-- 1: Search Bar -->
+            <RowDefinition Height="Auto"/>
+            <!-- 2: Recently Used -->
+            <RowDefinition Height="Auto"/>
+            <!-- 3: Categorized Algorithm Tree -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="10,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="🧰" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock Grid.Column="1" Text="Processing Toolbox" FontWeight="SemiBold" FontSize="12.5" Foreground="#1E293B" VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Content="✕" FontSize="11" Foreground="#64748B" Background="Transparent" BorderThickness="0"
+                        Width="22" Height="22" Cursor="Hand" ToolTip="Close Processing Toolbox" Click="BtnClose_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- Search Bar -->
+        <Border Grid.Row="1" Margin="8,8,8,6" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="6,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="🔍" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBox x:Name="SearchBox" Grid.Column="1" BorderThickness="0" FontSize="11.5" Foreground="#1E293B"
+                         VerticalAlignment="Center" Style="{StaticResource ToolboxSearchStyle}"
+                         TextChanged="SearchBox_TextChanged"/>
+                <Button x:Name="BtnClearSearch" Grid.Column="2" Content="✕" FontSize="9.5" Foreground="#94A3B8"
+                        Background="Transparent" BorderThickness="0" Cursor="Hand" Visibility="Collapsed"
+                        Click="BtnClearSearch_Click" Padding="2,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Recently Used Strip -->
+        <Border x:Name="RecentToolsBorder" Grid.Row="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,1,0,1"
+                Padding="8,6" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="RECENTLY USED" FontSize="9" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,4"/>
+                <ItemsControl x:Name="RecentToolsList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Name}" Tag="{Binding}" Click="RecentTool_Click"
+                                    Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1"
+                                    Foreground="#334155" FontSize="10" Padding="6,2" Margin="0,0,4,4" Cursor="Hand"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Categorized Algorithm Tree (Double-click opens GeoStudio's tool dialog) -->
+        <TreeView x:Name="ToolboxTree" Grid.Row="3" BorderThickness="0" Background="#FFFFFF" Padding="4"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <TreeView.ItemContainerStyle>
+                <Style TargetType="TreeViewItem">
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                    <Setter Property="Padding" Value="2,2"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                </Style>
+            </TreeView.ItemContainerStyle>
+            <TreeView.Resources>
+                <HierarchicalDataTemplate DataType="{x:Type local:ToolboxCategoryGroup}" ItemsSource="{Binding Algorithms}"
+                                          xmlns:local="clr-namespace:GeoStudio.UI.Toolbox">
+                    <StackPanel Orientation="Horizontal" Margin="0,3">
+                        <TextBlock Text="{Binding Icon}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11.5" Foreground="#1E293B" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Count, StringFormat=' ({0})'}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </HierarchicalDataTemplate>
+
+                <DataTemplate DataType="{x:Type local:ToolboxAlgorithm}" xmlns:local="clr-namespace:GeoStudio.UI.Toolbox">
+                    <Border Background="Transparent" Padding="4,4" CornerRadius="3" Cursor="Hand"
+                            MouseLeftButtonDown="AlgorithmItem_MouseLeftButtonDown"
+                            ToolTip="{Binding Description}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="11.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="11" Foreground="#334155"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </TreeView.Resources>
+        </TreeView>
+    </Grid>
+</UserControl>

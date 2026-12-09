@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace GeoStudio.Python
@@ -69,7 +70,8 @@ namespace GeoStudio.Python
             string? mode = null,
             string? param1 = null,
             string? param2 = null,
-            Action<int, string>? onProgress = null)
+            Action<int, string>? onProgress = null,
+            CancellationToken cancellationToken = default)
         {
             string pythonExe = ResolvePythonExecutable();
             string bridgeScript = ResolveBridgeScriptPath();
@@ -180,7 +182,25 @@ namespace GeoStudio.Python
                     proc.Start();
                     proc.BeginOutputReadLine();
                     proc.BeginErrorReadLine();
+
+                    using var reg = cancellationToken.Register(() =>
+                    {
+                        try
+                        {
+                            if (!proc.HasExited)
+                                proc.Kill(entireProcessTree: true);
+                        }
+                        catch { }
+                    });
+
                     proc.WaitForExit();
+
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        result.Success = false;
+                        result.ErrorMessage = "Operation cancelled by user.";
+                        return result;
+                    }
 
                     if (proc.ExitCode != 0 && string.IsNullOrEmpty(result.ErrorMessage))
                     {

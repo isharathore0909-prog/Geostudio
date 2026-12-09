@@ -202,8 +202,39 @@ namespace GeoStudio
         internal void MenuPythonConsole_Click(object sender, RoutedEventArgs e) =>
             MessageBox.Show("Python Pipeline Console: Standalone execution pipeline active with 102+ geospatial algorithms.", "Python Console", MessageBoxButton.OK, MessageBoxImage.Information);
 
-        internal void MenuProcessingToolbox_Click(object sender, RoutedEventArgs e) =>
-            MessageBox.Show("Processing Toolbox: 102 available algorithms (Terrain, LiDAR, Remote Sensing, Vector, Hydrology).", "Processing Toolbox", MessageBoxButton.OK, MessageBoxImage.Information);
+        internal void MenuProcessingToolbox_Click(object sender, RoutedEventArgs e)
+        {
+            ToggleProcessingToolbox();
+        }
+
+        internal void ProcessingToolboxControl_CloseRequested(object? sender, EventArgs e)
+        {
+            SetProcessingToolboxVisible(false);
+        }
+
+        private void ToggleProcessingToolbox()
+        {
+            bool isCurrentlyVisible = ProcessingToolboxControl.Visibility == Visibility.Visible;
+            SetProcessingToolboxVisible(!isCurrentlyVisible);
+        }
+
+        private void SetProcessingToolboxVisible(bool visible)
+        {
+            if (visible)
+            {
+                ToolboxSplitterColumn.Width = new GridLength(3);
+                ToolboxColumn.Width = new GridLength(330);
+                ToolboxSplitter.Visibility = Visibility.Visible;
+                ProcessingToolboxControl.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ToolboxSplitterColumn.Width = new GridLength(0);
+                ToolboxColumn.Width = new GridLength(0);
+                ToolboxSplitter.Visibility = Visibility.Collapsed;
+                ProcessingToolboxControl.Visibility = Visibility.Collapsed;
+            }
+        }
 
         internal void MenuPythonStatus_Click(object sender, RoutedEventArgs e)
         {

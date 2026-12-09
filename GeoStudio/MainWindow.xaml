@@ -7,6 +7,7 @@
         xmlns:ribbon="clr-namespace:GeoStudio.UI.Views.Ribbon"
         xmlns:sidebar="clr-namespace:GeoStudio.UI.Views.Sidebar"
         xmlns:project="clr-namespace:GeoStudio.UI.Views.Project"
+        xmlns:toolbox="clr-namespace:GeoStudio.UI.Toolbox"
         mc:Ignorable="d"
         Title="GeoStudio v1.0.0 — Standalone GIS" Height="860" Width="1380"
         WindowStartupLocation="CenterScreen"
@@ -40,8 +41,6 @@
                     <ColumnDefinition Width="Auto"/>
                     <!-- Center: Document / Project Title -->
                     <ColumnDefinition Width="*"/>
-                    <!-- Right: Command Search Box -->
-                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Left: GIS Icon + GeoStudio Title + Quick Access Buttons -->
@@ -63,27 +62,6 @@
                 <!-- Center: Project Title -->
                 <TextBlock x:Name="TxtProjectTitle" Grid.Column="1" Text="Untitled Project — GeoStudio" FontSize="11.5" Foreground="#64748B" 
                            FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-
-                <!-- Right: Command Search Bar -->
-                <Border Grid.Column="2" Width="230" Height="24" Background="#FFFFFF" BorderBrush="#CBD5E1" 
-                        BorderThickness="1" CornerRadius="4" Padding="6,0" VerticalAlignment="Center">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="🔍" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBox x:Name="CommandSearchBox" Grid.Column="1" Background="Transparent" BorderThickness="0" 
-                                 FontSize="11" Foreground="#1E293B" VerticalAlignment="Center"
-                                 GotFocus="CommandSearch_GotFocus" LostFocus="CommandSearch_LostFocus"/>
-                        <TextBlock x:Name="SearchWatermark" Grid.Column="1" Text="Command Search" FontSize="11" Foreground="#94A3B8" 
-                                   IsHitTestVisible="False" VerticalAlignment="Center"/>
-                        <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
-                            <TextBlock Text="Ctrl+K" FontSize="9.5" Foreground="#64748B" FontWeight="SemiBold"/>
-                        </Border>
-                    </Grid>
-                </Border>
             </Grid>
         </Border>
 
@@ -168,6 +146,10 @@
                 <ColumnDefinition x:Name="SplitterColumn" Width="3"/>
                 <!-- Central Map Canvas -->
                 <ColumnDefinition Width="*"/>
+                <!-- Right Toolbox Splitter -->
+                <ColumnDefinition x:Name="ToolboxSplitterColumn" Width="0"/>
+                <!-- Right Sidebar: Processing Toolbox -->
+                <ColumnDefinition x:Name="ToolboxColumn" Width="0" MinWidth="0" MaxWidth="520"/>
             </Grid.ColumnDefinitions>
 
             <!-- LEFT SIDEBAR -->
@@ -181,6 +163,13 @@
                 <wv2:WebView2 x:Name="MapWebView" Visibility="Hidden" DefaultBackgroundColor="White" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                 <Border x:Name="MapLoadingOverlay" Background="#FFFFFF" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
             </Grid>
+
+            <!-- RIGHT TOOLBOX SPLITTER -->
+            <GridSplitter x:Name="ToolboxSplitter" Grid.Column="3" HorizontalAlignment="Stretch" Background="#E2E8F0" Cursor="SizeWE" Visibility="Collapsed"/>
+
+            <!-- RIGHT SIDEBAR: QGIS / ARCGIS-STYLE PROCESSING TOOLBOX -->
+            <toolbox:ProcessingToolboxView x:Name="ProcessingToolboxControl" Grid.Column="4" Visibility="Collapsed"
+                                           CloseRequested="ProcessingToolboxControl_CloseRequested"/>
         </Grid>
 
         <!-- ========================================================================= -->

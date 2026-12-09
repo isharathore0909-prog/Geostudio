@@ -207,19 +207,6 @@ namespace GeoStudio
             }
         }
 
-        internal void CommandSearch_GotFocus(object sender, RoutedEventArgs e)
-        {
-            if (SearchWatermark != null) SearchWatermark.Visibility = Visibility.Collapsed;
-        }
-
-        internal void CommandSearch_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (SearchWatermark != null && CommandSearchBox != null)
-            {
-                SearchWatermark.Visibility = string.IsNullOrWhiteSpace(CommandSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
-            }
-        }
-
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (e.Key == System.Windows.Input.Key.Escape && ProjectBackstage != null && ProjectBackstage.Visibility == Visibility.Visible)
