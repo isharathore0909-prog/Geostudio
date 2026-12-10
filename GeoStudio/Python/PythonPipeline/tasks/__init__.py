@@ -26,7 +26,6 @@ _EXPORTS = {
     "task_landsat_lst": (".landsat_tasks", "task_landsat_lst"),
     "task_lulc_intelligence": (".lulc_tasks", "task_lulc_intelligence"),
     "LULC_CLASSES": (".lulc_tasks", "LULC_CLASSES"),
-    "task_transpose_fields": (".vector_tasks", "task_transpose_fields"),
     "task_vector_geoprocessing": (".vector_tasks", "task_vector_geoprocessing"),
 }
 

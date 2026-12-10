@@ -55,7 +55,6 @@ TASK_MODULE_MAP = {
     "soi_calc": ("toposheet_tasks", "task_soi_calc"),
 
     # Vector & Attribute Geoprocessing Tasks
-    "transpose_fields": ("vector_tasks", "task_transpose_fields"),
     "vector_geoprocessing": ("vector_tasks", "task_vector_geoprocessing"),
     "vector_io": ("vector_tasks", "task_vector_io"),
 

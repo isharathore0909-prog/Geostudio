@@ -2,8 +2,7 @@
 """
 GeoStudio Python Pipeline - Vector Geoprocessing Tasks
 Executes Shapely & OGR vector geometric operations:
-buffer, convex hull, centroids, dissolve, Voronoi/Thiessen diagrams, vector clipping,
-and launches the standalone PyQt Transpose Fields dialog.
+buffer, convex hull, centroids, dissolve, Voronoi/Thiessen diagrams, and vector clipping.
 """
 
 import os
@@ -11,19 +10,6 @@ import sys
 import json
 
 from common import report_progress, report_result
-
-
-def task_transpose_fields(args):
-    """Launches standalone Transpose / Pivot Fields tool dialog."""
-    report_progress(10, "Initializing Transpose Fields tool...")
-    from PyQt5.QtWidgets import QApplication
-    from ui.dialogs.transpose_fields_dialog import TransposeFieldsDialog
-
-    app = QApplication.instance() or QApplication([sys.argv[0]])
-    dlg = TransposeFieldsDialog()
-    dlg.show()
-    report_progress(100, "Transpose Fields tool active")
-    app.exec_()
 
 
 def task_vector_geoprocessing(args):
