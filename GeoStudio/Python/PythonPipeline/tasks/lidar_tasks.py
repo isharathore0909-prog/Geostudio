@@ -475,39 +475,17 @@ def task_individual_tree_detection(args):
         mean_exg = 2 * mg - mr - mb
         mean_gr = mg / np.maximum(1.0, mr)
 
-    # Check for NVIDIA GPU hardware acceleration via CuPy
-    use_gpu = False
-    device_name = "CPU"
-    try:
-        import tempfile
-        if "CUPY_CACHE_DIR" not in os.environ:
-            os.environ["CUPY_CACHE_DIR"] = os.path.join(tempfile.gettempdir(), ".cupy")
-        import cupy as cp
-        import cupyx.scipy.ndimage as cp_ndimage
-        use_gpu = True
-        device_name = cp.cuda.runtime.getDeviceProperties(0)["name"].decode()
-    except Exception:
-        use_gpu = False
-
     # Adaptive filter window size: default radius 1.0m (4 pixels = 2.0m window) preserves tightly spaced palms & trees
     effective_radius = min(min_search_radius, 1.1)
     filter_size = max(3, int(np.round((effective_radius * 2) / target_res_m)))
     smooth_sigma = 0.85
 
-    if use_gpu:
-        report_progress(85, f"Detecting treetops on GPU ({device_name})...")
-        try:
-            chm_gpu = cp.asarray(chm)
-            valid_gpu = cp.asarray(valid)
-            chm_smooth_gpu = cp_ndimage.gaussian_filter(chm_gpu, sigma=smooth_sigma)
-            max_filt_gpu = cp_ndimage.maximum_filter(chm_smooth_gpu, size=filter_size)
-            peaks_mask_gpu = (max_filt_gpu == chm_smooth_gpu) & (chm_smooth_gpu >= min_height) & valid_gpu
-            peaks_mask = cp.asnumpy(peaks_mask_gpu)
-            chm_smooth = cp.asnumpy(chm_smooth_gpu)
-        except Exception as gpu_err:
-            report_progress(85, f"Falling back to CPU filter: {gpu_err}...")
-            chm_smooth = scipy.ndimage.gaussian_filter(chm, sigma=smooth_sigma)
-            peaks_mask = (scipy.ndimage.maximum_filter(chm_smooth, size=filter_size) == chm_smooth) & (chm_smooth >= min_height) & valid
+    from core.shared.gpu_utils import get_cuda_device, gpu_gaussian_maximum_peaks
+    cuda_dev, cuda_name = get_cuda_device()
+    gpu_res = gpu_gaussian_maximum_peaks(chm, valid, smooth_sigma, filter_size, min_height) if cuda_dev is not None else None
+    if gpu_res is not None:
+        report_progress(85, f"Detecting treetops on GPU ({cuda_name})...")
+        peaks_mask, chm_smooth = gpu_res
     else:
         report_progress(85, f"Detecting individual treetops (CPU: min height >= {min_height}m)...")
         chm_smooth = scipy.ndimage.gaussian_filter(chm, sigma=smooth_sigma)

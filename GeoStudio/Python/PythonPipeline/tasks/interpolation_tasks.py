@@ -308,6 +308,51 @@ def _krige_points(
     var = np.full(m_pts, np.nan, dtype=np.float64)
     global_mean = float(np.mean(sz))
 
+    # Fast GPU batched path for Ordinary & Simple Kriging on dense prediction grids
+    if (
+        m_pts >= 256
+        and k >= 2
+        and mode != "universal_kriging"
+        and skip_self_dist_eps <= 0
+        and (search_radius is None or search_radius <= 0)
+    ):
+        from core.shared.gpu_utils import gpu_batched_solve
+
+        lx = sx[idxs]  # (m_pts, k)
+        ly = sy[idxs]
+        lz = sz[idxs]
+        h_mat = np.hypot(lx[:, :, None] - lx[:, None, :], ly[:, :, None] - ly[:, None, :])
+        g_mat = _semivariance(h_mat, model, nugget, sill, vrange)
+        idx_diag = np.arange(k)
+        k_vec = _semivariance(dists, model, nugget, sill, vrange)
+
+        if mode == "simple_kriging":
+            a_mats = sill - g_mat
+            a_mats[:, idx_diag, idx_diag] = sill + 1e-10
+            rhs_vecs = sill - k_vec
+        else:
+            a_mats = np.ones((m_pts, k + 1, k + 1), dtype=np.float64)
+            g_mat[:, idx_diag, idx_diag] = 1e-10
+            a_mats[:, :k, :k] = g_mat
+            a_mats[:, k, k] = 0.0
+            rhs_vecs = np.ones((m_pts, k + 1), dtype=np.float64)
+            rhs_vecs[:, :k] = k_vec
+
+        sol = gpu_batched_solve(a_mats, rhs_vecs)
+        if sol is not None:
+            if mode == "simple_kriging":
+                pred = global_mean + np.sum(sol * (lz - global_mean), axis=1)
+                var = np.maximum(0.0, sill - np.sum(sol * rhs_vecs, axis=1))
+            else:
+                w = sol[:, :k]
+                pred = np.sum(w * lz, axis=1)
+                var = np.maximum(0.0, np.sum(sol * rhs_vecs, axis=1))
+            exact = dists[:, 0] < 1e-9
+            if np.any(exact):
+                pred[exact] = sz[idxs[exact, 0]]
+                var[exact] = 0.0
+            return pred, var
+
     for i in range(m_pts):
         nb_idx = idxs[i]
         nb_d = dists[i]

@@ -31,7 +31,15 @@ _EPS = 1e-12
 
 
 def _local_stats(arr: np.ndarray, window_size: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Compute NaN-aware local mean, variance, and std dev over a square window."""
+    """Compute NaN-aware local mean, variance, and std dev over a square window (GPU-accelerated if CUDA available)."""
+    try:
+        from core.shared.gpu_utils import gpu_local_stats
+        gpu_res = gpu_local_stats(arr, window_size)
+        if gpu_res is not None:
+            return gpu_res
+    except Exception:
+        pass
+
     valid = np.isfinite(arr)
     filled = np.where(valid, arr, 0.0).astype(np.float32)
     count = uniform_filter(valid.astype(np.float32), size=window_size, mode="reflect")
