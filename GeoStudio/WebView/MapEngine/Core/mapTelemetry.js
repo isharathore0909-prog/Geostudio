@@ -82,7 +82,8 @@ function initTelemetryHandlers() {
     const currentZoom = mapView.getZoom() || 5.0;
     const activity = lastInteractionType !== 'IDLE' ? lastInteractionType : 'PAN';
 
-    const centerLonLat = ol.proj.toLonLat(mapView.getCenter());
+    const center3857 = mapView.getCenter();
+    const centerLonLat = ol.proj.toLonLat(center3857);
 
     postToHost({
       action: 'viewportTelemetry',
@@ -91,6 +92,8 @@ function initTelemetryHandlers() {
       zoomNum: currentZoom,
       centerLon: centerLonLat[0],
       centerLat: centerLonLat[1],
+      center3857: center3857,
+      resolution: mapView.getResolution(),
       redrawMs: redrawMs,
       fps: currentFps,
       frameTimeMs: (redrawMs > 0 && redrawMs < 50 ? redrawMs / 8 : 1.6).toFixed(1),

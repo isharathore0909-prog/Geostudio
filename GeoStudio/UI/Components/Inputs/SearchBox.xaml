@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              d:DesignWidth="400" d:DesignHeight="38">
-    <Border Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8,3">
+    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="2" Padding="6,2">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -14,14 +14,14 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="TxtIcon" Grid.Column="0" Text="🔎" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock x:Name="TxtIcon" Grid.Column="0" Text="🔎" FontSize="12" Foreground="{DynamicResource TextHintBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
 
             <TextBox x:Name="InputBox" Grid.Column="1" Height="26" BorderThickness="0" Background="Transparent" 
                      VerticalContentAlignment="Center" FontSize="12" TextChanged="InputBox_TextChanged" KeyDown="InputBox_KeyDown"/>
 
             <!-- Clear button -->
             <Button x:Name="BtnClear" Grid.Column="2" Content="✕" Width="20" Height="20" Background="Transparent" BorderThickness="0" 
-                    Foreground="#94A3B8" FontSize="10" Cursor="Hand" Visibility="Collapsed" Margin="2,0" Click="BtnClear_Click">
+                    Foreground="{DynamicResource TextHintBrush}" FontSize="10" Cursor="Hand" Visibility="Collapsed" Margin="2,0" Click="BtnClear_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border Background="{TemplateBinding Background}" CornerRadius="10">

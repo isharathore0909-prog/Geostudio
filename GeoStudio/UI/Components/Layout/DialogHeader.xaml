@@ -13,17 +13,17 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border x:Name="BorderIcon" CornerRadius="6" Width="36" Height="36" Margin="0,0,12,0" VerticalAlignment="Center" Background="#EFF6FF">
-                    <TextBlock x:Name="TxtIcon" Text="⚙" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#2563EB"/>
+                <Border x:Name="BorderIcon" CornerRadius="2" Width="34" Height="34" Margin="0,0,10,0" VerticalAlignment="Center" Background="{DynamicResource AccentSoftBrush}">
+                    <TextBlock x:Name="TxtIcon" Text="⚙" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/>
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtTitle" Text="Tool Title" FontSize="14" FontWeight="Bold" Foreground="#0F172A"/>
-                    <TextBlock x:Name="TxtDescription" Text="Tool description and purpose." FontSize="11" Foreground="#64748B" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtTitle" Text="Tool Title" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock x:Name="TxtDescription" Text="Tool description and purpose." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </StackPanel>
 
-            <Border x:Name="BadgeContainer" Grid.Column="1" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6" Padding="10,5" VerticalAlignment="Center" Visibility="Collapsed">
-                <TextBlock x:Name="TxtBadge" Text="Engine" FontSize="10.5" FontWeight="Bold" Foreground="#059669"/>
+            <Border x:Name="BadgeContainer" Grid.Column="1" Background="{DynamicResource SuccessSoftBrush}" BorderBrush="{DynamicResource SuccessBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,4" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="TxtBadge" Text="Engine" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"/>
             </Border>
         </Grid>
     </Border>

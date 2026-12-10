@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Title="GeoStudio Extension Hub" Height="620" Width="820"
-        WindowStartupLocation="CenterOwner" Background="#F8FAFC"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource AppBgBrush}"
         FontFamily="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
     <Grid>
         <Grid.RowDefinitions>
@@ -23,7 +23,7 @@
                 <StackPanel Grid.Column="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="🧩" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Extension &amp; Plugin Hub" FontSize="16" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
+                        <TextBlock Text="Extension &amp; Plugin Hub" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock Text="Install or remove specialized GIS modules on demand to keep GeoStudio lightweight." 
                                FontSize="11.5" Foreground="#64748B" Margin="0,4,0,0"/>
@@ -75,13 +75,13 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <Button x:Name="BtnInstallFromFile" Content="📥 Install Plugin from File (.zip)..." Height="30" Padding="14,4" Click="BtnInstallFromFile_Click"
-                            Background="#2563EB" Foreground="#FFFFFF" FontWeight="SemiBold" FontSize="11.5" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnRefresh" Content="🔄 Refresh" Height="30" Padding="12,4" Margin="8,0,0,0" Click="BtnRefresh_Click"
-                            Background="#F1F5F9" Foreground="#334155" FontSize="11.5" BorderThickness="1" BorderBrush="#CBD5E1" Cursor="Hand"/>
+                    <Button x:Name="BtnInstallFromFile" Content="📥 Install Plugin from File (.zip)..." Height="30" Padding="14,4"
+                            Style="{StaticResource DialogActionButton}" Click="BtnInstallFromFile_Click"/>
+                    <Button x:Name="BtnRefresh" Content="🔄 Refresh" Height="30" Padding="12,4" Margin="8,0,0,0"
+                            Style="{StaticResource DialogSecondaryButton}" Click="BtnRefresh_Click"/>
                 </StackPanel>
-                <Button Grid.Column="2" HorizontalAlignment="Right" Content="Done" Width="85" Height="30" Click="BtnClose_Click"
-                        Background="#F1F5F9" Foreground="#334155" FontWeight="SemiBold" FontSize="11.5" BorderThickness="1" BorderBrush="#CBD5E1" Cursor="Hand"/>
+                <Button Grid.Column="2" HorizontalAlignment="Right" Content="Done" Width="85" Height="30"
+                        Style="{StaticResource DialogSecondaryButton}" Click="BtnClose_Click"/>
             </Grid>
         </Border>
     </Grid>

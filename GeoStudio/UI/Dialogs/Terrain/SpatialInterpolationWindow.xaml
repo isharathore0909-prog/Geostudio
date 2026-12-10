@@ -5,7 +5,7 @@
         Title="Spatial Interpolation &amp; Kriging"
         Height="580" Width="740" MinHeight="500" MinWidth="640"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="18">
@@ -80,7 +80,7 @@
 
                     <!-- Kriging Variogram Parameters -->
                     <Border x:Name="PanelKrigingParams" Visibility="Visible"
-                            Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
+                            Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1"
                             CornerRadius="6" Padding="10" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
@@ -132,7 +132,7 @@
 
                     <!-- IDW Parameters -->
                     <Border x:Name="PanelIdwParams" Visibility="Collapsed"
-                            Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
+                            Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1"
                             CornerRadius="6" Padding="10" Margin="0,0,0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>

@@ -5,7 +5,7 @@
         Title="Contour Generator &amp; Isoline Extraction"
         Height="540" Width="660" MinHeight="480" MinWidth="580"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">
@@ -20,12 +20,12 @@
             <StackPanel>
                 <!-- 1. Source DEM -->
                 <TextBlock Text="SOURCE ELEVATION RASTER (DEM)" Style="{StaticResource DialogParamLabel}"/>
-                <ComboBox x:Name="ComboSourceRaster" Height="34" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Margin="0,0,0,16"/>
+                <ComboBox x:Name="ComboSourceRaster" Height="34" Background="#FFFFFF" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Margin="0,0,0,16"/>
 
                 <!-- 2. Contour Interval -->
                 <TextBlock Text="CONTOUR INTERVAL (METERS)" Style="{StaticResource DialogParamLabel}"/>
                 <Grid Margin="0,0,0,6">
-                    <TextBox x:Name="TxtInterval" Height="34" Text="10" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Padding="10,0,70,0" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBox x:Name="TxtInterval" Height="34" Text="10" Background="#FFFFFF" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Padding="10,0,70,0" FontWeight="SemiBold" FontSize="13"/>
                     <Border HorizontalAlignment="Right" Width="60" Height="32" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1,0,0,0" CornerRadius="0,2,2,0" Margin="0,0,1,0">
                         <TextBlock Text="meters" Foreground="#64748B" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Medium"/>
                     </Border>
@@ -41,7 +41,7 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="BASE ELEVATION (DATUM OFFSET)" Style="{StaticResource DialogParamLabel}"/>
                         <Grid Margin="0,0,0,4">
-                            <TextBox x:Name="TxtBaseElev" Height="34" Text="0.0" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Padding="10,0,70,0" FontSize="13"/>
+                            <TextBox x:Name="TxtBaseElev" Height="34" Text="0.0" Background="#FFFFFF" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#CBD5E1" VerticalContentAlignment="Center" Padding="10,0,70,0" FontSize="13"/>
                             <Border HorizontalAlignment="Right" Width="60" Height="32" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1,0,0,0" CornerRadius="0,2,2,0" Margin="0,0,1,0">
                                 <TextBlock Text="meters" Foreground="#64748B" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Medium"/>
                             </Border>
@@ -50,35 +50,35 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="8,0,0,0">
                         <TextBlock Text="CONTOUR LINE COLOR" Style="{StaticResource DialogParamLabel}"/>
-                        <ComboBox x:Name="ComboContourColor" Height="34" Background="#FFFFFF" Foreground="#0F172A" BorderBrush="#CBD5E1" VerticalContentAlignment="Center">
+                        <ComboBox x:Name="ComboContourColor" Height="34" Background="#FFFFFF" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="#CBD5E1" VerticalContentAlignment="Center">
                             <ComboBoxItem IsSelected="True" Tag="#D97706">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="12" Height="12" CornerRadius="2" Background="#D97706" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Topographic Amber (#D97706)" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Topographic Amber (#D97706)" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </ComboBoxItem>
                             <ComboBoxItem Tag="#92400E">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="12" Height="12" CornerRadius="2" Background="#92400E" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Deep Bronze (#92400E)" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Deep Bronze (#92400E)" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </ComboBoxItem>
                             <ComboBoxItem Tag="#059669">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="12" Height="12" CornerRadius="2" Background="#059669" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Emerald Green (#059669)" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Emerald Green (#059669)" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </ComboBoxItem>
                             <ComboBoxItem Tag="#0284C7">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="12" Height="12" CornerRadius="2" Background="#0284C7" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Cyan Blue (#0284C7)" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Cyan Blue (#0284C7)" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </ComboBoxItem>
                             <ComboBoxItem Tag="#334155">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="12" Height="12" CornerRadius="2" Background="#334155" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Charcoal Slate (#334155)" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Charcoal Slate (#334155)" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </ComboBoxItem>
                         </ComboBox>

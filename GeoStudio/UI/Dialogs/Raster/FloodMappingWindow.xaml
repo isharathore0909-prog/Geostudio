@@ -5,7 +5,7 @@
         Title="Sentinel-1 SAR Flood Mapping (Deep Learning)"
         Height="610" Width="760" MinHeight="500" MinWidth="680"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,14,16,14">
@@ -65,8 +65,7 @@
                                 <TextBox x:Name="TxtModelPath" Grid.Column="0" Height="30" Padding="8,4" VerticalContentAlignment="Center"
                                          Background="White" BorderBrush="#CBD5E1" BorderThickness="1" FontSize="12"/>
                                 <Button Grid.Column="1" Content="Browse .pth..." Height="30" Padding="12,0" Margin="8,0,0,0"
-                                        Background="#E2E8F0" Foreground="#0F172A" BorderThickness="0" FontWeight="SemiBold" FontSize="12"
-                                        Cursor="Hand" Click="BtnBrowseModel_Click"/>
+                                        Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseModel_Click"/>
                             </Grid>
                             <TextBlock Text="Supports Sen1Floods11 U-Net (.pth) or TorchScript (.pt) checkpoints."
                                        FontSize="11" Foreground="#64748B" Margin="0,3,0,0"/>

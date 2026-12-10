@@ -42,6 +42,8 @@ function handleHostMessage(msg) {
           const p1 = ol.proj.fromLonLat([minX, minY]);
           const p2 = ol.proj.fromLonLat([maxX, maxY]);
           mapView.fit([Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])], { padding: [50, 50, 50, 50], duration: 800 });
+        } else {
+          mapView.fit([minX, minY, maxX, maxY], { padding: [50, 50, 50, 50], duration: 800 });
         }
       }
       break;
@@ -73,12 +75,23 @@ function handleHostMessage(msg) {
     case 'syncCamera':
       if (typeof mapView !== 'undefined' && mapView && Array.isArray(msg.center) && typeof msg.resolution === 'number') {
         window._applyingRemoteCamera = true;
-        try {
-          mapView.setCenter(msg.center);
-          mapView.setResolution(msg.resolution);
-        } finally {
-          setTimeout(() => { window._applyingRemoteCamera = false; }, 0);
+        if (window._remoteCameraTimer) {
+          clearTimeout(window._remoteCameraTimer);
+          window._remoteCameraTimer = null;
         }
+        const clearRemoteFlag = () => {
+          window._applyingRemoteCamera = false;
+          if (window._remoteCameraTimer) {
+            clearTimeout(window._remoteCameraTimer);
+            window._remoteCameraTimer = null;
+          }
+        };
+        if (typeof map !== 'undefined' && map) {
+          map.once('moveend', clearRemoteFlag);
+        }
+        window._remoteCameraTimer = setTimeout(clearRemoteFlag, 150);
+        mapView.setCenter(msg.center);
+        mapView.setResolution(msg.resolution);
       }
       break;
     case 'syncCrosshair':

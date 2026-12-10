@@ -115,6 +115,14 @@ namespace GeoStudio
         private int _lastMultiViewerCount = 2;
         private double[]? _lastViewerCameraCenter = null;
         private double? _lastViewerCameraResolution = null;
+        private double[]? _mainMapCameraCenter = null;
+        private double? _mainMapCameraResolution = null;
+
+        internal void UpdateMainMapCamera(double cx, double cy, double resolution)
+        {
+            _mainMapCameraCenter = new[] { cx, cy };
+            _mainMapCameraResolution = resolution;
+        }
 
         internal void BtnMultiViewer_Click(object sender, RoutedEventArgs e)
         {
@@ -127,6 +135,8 @@ namespace GeoStudio
 
             int count = setup.ViewerCount;
             _lastMultiViewerCount = count;
+            _lastViewerCameraCenter = null;
+            _lastViewerCameraResolution = null;
 
             // Close any previously open Multi-Viewer child windows
             foreach (var existing in _multiViewerWindows.ToArray())
@@ -238,7 +248,19 @@ namespace GeoStudio
         }
 
         internal void ReplayLayersIntoViewer(UI.Dialogs.Navigation.MultiViewerChildWindow viewer, System.Collections.Generic.IReadOnlyCollection<string> selectedLayerIds)
-            => ReplayLayersToTarget(viewer.PostJson, viewer.PostMessage, selectedLayerIds, respectMainVisibility: false);
+        {
+            ReplayLayersToTarget(viewer.PostJson, viewer.PostMessage, selectedLayerIds, respectMainVisibility: false);
+
+            var (center, resolution) = GetLastCameraState();
+            if (center == null || !resolution.HasValue)
+            {
+                var firstWithBounds = Layers.FirstOrDefault(l => selectedLayerIds.Contains(l.Id) && l.BoundingBox != null);
+                if (firstWithBounds?.BoundingBox != null)
+                {
+                    viewer.PostMessage(new { action = "zoomToExtent", bounds = firstWithBounds.BoundingBox });
+                }
+            }
+        }
 
         internal void ReplayLayersToTarget(
             Action<string> postJson,
@@ -280,19 +302,21 @@ namespace GeoStudio
 
         internal void SyncInitialCameraToTarget(Action<object> postMessage)
         {
-            if (_lastViewerCameraCenter != null && _lastViewerCameraResolution.HasValue)
+            var center = _lastViewerCameraCenter ?? _mainMapCameraCenter;
+            var resolution = _lastViewerCameraResolution ?? _mainMapCameraResolution;
+            if (center != null && resolution.HasValue)
             {
                 postMessage(new
                 {
                     action = "syncCamera",
-                    center = _lastViewerCameraCenter,
-                    resolution = _lastViewerCameraResolution.Value
+                    center = center,
+                    resolution = resolution.Value
                 });
             }
         }
 
         internal (double[]? Center, double? Resolution) GetLastCameraState()
-            => (_lastViewerCameraCenter, _lastViewerCameraResolution);
+            => (_lastViewerCameraCenter ?? _mainMapCameraCenter, _lastViewerCameraResolution ?? _mainMapCameraResolution);
 
         internal void BroadcastViewerCamera(UI.Dialogs.Navigation.MultiViewerChildWindow source, double cx, double cy, double resolution)
         {

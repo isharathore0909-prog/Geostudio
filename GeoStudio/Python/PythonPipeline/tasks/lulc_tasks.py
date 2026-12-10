@@ -11,7 +11,6 @@ import sys
 import json
 import math
 import numpy as np
-from scipy.signal import medfilt2d
 from osgeo import gdal
 
 from common import report_progress, report_result, parse_json_param
@@ -74,10 +73,25 @@ def _load_band_or_file(ds, band_idx, file_path, target_shape):
 
 
 def _modal_filter_fast(arr):
-    """Fast 3x3 median/mode majority filter preserving 0 (outside AOI)."""
-    smooth = medfilt2d(arr, kernel_size=3)
-    smooth[arr == 0] = 0
-    return smooth.astype(np.uint8)
+    """Fast exact 3x3 modal majority filter for discrete LULC class IDs, preserving 0 (outside AOI)."""
+    codes = np.unique(arr)
+    codes = codes[codes > 0]
+    if len(codes) == 0:
+        return arr.astype(np.uint8)
+    padded = np.pad(arr, 1, mode='edge')
+    h, w = arr.shape
+    best_code = arr.copy()
+    best_count = np.zeros((h, w), dtype=np.uint8)
+    for code in codes:
+        cnt = np.zeros((h, w), dtype=np.uint8)
+        for dy in range(3):
+            for dx in range(3):
+                cnt += (padded[dy:dy + h, dx:dx + w] == code)
+        better = cnt > best_count
+        best_count[better] = cnt[better]
+        best_code[better] = code
+    best_code[arr == 0] = 0
+    return best_code.astype(np.uint8)
 
 
 def task_lulc_intelligence(args):
@@ -105,40 +119,91 @@ def task_lulc_intelligence(args):
     b12_file = find_sibling_band(input_file, ["B7", "B12", "7"]) if band_count == 1 else None
 
     report_progress(15, "Reading multispectral bands...")
-    # Band index mappings for multi-band rasters
-    idx_b2 = 2 if band_count >= 4 else 1
-    idx_b3 = 3 if band_count >= 4 else 1
-    idx_b4 = 4 if band_count >= 4 else 1
-    idx_b8 = 8 if band_count >= 8 else (4 if band_count >= 4 else 1)
-    idx_b11 = 11 if band_count >= 11 else (5 if band_count >= 6 else 1)
-    idx_b12 = 12 if band_count >= 12 else (6 if band_count >= 6 else 1)
+    has_nir = False
+    has_swir = False
 
-    b2 = _load_band_or_file(s2_ds, idx_b2, b2_file, (h, w))
-    b3 = _load_band_or_file(s2_ds, idx_b3, b3_file, (h, w))
-    b4 = _load_band_or_file(s2_ds, idx_b4, b4_file, (h, w))
-    b8 = _load_band_or_file(s2_ds, idx_b8, b8_file, (h, w))
-    b11 = _load_band_or_file(s2_ds, idx_b11, b11_file, (h, w))
-    b12 = _load_band_or_file(s2_ds, idx_b12, b12_file, (h, w))
+    if band_count == 1:
+        b2 = _load_band_or_file(s2_ds, 1, b2_file, (h, w)) if b2_file else None
+        b3 = _load_band_or_file(s2_ds, 1, b3_file, (h, w)) if b3_file else None
+        b4 = _load_band_or_file(s2_ds, 1, b4_file, (h, w)) if b4_file else None
+        b8 = _load_band_or_file(s2_ds, 1, b8_file, (h, w)) if b8_file else None
+        b11 = _load_band_or_file(s2_ds, 1, b11_file, (h, w)) if b11_file else None
+        b12 = _load_band_or_file(s2_ds, 1, b12_file, (h, w)) if b12_file else None
+        has_nir = b8 is not None
+        has_swir = b11 is not None
+    elif band_count == 3:
+        # Standard 3-band RGB GeoTIFF (Band 1=Red, Band 2=Green, Band 3=Blue)
+        b4 = _read_band_safe(s2_ds, 1, (h, w))
+        b3 = _read_band_safe(s2_ds, 2, (h, w))
+        b2 = _read_band_safe(s2_ds, 3, (h, w))
+        b8 = None
+        b11 = None
+        b12 = None
+    else:
+        # Multi-band satellite stack (4-band B/G/R/NIR, 6-7 band, 10-band, or 12+ band Sentinel-2)
+        if band_count >= 12:
+            idx_b2, idx_b3, idx_b4, idx_b8, idx_b11, idx_b12 = 2, 3, 4, 8, 11, 12
+        elif band_count == 10:
+            idx_b2, idx_b3, idx_b4, idx_b8, idx_b11, idx_b12 = 1, 2, 3, 7, 9, 10
+        elif band_count >= 8:
+            idx_b2, idx_b3, idx_b4, idx_b8, idx_b11, idx_b12 = 2, 3, 4, 8, None, None
+        elif band_count >= 6:
+            idx_b2, idx_b3, idx_b4, idx_b8, idx_b11, idx_b12 = 1, 2, 3, 4, 5, 6
+        else:
+            # 4 or 5 bands: B2(Blue)=1, B3(Green)=2, B4(Red)=3, B8(NIR)=4
+            idx_b2, idx_b3, idx_b4, idx_b8, idx_b11, idx_b12 = 1, 2, 3, 4, None, None
 
-    # Fallback guarantees: none of the band arrays can ever be None!
+        b2 = _read_band_safe(s2_ds, idx_b2, (h, w))
+        b3 = _read_band_safe(s2_ds, idx_b3, (h, w))
+        b4 = _read_band_safe(s2_ds, idx_b4, (h, w))
+        b8 = _read_band_safe(s2_ds, idx_b8, (h, w))
+        b11 = _read_band_safe(s2_ds, idx_b11, (h, w)) if idx_b11 else None
+        b12 = _read_band_safe(s2_ds, idx_b12, (h, w)) if idx_b12 else None
+        has_nir = b8 is not None
+        has_swir = b11 is not None
+
+    # Fallback guarantees for primary optical band
     base_arr = b3 if b3 is not None else (b4 if b4 is not None else _read_band_safe(s2_ds, 1, (h, w)))
     if base_arr is None:
         base_arr = np.zeros((h, w), dtype=np.float32)
 
-    if b2 is None: b2 = base_arr * 0.9
+    if b2 is None: b2 = base_arr
     if b3 is None: b3 = base_arr
-    if b4 is None: b4 = base_arr * 1.05
-    if b8 is None: b8 = base_arr * 1.3
-    if b11 is None: b11 = base_arr * 0.8
-    if b12 is None: b12 = base_arr * 0.7
+    if b4 is None: b4 = base_arr
+
+    # Normalize reflectance to [0, 1] for Tasseled Cap & brightness rules (handles 0..255 and 0..10000)
+    sample_max = float(np.nanpercentile(base_arr[np.isfinite(base_arr)], 98)) if np.any(np.isfinite(base_arr)) else 1.0
+    scale = 10000.0 if sample_max > 300.0 else (255.0 if sample_max > 2.0 else 1.0)
+    b2_n = b2 / scale
+    b3_n = b3 / scale
+    b4_n = b4 / scale
+    b8_n = (b8 / scale) if b8 is not None else None
+    b11_n = (b11 / scale) if b11 is not None else None
+    b12_n = (b12 / scale) if b12 is not None else None
 
     report_progress(25, "Deriving spectral indices (NDVI, NDWI, MNDWI, BSI, TCW)...")
     np.seterr(divide='ignore', invalid='ignore')
-    ndvi = (b8 - b4) / np.maximum(b8 + b4, 1e-4)
-    ndwi = (b3 - b8) / np.maximum(b3 + b8, 1e-4)
-    mndwi = (b3 - b11) / np.maximum(b3 + b11, 1e-4)
-    bsi = ((b11 + b4) - (b8 + b2)) / np.maximum((b11 + b4) + (b8 + b2), 1e-4)
-    tcw = 0.1509*b2 + 0.1973*b3 + 0.3279*b4 + 0.3406*b8 - 0.7112*b11 - 0.4572*b12
+    if has_nir and b8_n is not None:
+        ndvi = (b8_n - b4_n) / np.maximum(b8_n + b4_n, 1e-4)
+        ndwi = (b3_n - b8_n) / np.maximum(b3_n + b8_n, 1e-4)
+    else:
+        # Visible-spectrum proxy for 3-band RGB imagery (ExG + NGRDI)
+        ngrdi = (b3_n - b4_n) / np.maximum(b3_n + b4_n, 1e-4)
+        exg = (2.0 * b3_n - b4_n - b2_n) / np.maximum(b2_n + b3_n + b4_n, 1e-4)
+        ndvi = np.clip(ngrdi * 1.8 + exg * 1.2, -1.0, 1.0)
+        ndwi = (b2_n - b4_n) / np.maximum(b2_n + b4_n, 1e-4)
+
+    if has_swir and b11_n is not None:
+        mndwi = (b3_n - b11_n) / np.maximum(b3_n + b11_n, 1e-4)
+        bsi = ((b11_n + b4_n) - ((b8_n if b8_n is not None else b3_n) + b2_n)) / np.maximum((b11_n + b4_n) + ((b8_n if b8_n is not None else b3_n) + b2_n), 1e-4)
+    else:
+        mndwi = ndwi
+        bsi = (b4_n - b3_n) / np.maximum(b4_n + b3_n, 1e-4)
+
+    if b8_n is not None and b11_n is not None and b12_n is not None:
+        tcw = 0.1509 * b2_n + 0.1973 * b3_n + 0.3279 * b4_n + 0.3406 * b8_n - 0.7112 * b11_n - 0.4572 * b12_n
+    else:
+        tcw = ndwi * 0.5
 
     # Load optional DEM for slope
     slope = None
@@ -152,6 +217,8 @@ def task_lulc_intelligence(args):
     # Initial baseline classification (DW or Spectral)
     report_progress(45, "Formulating baseline land cover prior...")
     lulc = np.full((h, w), 60.0, dtype=np.float32)
+    dw_trees_prob = None
+    dw_shrub_prob = None
     dw_path = options.get("dw_path")
     if dw_path and os.path.exists(dw_path):
         dw_ds = gdal.Open(dw_path, gdal.GA_ReadOnly)
@@ -159,54 +226,67 @@ def task_lulc_intelligence(args):
         if dw_lbl is not None:
             for dw_code, l_code in DW_TO_LULC.items():
                 lulc[dw_lbl == dw_code] = l_code
+        if dw_ds.RasterCount >= 10:
+            # Dynamic World 10-band export: band 3 = trees prob, band 7 = shrub_and_scrub prob
+            dw_trees_prob = _read_band_safe(dw_ds, 3, (h, w))
+            dw_shrub_prob = _read_band_safe(dw_ds, 7, (h, w))
     else:
-        lulc[ndvi > 0.40] = 10
-        lulc[(ndvi >= 0.20) & (ndvi <= 0.40)] = 40
-        lulc[mndwi > 0.05] = 80
-        lulc[(ndvi < 0.15) & (bsi > 0.05)] = 60
+        brightness = (b2_n + b3_n + b4_n) / 3.0
+        lulc[(ndvi > 0.28)] = 10
+        lulc[(ndvi >= 0.10) & (ndvi <= 0.28)] = 40
+        lulc[(ndvi >= 0.02) & (ndvi < 0.10)] = 30
+        lulc[(mndwi > 0.05) | ((ndwi > 0.05) & (brightness < 0.35))] = 80
+        lulc[(ndvi < 0.02) & (brightness > 0.45) & (bsi <= 0.05)] = 50
+        lulc[(ndvi < 0.05) & (bsi > 0.05)] = 60
 
     # Multi-sensor Refinement Rules
-    report_progress(60, "Executing physics-based LULC intelligence refinement...")
-    refined = np.zeros((h, w), dtype=bool)
+    if options.get("enable_refinement", True):
+        report_progress(60, "Executing physics-based LULC intelligence refinement...")
+        refined = np.zeros((h, w), dtype=bool)
 
-    def refine(orig_class, cond, new_class):
-        mask = (~refined) & (lulc == orig_class) & cond
-        lulc[mask] = new_class
-        refined[mask] = True
+        def refine(orig_class, cond, new_class):
+            mask = (~refined) & (lulc == orig_class) & cond
+            lulc[mask] = new_class
+            refined[mask] = True
 
-    # 1. Forest Refinement (10 -> 11 Dense, 12 Sparse, 13 Degraded)
-    refine(10, (~np.isnan(bsi)) & (~np.isnan(ndvi)) & (bsi > 0.10) & (ndvi < 0.40), 13)
-    refine(10, (~np.isnan(ndvi)) & (ndvi > 0.55), 11)
-    refine(10, (~np.isnan(ndvi)) & (ndvi >= 0.45) & (ndvi <= 0.55), 11)
-    refine(10, (~np.isnan(ndvi)) & (ndvi >= 0.30) & (ndvi < 0.45), 12)
-    refine(10, (~np.isnan(ndvi)) & (ndvi < 0.30), 13)
-    lulc[lulc == 10] = 11
+        # 1. Forest Refinement (10 -> 11 Dense, 12 Sparse, 13 Degraded)
+        refine(10, (~np.isnan(bsi)) & (~np.isnan(ndvi)) & (bsi > 0.10) & (ndvi < 0.40), 13)
+        if dw_trees_prob is not None and dw_shrub_prob is not None:
+            refine(10, (~np.isnan(ndvi)) & (ndvi > 0.55) & (dw_trees_prob >= dw_shrub_prob), 11)
+        else:
+            refine(10, (~np.isnan(ndvi)) & (ndvi > 0.55), 11)
+        refine(10, (~np.isnan(ndvi)) & (ndvi >= 0.45) & (ndvi <= 0.55), 11)
+        refine(10, (~np.isnan(ndvi)) & (ndvi >= 0.30) & (ndvi < 0.45), 12)
+        if dw_trees_prob is not None and dw_shrub_prob is not None:
+            refine(10, (~np.isnan(ndvi)) & (dw_shrub_prob > dw_trees_prob), 13)
+        refine(10, (~np.isnan(ndvi)) & (ndvi < 0.30), 13)
+        lulc[lulc == 10] = 11
 
-    # 2. Shrubland Refinement (20 -> 61 Rocky)
-    if slope is not None:
-        refine(20, (~np.isnan(bsi)) & (~np.isnan(slope)) & (bsi > 0.10) & (slope > 5.0) & (ndvi < 0.30), 61)
+        # 2. Shrubland Refinement (20 -> 61 Rocky)
+        if slope is not None:
+            refine(20, (~np.isnan(bsi)) & (~np.isnan(slope)) & (bsi > 0.10) & (slope > 5.0) & (ndvi < 0.30), 61)
 
-    # 3. Cropland Refinement (40 -> 41 Irrigated, 42 Fallow, 13 Degraded)
-    refine(40, (~np.isnan(bsi)) & (~np.isnan(ndvi)) & (bsi > 0.08) & (ndvi < 0.35), 13)
-    refine(40, (~np.isnan(mndwi)) & (~np.isnan(ndvi)) & (mndwi > -0.05) & (ndvi > 0.30), 41)
-    refine(40, (~np.isnan(ndvi)) & (~np.isnan(mndwi)) & (ndvi < 0.25) & (mndwi <= -0.20), 42)
+        # 3. Cropland Refinement (40 -> 41 Irrigated, 42 Fallow, 13 Degraded)
+        refine(40, (~np.isnan(bsi)) & (~np.isnan(ndvi)) & (bsi > 0.08) & (ndvi < 0.35), 13)
+        refine(40, (~np.isnan(mndwi)) & (~np.isnan(ndvi)) & (mndwi > -0.05) & (ndvi > 0.30), 41)
+        refine(40, (~np.isnan(ndvi)) & (~np.isnan(mndwi)) & (ndvi < 0.25) & (mndwi <= -0.20), 42)
 
-    # 4. Water Refinement (80 -> 81 Permanent, 82 Seasonal)
-    refine(80, (~np.isnan(mndwi)) & (mndwi > 0.20), 81)
-    refine(80, (~np.isnan(mndwi)) & (mndwi >= 0.0) & (mndwi <= 0.20), 82)
+        # 4. Water Refinement (80 -> 81 Permanent, 82 Seasonal)
+        refine(80, (~np.isnan(mndwi)) & (mndwi > 0.20), 81)
+        refine(80, (~np.isnan(mndwi)) & (mndwi >= 0.0) & (mndwi <= 0.20), 82)
 
-    # 5. Wetland Refinement (90 -> 91 Flooded Veg, 92 Mudflat)
-    refine(90, (~np.isnan(ndvi)) & (~np.isnan(tcw)) & (ndvi > 0.20) & (tcw > 0.0), 91)
-    refine(90, (~np.isnan(ndvi)) & (ndvi < 0.15), 92)
+        # 5. Wetland Refinement (90 -> 91 Flooded Veg, 92 Mudflat)
+        refine(90, (~np.isnan(ndvi)) & (~np.isnan(tcw)) & (ndvi > 0.20) & (tcw > 0.0), 91)
+        refine(90, (~np.isnan(ndvi)) & (ndvi < 0.15), 92)
 
-    # 6. Bare Ground Refinement (60 -> 61 Rocky, 62 Sandy)
-    if slope is not None:
-        refine(60, (~np.isnan(slope)) & (slope > 8.0), 61)
-        refine(60, (~np.isnan(bsi)) & (~np.isnan(slope)) & (bsi > 0.10) & (slope <= 8.0), 62)
+        # 6. Bare Ground Refinement (60 -> 61 Rocky, 62 Sandy)
+        if slope is not None:
+            refine(60, (~np.isnan(slope)) & (slope > 8.0), 61)
+            refine(60, (~np.isnan(bsi)) & (~np.isnan(slope)) & (bsi > 0.10) & (slope < 5.0), 62)
 
-    # Water Proximity Override
-    lulc[(lulc == 12) & (mndwi > 0.0)] = 91
-    lulc[(lulc == 12) & (ndwi > 0.10)] = 91
+        # Water Proximity Override
+        lulc[(lulc == 12) & (mndwi > 0.0)] = 91
+        lulc[(lulc == 12) & (ndwi > 0.10)] = 91
 
     # Outside AOI mask where optical reflectance is invalid
     valid_data_mask = (base_arr > 0) & np.isfinite(base_arr)

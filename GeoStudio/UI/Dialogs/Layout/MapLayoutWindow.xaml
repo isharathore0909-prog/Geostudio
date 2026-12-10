@@ -63,7 +63,7 @@
         </Grid.RowDefinitions>
 
         <!-- TOP ARCGIS-STYLE RIBBON BAR -->
-        <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,6">
+        <Border Grid.Row="0" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,6">
             <WrapPanel Orientation="Horizontal">
                 <!-- Group: Layout -->
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
@@ -179,7 +179,7 @@
                                     <Border Grid.Column="1" Background="#E2E8F0" CornerRadius="3" Padding="4,1" Margin="0,0,6,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding KindBadge}" FontSize="9" FontWeight="Bold" Foreground="#334155"/>
                                     </Border>
-                                    <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="12" Foreground="#0F172A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <ToggleButton Grid.Column="3" Content="🔒" IsChecked="{Binding IsLocked, Mode=TwoWay}" FontSize="10" Padding="3,1" Background="Transparent" BorderThickness="0" ToolTip="Lock position"/>
                                 </Grid>
                             </DataTemplate>
@@ -372,7 +372,7 @@
         </Grid>
 
         <!-- BOTTOM STATUS BAR -->
-        <Border Grid.Row="2" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="10,0">
+        <Border Grid.Row="2" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="10,0">
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtStatusPage" Text="A4 Landscape (297 × 210 mm)" FontSize="11" Foreground="#475569" Margin="0,0,16,0"/>

@@ -5,7 +5,7 @@
         Title="Multi-Viewer Setup"
         Height="230" Width="380"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">

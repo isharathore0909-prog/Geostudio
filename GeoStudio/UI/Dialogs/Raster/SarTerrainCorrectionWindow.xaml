@@ -5,7 +5,7 @@
         Title="SAR Geocoding &amp; Range-Doppler Terrain Correction"
         Height="660" Width="760" MinHeight="560" MinWidth="660"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,14,16,14">
@@ -42,7 +42,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="TxtAnnXml" Grid.Column="0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5" Background="White" BorderBrush="#CBD5E1" BorderThickness="1"/>
-                            <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Background="#E2E8F0" BorderThickness="0" FontSize="11.5" Click="BtnBrowseAnnXml_Click"/>
+                            <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseAnnXml_Click"/>
                         </Grid>
 
                         <!-- DEM Panel (Visible in DEM mode) -->

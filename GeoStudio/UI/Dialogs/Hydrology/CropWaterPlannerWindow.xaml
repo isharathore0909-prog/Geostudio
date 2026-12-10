@@ -7,26 +7,11 @@
         MinHeight="480" MinWidth="560"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
-        <Style TargetType="TextBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Padding" Value="6,3"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="Foreground" Value="#0F172A"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="Foreground" Value="#0F172A"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource DialogTextBox}"/>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource DialogComboBox}"/>
     </Window.Resources>
 
     <Grid Margin="16,14,16,14">
@@ -51,12 +36,12 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,10">
-                    <TextBlock Text="Annual Rainfall (mm):" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                    <TextBlock Text="Annual Rainfall (mm):" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,0,0,4"/>
                     <TextBox x:Name="TxtRainfall" Text="450"/>
                 </StackPanel>
 
                 <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10">
-                    <TextBlock Text="Aquifer Lithology Type:" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                    <TextBlock Text="Aquifer Lithology Type:" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,0,0,4"/>
                     <ComboBox x:Name="ComboAquifer">
                         <ComboBoxItem Content="Alluvium (Older/Younger)" IsSelected="True"/>
                         <ComboBoxItem Content="Sandstone / Limestone"/>
@@ -66,7 +51,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,10,0">
-                    <TextBlock Text="CGWB Groundwater Exploitation Status:" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,4"/>
+                    <TextBlock Text="CGWB Groundwater Exploitation Status:" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,0,0,4"/>
                     <ComboBox x:Name="ComboGwStatus">
                         <ComboBoxItem Content="Safe (&lt; 70% draft)"/>
                         <ComboBoxItem Content="Semi-Critical (70-90%)" IsSelected="True"/>
@@ -83,25 +68,25 @@
         <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
             <ScrollViewer x:Name="ScrollResults" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="PanelResults">
-                    <TextBlock Text="Recommended Crop Prescriptions" FontWeight="Bold" FontSize="12.5" Foreground="#0F172A" Margin="0,0,0,10"/>
+                    <TextBlock Text="Recommended Crop Prescriptions" FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10"/>
 
-                    <TextBlock Text="Kharif Season (Monsoon):" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,2,0,2"/>
-                    <TextBlock x:Name="TxtKharif" Text="• Bajra, Moong, Cluster Bean (Guar)" FontSize="11.5" Foreground="#475569" Margin="10,0,0,8" TextWrapping="Wrap"/>
+                    <TextBlock Text="Kharif Season (Monsoon):" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,2,0,2"/>
+                    <TextBlock x:Name="TxtKharif" Text="• Bajra, Moong, Cluster Bean (Guar)" FontSize="11.5" Foreground="#000000" Margin="10,0,0,8" TextWrapping="Wrap"/>
 
-                    <TextBlock Text="Rabi Season (Winter):" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,2,0,2"/>
-                    <TextBlock x:Name="TxtRabi" Text="• Mustard (Low water), Gram (Chickpea)" FontSize="11.5" Foreground="#475569" Margin="10,0,0,8" TextWrapping="Wrap"/>
+                    <TextBlock Text="Rabi Season (Winter):" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,2,0,2"/>
+                    <TextBlock x:Name="TxtRabi" Text="• Mustard (Low water), Gram (Chickpea)" FontSize="11.5" Foreground="#000000" Margin="10,0,0,8" TextWrapping="Wrap"/>
 
-                    <TextBlock Text="High-Value Horticulture / Fruit:" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,2,0,2"/>
-                    <TextBlock x:Name="TxtHorticulture" Text="• Pomegranate (Bhagwa), Ber, Aonla" FontSize="11.5" Foreground="#475569" Margin="10,0,0,8" TextWrapping="Wrap"/>
+                    <TextBlock Text="High-Value Horticulture / Fruit:" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,2,0,2"/>
+                    <TextBlock x:Name="TxtHorticulture" Text="• Pomegranate (Bhagwa), Ber, Aonla" FontSize="11.5" Foreground="#000000" Margin="10,0,0,8" TextWrapping="Wrap"/>
 
-                    <TextBlock Text="Commercial Vegetables (Micro-Drip):" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,2,0,2"/>
-                    <TextBlock x:Name="TxtVegetables" Text="• Garlic, Chilli, Coriander" FontSize="11.5" Foreground="#475569" Margin="10,0,0,10" TextWrapping="Wrap"/>
+                    <TextBlock Text="Commercial Vegetables (Micro-Drip):" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,2,0,2"/>
+                    <TextBlock x:Name="TxtVegetables" Text="• Garlic, Chilli, Coriander" FontSize="11.5" Foreground="#000000" Margin="10,0,0,10" TextWrapping="Wrap"/>
 
                     <!-- Irrigation callout container -->
-                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                    <Border Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
                         <StackPanel>
-                            <TextBlock Text="Prescribed Irrigation &amp; Water Conveyance:" FontSize="11" FontWeight="SemiBold" Foreground="#1E40AF" Margin="0,0,0,3"/>
-                            <TextBlock x:Name="TxtIrrigation" Text="• Pressurized Sprinkler + Underground PVC Piped Distribution" FontSize="11.5" Foreground="#1E3A8A" TextWrapping="Wrap"/>
+                            <TextBlock Text="Prescribed Irrigation &amp; Water Conveyance:" FontSize="11" FontWeight="SemiBold" Foreground="#000000" Margin="0,0,0,3"/>
+                            <TextBlock x:Name="TxtIrrigation" Text="• Pressurized Sprinkler + Underground PVC Piped Distribution" FontSize="11.5" Foreground="#000000" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

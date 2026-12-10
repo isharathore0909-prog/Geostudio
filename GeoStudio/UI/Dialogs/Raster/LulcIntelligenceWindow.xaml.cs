@@ -79,6 +79,7 @@ namespace GeoStudio.UI.Dialogs.Raster
             {
                 dem_path = PickerDem.SelectedPath,
                 dw_path = PickerDw.SelectedPath,
+                enable_refinement = ChkMultiSensor.IsChecked == true,
                 apply_majority_filter = ChkMajorityFilter.IsChecked == true,
                 export_visual_rgb = ChkExportVisual.IsChecked == true
             };

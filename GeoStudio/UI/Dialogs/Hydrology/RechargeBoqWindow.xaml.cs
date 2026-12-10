@@ -133,10 +133,10 @@ namespace GeoStudio.UI.Dialogs.Hydrology
 
                 if (res.IsEligible)
                 {
-                    BorderSitingVerdict.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EFF6FF"));
-                    BorderSitingVerdict.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#BFDBFE"));
-                    TxtSitingVerdict.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E40AF"));
-                    TxtSitingReason.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E3A8A"));
+                    BorderSitingVerdict.Background = Brushes.White;
+                    BorderSitingVerdict.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E2E8F0"));
+                    TxtSitingVerdict.Foreground = Brushes.Black;
+                    TxtSitingReason.Foreground = Brushes.Black;
 
                     // Sync Structure Combo
                     switch (res.RecommendedStructure)
@@ -165,10 +165,10 @@ namespace GeoStudio.UI.Dialogs.Hydrology
                 }
                 else
                 {
-                    BorderSitingVerdict.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEF2F2"));
-                    BorderSitingVerdict.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FECACA"));
-                    TxtSitingVerdict.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#991B1B"));
-                    TxtSitingReason.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B91C1C"));
+                    BorderSitingVerdict.Background = Brushes.White;
+                    BorderSitingVerdict.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E2E8F0"));
+                    TxtSitingVerdict.Foreground = Brushes.Black;
+                    TxtSitingReason.Foreground = Brushes.Black;
                     GridBoq.ItemsSource = null;
                     TxtTotalCost.Text = "Structure Excluded by Screening Gates";
                 }
@@ -347,9 +347,7 @@ namespace GeoStudio.UI.Dialogs.Hydrology
 
                 // Update UI Metrics
                 TxtMacroScreeningRemark.Text = _lastMacroResult.ScreeningRemarks;
-                TxtMacroScreeningRemark.Foreground = _lastMacroResult.IsScreeningPassed
-                    ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E40AF"))
-                    : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DC2626"));
+                TxtMacroScreeningRemark.Foreground = Brushes.Black;
 
                 TxtMacroT.Text = $"{_lastMacroResult.UnsaturatedThicknessMeters:F1} m";
                 TxtMacroVu.Text = $"{_lastMacroResult.UnsaturatedVolumeMcm:N0} MCM";

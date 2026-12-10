@@ -5,7 +5,7 @@
         Title="Raster Band Statistics &amp; Histogram"
         Height="540" Width="720" MinHeight="500" MinWidth="650"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">
@@ -26,11 +26,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="Raster Layer:" Style="{StaticResource DialogParamLabel}" Margin="0,0,0,4"/>
-                    <ComboBox x:Name="ComboRaster" Height="30" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1"/>
+                    <ComboBox x:Name="ComboRaster" Height="30" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,12,0">
                     <TextBlock Text="Band:" Style="{StaticResource DialogParamLabel}" Margin="0,0,0,4"/>
-                    <ComboBox x:Name="ComboBand" Height="30" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1">
+                    <ComboBox x:Name="ComboBand" Height="30" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1">
                         <ComboBoxItem Content="Band 1" IsSelected="True"/>
                         <ComboBoxItem Content="Band 2"/>
                         <ComboBoxItem Content="Band 3"/>
@@ -59,8 +59,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"><Run Text="Min: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtMin" Text="--" FontWeight="Bold" Foreground="#0284C7"/></TextBlock>
                     <TextBlock Grid.Column="1"><Run Text="Max: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtMax" Text="--" FontWeight="Bold" Foreground="#0284C7"/></TextBlock>
-                    <TextBlock Grid.Column="2"><Run Text="Mean (μ): " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtMean" Text="--" FontWeight="Bold" Foreground="#0F172A"/></TextBlock>
-                    <TextBlock Grid.Column="3"><Run Text="Std Dev (σ): " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtStdDev" Text="--" FontWeight="Bold" Foreground="#0F172A"/></TextBlock>
+                    <TextBlock Grid.Column="2"><Run Text="Mean (μ): " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtMean" Text="--" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/></TextBlock>
+                    <TextBlock Grid.Column="3"><Run Text="Std Dev (σ): " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtStdDev" Text="--" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/></TextBlock>
                 </Grid>
             </Border>
 

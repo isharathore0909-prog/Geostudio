@@ -5,7 +5,7 @@
         Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
     <Grid Margin="20,18">
         <Grid.RowDefinitions>
@@ -19,7 +19,7 @@
                 <TextBlock Text="🖼" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <StackPanel Width="380">
-                <TextBlock Text="Image Has No Georeferencing" FontSize="15" FontWeight="Bold" Foreground="#0F172A"/>
+                <TextBlock Text="Image Has No Georeferencing" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 <TextBlock x:Name="TxtMessage" TextWrapping="Wrap" FontSize="12.5" Foreground="#475569" Margin="0,4,0,0"/>
             </StackPanel>
         </StackPanel>
@@ -33,14 +33,11 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Manually Rectify..." Height="32" Padding="14,0" Margin="0,0,8,0"
-                    Background="#0284C7" Foreground="White" FontWeight="SemiBold" BorderThickness="0"
-                    Cursor="Hand" Click="BtnRectify_Click" IsDefault="True"/>
+                    Style="{StaticResource DialogActionButton}" Click="BtnRectify_Click" IsDefault="True"/>
             <Button Content="View Image Only" Height="32" Padding="14,0" Margin="0,0,8,0"
-                    Background="#E2E8F0" Foreground="#0F172A" FontWeight="SemiBold" BorderThickness="0"
-                    Cursor="Hand" Click="BtnViewOnly_Click"/>
+                    Style="{StaticResource DialogSecondaryButton}" Click="BtnViewOnly_Click"/>
             <Button Content="Cancel" Height="32" Padding="14,0"
-                    Background="Transparent" Foreground="#475569" BorderBrush="#CBD5E1" BorderThickness="1"
-                    Cursor="Hand" Click="BtnCancel_Click" IsCancel="True"/>
+                    Style="{StaticResource DialogSecondaryButton}" Click="BtnCancel_Click" IsCancel="True"/>
         </StackPanel>
     </Grid>
 </Window>

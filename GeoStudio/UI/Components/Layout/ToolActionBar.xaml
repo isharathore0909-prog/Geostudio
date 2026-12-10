@@ -5,21 +5,29 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              d:DesignWidth="500">
-    <StackPanel Margin="0,14,0,0">
-        <!-- Progress Bar and Status Message -->
-        <ProgressBar x:Name="ProgressBar" Height="6" Value="0" Maximum="100" Visibility="Collapsed" Foreground="#2563EB" Background="#E2E8F0" BorderThickness="0"/>
-        <TextBlock x:Name="TxtStatus" Text="Ready." FontSize="11" Foreground="#64748B" Margin="0,6,0,12" TextTrimming="CharacterEllipsis"/>
-
+    <StackPanel Margin="0,10,0,0">
         <!-- Action Buttons Row -->
-        <Grid>
+        <Grid Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Button x:Name="BtnCancel" Grid.Column="1" Content="Cancel" Width="90" Height="34" Margin="0,0,8,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnCancel_Click"/>
-            <Button x:Name="BtnRun" Grid.Column="2" Content="Run" MinWidth="110" Height="34" Style="{StaticResource DialogActionButton}" Click="BtnRun_Click"/>
+            <Button x:Name="BtnCancel" Grid.Column="1" Content="Cancel" Width="88" Height="28" Margin="0,0,6,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnCancel_Click"/>
+            <Button x:Name="BtnRun" Grid.Column="2" Content="Run" MinWidth="96" Height="28" Style="{StaticResource DialogActionButton}" Click="BtnRun_Click"/>
         </Grid>
+
+        <!-- Classic Thin Status Bar -->
+        <Border Background="{DynamicResource StatusBarBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="8,3">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtStatus" Grid.Column="0" Text="Ready." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <ProgressBar x:Name="ProgressBar" Grid.Column="1" Width="140" Height="10" Value="0" Maximum="100" Visibility="Collapsed" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" Margin="8,0,0,0"/>
+            </Grid>
+        </Border>
     </StackPanel>
 </UserControl>

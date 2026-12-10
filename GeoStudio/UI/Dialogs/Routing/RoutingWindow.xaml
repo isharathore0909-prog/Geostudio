@@ -5,16 +5,9 @@
         Height="460" Width="530"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="#F8FAFC">
+        Background="{DynamicResource AppBgBrush}">
     <Window.Resources>
-        <Style TargetType="TextBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Padding" Value="6,4"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource DialogTextBox}"/>
     </Window.Resources>
 
     <Grid Margin="16">
@@ -35,9 +28,9 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Origin (Lng, Lat):" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#334155"/>
+                    <TextBlock Grid.Column="0" Text="Origin (Lng, Lat):" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#000000"/>
                     <TextBox Grid.Column="1" x:Name="TxtStartCoords" Text="75.7873, 26.9124" Margin="0,0,8,0"/>
-                    <Button Grid.Column="2" x:Name="BtnPickOrigin" Content="📍 Map Click" Height="30" Padding="10,0" Click="BtnPickOrigin_Click" Style="{StaticResource RustGisSmallBtn}"/>
+                    <Button Grid.Column="2" x:Name="BtnPickOrigin" Content="📍 Map Click" Height="30" Padding="10,0" Click="BtnPickOrigin_Click" Style="{StaticResource DialogSecondaryButton}"/>
                 </Grid>
 
                 <!-- Destination Centroids GeoJSON -->
@@ -47,9 +40,9 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Dest Centroids GeoJSON:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#334155"/>
+                    <TextBlock Grid.Column="0" Text="Dest Centroids GeoJSON:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#000000"/>
                     <TextBox Grid.Column="1" x:Name="TxtDestGeoJson" Text="" Margin="0,0,8,0" TextChanged="TxtDestGeoJson_TextChanged"/>
-                    <Button Grid.Column="2" x:Name="BtnBrowseDest" Content="📂 Browse..." Height="30" Padding="10,0" Click="BtnBrowseDest_Click" Style="{StaticResource RustGisSmallBtn}"/>
+                    <Button Grid.Column="2" x:Name="BtnBrowseDest" Content="📂 Browse..." Height="30" Padding="10,0" Click="BtnBrowseDest_Click" Style="{StaticResource DialogSecondaryButton}"/>
                 </Grid>
 
                 <!-- Distance Calculations (Checkboxes so both Road and Aerial can be checked) -->
@@ -58,7 +51,7 @@
                         <ColumnDefinition Width="140"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Calculate:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#334155"/>
+                    <TextBlock Grid.Column="0" Text="Calculate:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#000000"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <CheckBox x:Name="ChkRoad" Content="🚗 Road Distance" IsChecked="True" Margin="0,0,16,0" FontSize="11" VerticalAlignment="Center" Checked="CalculateOption_Changed" Unchecked="CalculateOption_Changed"/>
                         <CheckBox x:Name="ChkAerial" Content="✈️ Aerial Distance" IsChecked="True" FontSize="11" VerticalAlignment="Center" Checked="CalculateOption_Changed" Unchecked="CalculateOption_Changed"/>
@@ -71,7 +64,7 @@
                         <ColumnDefinition Width="140"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Road Metric:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#334155"/>
+                    <TextBlock Grid.Column="0" Text="Road Metric:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="#000000"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <RadioButton x:Name="RadioShortest" Content="Shortest Distance" IsChecked="True" Margin="0,0,16,0" FontSize="11"/>
                         <RadioButton x:Name="RadioFastest" Content="Fastest Travel Time" FontSize="11"/>
@@ -81,7 +74,7 @@
         </Border>
 
         <!-- Action Button -->
-        <Button x:Name="BtnComputeRoute" Grid.Row="1" Content="⚡ Compute Distances &amp; Routes" Height="34" FontWeight="Bold" FontSize="12" Background="#4F46E5" Foreground="#FFFFFF" BorderThickness="0" Cursor="Hand" Click="BtnComputeRoute_Click" Margin="0,0,0,12"/>
+        <Button x:Name="BtnComputeRoute" Grid.Row="1" Content="⚡ Compute Distances &amp; Routes" Height="34" Style="{StaticResource DialogActionButton}" Click="BtnComputeRoute_Click" Margin="0,0,0,12"/>
 
         <!-- Results Display -->
         <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
@@ -90,10 +83,10 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="Route &amp; Distance Statistics" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,0,0,8"/>
+                <TextBlock Grid.Row="0" Text="Route &amp; Distance Statistics" FontWeight="Bold" FontSize="12" Foreground="#000000" Margin="0,0,0,8"/>
                 <StackPanel Grid.Row="1">
-                    <TextBlock x:Name="TxtResultRoad" Text="Road Distance: --" FontSize="12" Foreground="#1E293B" Margin="0,2"/>
-                    <TextBlock x:Name="TxtResultAerial" Text="Aerial Distance: --" FontSize="12" Foreground="#1E293B" Margin="0,2"/>
+                    <TextBlock x:Name="TxtResultRoad" Text="Road Distance: --" FontSize="12" Foreground="#000000" Margin="0,2"/>
+                    <TextBlock x:Name="TxtResultAerial" Text="Aerial Distance: --" FontSize="12" Foreground="#000000" Margin="0,2"/>
                     <TextBlock x:Name="TxtResultDuration" Text="Estimated Duration: --" FontSize="11" Foreground="#64748B" Margin="0,2"/>
                     <TextBlock x:Name="TxtResultTime" Text="Calculation Time: --" FontSize="11" Foreground="#64748B" Margin="0,2"/>
                     <TextBlock x:Name="TxtStatusMsg" Text="Pick origin (via Map Click) and select destination centroids GeoJSON." FontSize="11" Foreground="#64748B" Margin="0,6,0,0" TextWrapping="Wrap"/>
@@ -108,9 +101,9 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="📥 Export Route GeoJSON" HorizontalAlignment="Left" Height="30" Padding="12,0" Style="{StaticResource RustGisSmallBtn}" Click="BtnExportGeoJson_Click"/>
-            <Button Grid.Column="1" Content="Draw on Map" Height="30" Padding="14,0" Margin="0,0,8,0" Style="{StaticResource RustGisSmallBtn}" Click="BtnDrawOnMap_Click"/>
-            <Button Grid.Column="2" Content="Close" Height="30" Padding="14,0" Style="{StaticResource RustGisSmallBtn}" Click="BtnClose_Click"/>
+            <Button Grid.Column="0" Content="📥 Export Route GeoJSON" HorizontalAlignment="Left" Height="30" Padding="12,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnExportGeoJson_Click"/>
+            <Button Grid.Column="1" Content="Draw on Map" Height="30" Padding="14,0" Margin="0,0,8,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnDrawOnMap_Click"/>
+            <Button Grid.Column="2" Content="Close" Height="30" Padding="14,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnClose_Click"/>
         </Grid>
     </Grid>
 </Window>

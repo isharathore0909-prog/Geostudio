@@ -5,7 +5,7 @@
         Title="Vector Geoprocessing Analysis"
         Height="520" Width="660" MinHeight="460" MinWidth="600"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">
@@ -28,7 +28,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,8,0">
                         <TextBlock Text="Operation Mode:" Style="{StaticResource DialogParamLabel}"/>
-                        <ComboBox x:Name="ComboOperation" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" SelectionChanged="ComboOperation_SelectionChanged">
+                        <ComboBox x:Name="ComboOperation" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" SelectionChanged="ComboOperation_SelectionChanged">
                             <ComboBoxItem Content="Buffer" Tag="buffer"/>
                             <ComboBoxItem Content="Convex Hull" Tag="convex_hull"/>
                             <ComboBoxItem Content="Centroids" Tag="centroids"/>
@@ -43,7 +43,7 @@
 
                     <StackPanel Grid.Column="1" Margin="8,0,0,0">
                         <TextBlock Text="Input Vector Layer:" Style="{StaticResource DialogParamLabel}"/>
-                        <ComboBox x:Name="ComboInputLayer" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" SelectionChanged="ComboInputLayer_SelectionChanged"/>
+                        <ComboBox x:Name="ComboInputLayer" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" SelectionChanged="ComboInputLayer_SelectionChanged"/>
                     </StackPanel>
                 </Grid>
 
@@ -61,13 +61,13 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TxtBufferDistance" Text="100.0" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="8,0"/>
+                                <TextBox x:Name="TxtBufferDistance" Text="100.0" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" Padding="8,0"/>
                                 <TextBlock Grid.Column="1" Text="Meters" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="#64748B" FontSize="11"/>
                             </Grid>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0">
                             <TextBlock Text="Segments:" Style="{StaticResource DialogParamLabel}"/>
-                            <ComboBox x:Name="ComboSegments" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1">
+                            <ComboBox x:Name="ComboSegments" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1">
                                 <ComboBoxItem Content="8"/>
                                 <ComboBoxItem Content="16" IsSelected="True"/>
                                 <ComboBoxItem Content="32"/>
@@ -81,7 +81,7 @@
                 <!-- Convex Hull Parameters -->
                 <StackPanel x:Name="PanelConvexHullParams" Visibility="Collapsed" Margin="0,0,0,10">
                     <TextBlock Text="Hull Scope:" Style="{StaticResource DialogParamLabel}"/>
-                    <ComboBox x:Name="ComboHullScope" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1">
+                    <ComboBox x:Name="ComboHullScope" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1">
                         <ComboBoxItem Content="Overall Enclosing Hull (All features combined)" Tag="all" IsSelected="True"/>
                         <ComboBoxItem Content="Per-Feature Hull (Each feature independently)" Tag="per_feature"/>
                     </ComboBox>
@@ -90,7 +90,7 @@
                 <!-- Dissolve Parameters -->
                 <StackPanel x:Name="PanelDissolveParams" Visibility="Collapsed" Margin="0,0,0,10">
                     <TextBlock Text="Dissolve Field (Group By):" Style="{StaticResource DialogParamLabel}"/>
-                    <ComboBox x:Name="ComboDissolveField" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1"/>
+                    <ComboBox x:Name="ComboDissolveField" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1"/>
                 </StackPanel>
 
                 <!-- Clip Parameters -->
@@ -101,7 +101,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Overlay Mask Polygon (Layer or Custom):" Style="{StaticResource DialogParamLabel}"/>
-                        <Border x:Name="BadgeClipMaskStatus" Grid.Column="1" Background="#F8FAFC" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
+                        <Border x:Name="BadgeClipMaskStatus" Grid.Column="1" Background="{DynamicResource AppBgBrush}" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
                             <TextBlock x:Name="TxtClipMaskBadge" Text="✓ Custom Drawn on Canvas" FontSize="10" FontWeight="SemiBold" Foreground="#2563EB"/>
                         </Border>
                     </Grid>
@@ -111,7 +111,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="ComboClipMaskLayer" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" SelectionChanged="ComboClipMaskLayer_SelectionChanged"/>
+                        <ComboBox x:Name="ComboClipMaskLayer" Height="32" VerticalContentAlignment="Center" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" SelectionChanged="ComboClipMaskLayer_SelectionChanged"/>
                         <Button Grid.Column="1" Content="Browse..." Height="32" Padding="12,0" Margin="8,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseClipMask_Click" ToolTip="Browse for polygon GeoJSON, Shapefile, or GeoPackage"/>
                         <Button x:Name="BtnDrawClipPolygon" Grid.Column="2" Content="✏️ Draw Polygon" Height="32" Padding="12,0" Margin="8,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnDrawClipPolygon_Click" ToolTip="Click points on the map canvas to draw custom clipping polygon (double-click to finish)"/>
                     </Grid>

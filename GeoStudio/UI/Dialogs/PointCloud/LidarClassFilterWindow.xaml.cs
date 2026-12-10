@@ -7,8 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Win32;
 using GeoStudio.Models;
 using GeoStudio.PointCloud;
 
@@ -51,7 +51,7 @@ namespace GeoStudio.UI.Dialogs.PointCloud
 
             string outDir = Path.GetDirectoryName(_activeFilePath) ?? Path.GetTempPath();
             string baseName = Path.GetFileNameWithoutExtension(_activeFilePath);
-            TxtExportPath.Text = Path.Combine(outDir, $"{baseName}_filtered.las");
+            PickerExportPath.PathText = Path.Combine(outDir, $"{baseName}_filtered.las");
 
             // Scan classification counts from active in-memory batch or file
             byte[]? activeBatchCls = _main.ActivePointCloudBatch?.c;
@@ -206,11 +206,11 @@ namespace GeoStudio.UI.Dialogs.PointCloud
             }
         }
 
-        private void ComboExportFormat_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private void ComboExportFormat_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (TxtExportPath == null || ComboExportFormat?.SelectedItem is not System.Windows.Controls.ComboBoxItem item) return;
+            if (PickerExportPath == null || ComboExportFormat?.SelectedItem is not ComboBoxItem item) return;
             string tag = item.Tag?.ToString() ?? "las";
-            string currentPath = TxtExportPath.Text;
+            string currentPath = PickerExportPath.PathText;
             if (string.IsNullOrEmpty(currentPath)) return;
 
             string dir = Path.GetDirectoryName(currentPath) ?? Path.GetTempPath();
@@ -223,30 +223,16 @@ namespace GeoStudio.UI.Dialogs.PointCloud
                 _ => ".las"
             };
 
-            TxtExportPath.Text = Path.Combine(dir, $"{name}{newExt}");
+            PickerExportPath.PathText = Path.Combine(dir, $"{name}{newExt}");
         }
 
-        private void BtnBrowseExport_Click(object sender, RoutedEventArgs e)
+        private void PickerExportPath_PathChanged(object? sender, TextChangedEventArgs e)
         {
-            int filterIdx = (ComboExportFormat?.SelectedIndex ?? 0) + 1;
-            var dlg = new SaveFileDialog
-            {
-                Title = "Export Filtered Point Cloud / Raster",
-                Filter = "ASPRS LiDAR LAS (*.las)|*.las|GeoTIFF Surface Raster (*.tif;*.tiff)|*.tif;*.tiff|PNG Image (*.png)|*.png|All Files (*.*)|*.*",
-                FilterIndex = filterIdx,
-                FileName = Path.GetFileName(TxtExportPath.Text)
-            };
-            if (dlg.ShowDialog() == true)
-            {
-                TxtExportPath.Text = dlg.FileName;
-                string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
-                if (ComboExportFormat != null)
-                {
-                    if (ext == ".tif" || ext == ".tiff") ComboExportFormat.SelectedIndex = 1;
-                    else if (ext == ".png") ComboExportFormat.SelectedIndex = 2;
-                    else if (ext == ".las") ComboExportFormat.SelectedIndex = 0;
-                }
-            }
+            if (ComboExportFormat == null || PickerExportPath == null) return;
+            string ext = Path.GetExtension(PickerExportPath.PathText).ToLowerInvariant();
+            if (ext == ".tif" || ext == ".tiff") ComboExportFormat.SelectedIndex = 1;
+            else if (ext == ".png") ComboExportFormat.SelectedIndex = 2;
+            else if (ext == ".las") ComboExportFormat.SelectedIndex = 0;
         }
 
         private async void BtnExport_Click(object sender, RoutedEventArgs e)
@@ -264,7 +250,7 @@ namespace GeoStudio.UI.Dialogs.PointCloud
                 return;
             }
 
-            string outPath = TxtExportPath.Text.Trim();
+            string outPath = PickerExportPath.PathText.Trim();
             if (string.IsNullOrEmpty(outPath))
             {
                 MessageBox.Show("Please specify a valid output destination file path.", "Export Points", MessageBoxButton.OK, MessageBoxImage.Warning);

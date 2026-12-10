@@ -6,7 +6,7 @@
         Width="600" MinHeight="320" MinWidth="540"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="NoResize">
 
     <Grid Margin="18">

@@ -45,6 +45,12 @@ namespace GeoStudio
                 {
                     RecordViewportExtent(cLon.GetDouble(), cLat.GetDouble(), zNum.GetDouble());
                 }
+
+                if (root.TryGetProperty("center3857", out var c3857) && c3857.ValueKind == JsonValueKind.Array && c3857.GetArrayLength() >= 2 &&
+                    root.TryGetProperty("resolution", out var resEl) && resEl.ValueKind == JsonValueKind.Number)
+                {
+                    UpdateMainMapCamera(c3857[0].GetDouble(), c3857[1].GetDouble(), resEl.GetDouble());
+                }
             }
             else if (action == "layerBenchmark")
             {

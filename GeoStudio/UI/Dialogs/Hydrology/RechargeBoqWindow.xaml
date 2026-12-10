@@ -7,31 +7,11 @@
         MinHeight="620" MinWidth="840"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
-        <Style TargetType="TextBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Padding" Value="6,3"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="Foreground" Value="#0F172A"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="Foreground" Value="#0F172A"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="TabItemHeaderStyle" TargetType="TabItem">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="16,8"/>
-        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource DialogTextBox}"/>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource DialogComboBox}"/>
     </Window.Resources>
 
     <Grid Margin="16,14,16,14">
@@ -56,7 +36,7 @@
                     <!-- Multi-Criteria Site Inputs Card -->
                     <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="Step 1: Terrain, Stream &amp; Subsurface Site Parameters (CGWB Ch. 5)" FontWeight="Bold" FontSize="11.5" Foreground="#0F172A" Margin="0,0,0,8"/>
+                            <TextBlock Text="Step 1: Terrain, Stream &amp; Subsurface Site Parameters (CGWB Ch. 5)" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -152,18 +132,18 @@
                     </Border>
 
                     <!-- Siting Verdict Banner -->
-                    <Border Grid.Row="1" x:Name="BorderSitingVerdict" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <Border Grid.Row="1" x:Name="BorderSitingVerdict" Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock x:Name="TxtSitingVerdict" Text="RECOMMENDED: Pacca Masonry Check Dam (Order 2-3)" FontWeight="Bold" FontSize="12" Foreground="#1E40AF"/>
-                                <TextBlock x:Name="TxtSitingReason" Text="Stream order 2 nala with firm rocky bed/banks (width 5-15m, slope 1-3%). Pondage recharges phreatic aquifer directly." FontSize="11" Foreground="#1E3A8A" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtSitingVerdict" Text="RECOMMENDED: Pacca Masonry Check Dam (Order 2-3)" FontWeight="Bold" FontSize="12" Foreground="#000000"/>
+                                <TextBlock x:Name="TxtSitingReason" Text="Stream order 2 nala with firm rocky bed/banks (width 5-15m, slope 1-3%). Pondage recharges phreatic aquifer directly." FontSize="11" Foreground="#000000" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtCatchmentYield" Text="Est. Catchment Yield: 64.5 TCM | 4 Fillings" FontSize="11" FontWeight="SemiBold" Foreground="#1E40AF"/>
+                                <TextBlock x:Name="TxtCatchmentYield" Text="Est. Catchment Yield: 64.5 TCM | 4 Fillings" FontSize="11" FontWeight="SemiBold" Foreground="#000000"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -247,7 +227,7 @@
                         </Border>
 
                         <!-- Totals Banner -->
-                        <Border Grid.Row="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <Border Grid.Row="2" Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -258,7 +238,7 @@
                                     <TextBlock Text="Includes 3% Contingency &amp; 2% Quality Control supervision" FontSize="10.5" Foreground="#64748B"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtTotalCost" Text="Total Cost: ₹ 14,04,714" FontSize="14.5" FontWeight="Bold" Foreground="#1E40AF"/>
+                                    <TextBlock x:Name="TxtTotalCost" Text="Total Cost: ₹ 14,04,714" FontSize="14.5" FontWeight="Bold" Foreground="#000000"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -284,7 +264,7 @@
                     <!-- District & Policy Selection -->
                     <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="Rajasthan District Profile &amp; Baseline Hydrogeology (Table 8.17.1)" FontWeight="Bold" FontSize="11.5" Foreground="#0F172A" Margin="0,0,0,8"/>
+                            <TextBlock Text="Rajasthan District Profile &amp; Baseline Hydrogeology (Table 8.17.1)" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -354,7 +334,7 @@
                     </Border>
 
                     <!-- Water Balance & Volume Metrics -->
-                    <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <Border Grid.Row="1" Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -362,44 +342,44 @@
                             </Grid.RowDefinitions>
                             
                             <!-- Status remark -->
-                            <TextBlock Grid.Row="0" x:Name="TxtMacroScreeningRemark" Text="Screening Status: Eligible for full artificial recharge master plan allocation." FontWeight="SemiBold" FontSize="11.5" Foreground="#1E40AF" Margin="0,0,0,8"/>
+                            <TextBlock Grid.Row="0" x:Name="TxtMacroScreeningRemark" Text="Screening Status: Eligible for full artificial recharge master plan allocation." FontWeight="SemiBold" FontSize="11.5" Foreground="#000000" Margin="0,0,0,8"/>
 
                             <!-- Metric Pills -->
                             <UniformGrid Grid.Row="1" Columns="6">
                                 <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0">
                                     <StackPanel>
                                         <TextBlock Text="Unsat. T (DTW - 3m)" FontSize="9.5" FontWeight="SemiBold" Foreground="#64748B"/>
-                                        <TextBlock x:Name="TxtMacroT" Text="9.0 m" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtMacroT" Text="9.0 m" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0">
                                     <StackPanel>
                                         <TextBlock Text="Unsat. Volume (Vu)" FontSize="9.5" FontWeight="SemiBold" Foreground="#64748B"/>
-                                        <TextBlock x:Name="TxtMacroVu" Text="94,095 MCM" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtMacroVu" Text="94,095 MCM" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0">
                                     <StackPanel>
                                         <TextBlock Text="Storage Space (Vu×Sy)" FontSize="9.5" FontWeight="SemiBold" Foreground="#64748B"/>
-                                        <TextBlock x:Name="TxtMacroSpace" Text="2,070 MCM" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtMacroSpace" Text="2,070 MCM" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0">
                                     <StackPanel>
                                         <TextBlock Text="Water Required (/0.75)" FontSize="9.5" FontWeight="SemiBold" Foreground="#64748B"/>
-                                        <TextBlock x:Name="TxtMacroWaterReq" Text="2,760 MCM" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtMacroWaterReq" Text="2,760 MCM" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0">
                                     <StackPanel>
                                         <TextBlock Text="Surplus Available" FontSize="9.5" FontWeight="SemiBold" Foreground="#64748B"/>
-                                        <TextBlock x:Name="TxtMacroSurplusVal" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="#0F172A" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TxtMacroSurplusVal" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                <Border Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,6">
                                     <StackPanel>
-                                        <TextBlock Text="Feasible Recharge" FontSize="9.5" FontWeight="SemiBold" Foreground="#1E40AF"/>
-                                        <TextBlock x:Name="TxtMacroFeasible" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="#1E40AF" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Feasible Recharge" FontSize="9.5" FontWeight="SemiBold" Foreground="#000000"/>
+                                        <TextBlock x:Name="TxtMacroFeasible" Text="285 MCM" FontWeight="Bold" FontSize="12" Foreground="#000000" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
@@ -420,7 +400,7 @@
                     </Border>
 
                     <!-- Master Plan Footer Budget -->
-                    <Border Grid.Row="3" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                    <Border Grid.Row="3" Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -430,7 +410,7 @@
                                 <Button Content="📥 Export Master Plan Allocation to CSV" Style="{StaticResource DialogSecondaryButton}" Height="30" Padding="14,0" Click="BtnExportMacroCsv_Click"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtMacroTotalBudget" Text="Estimated District Outlay: ₹ 482.50 Cr" FontSize="14.5" FontWeight="Bold" Foreground="#1E40AF"/>
+                                <TextBlock x:Name="TxtMacroTotalBudget" Text="Estimated District Outlay: ₹ 482.50 Cr" FontSize="14.5" FontWeight="Bold" Foreground="#000000"/>
                             </StackPanel>
                         </Grid>
                     </Border>

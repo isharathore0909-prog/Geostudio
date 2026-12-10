@@ -3,7 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using GeoStudio.Models;
-using GeoStudio.Python;
+using GeoStudio.UI.Helpers;
 
 namespace GeoStudio.UI.Dialogs.Raster
 {
@@ -65,32 +65,15 @@ namespace GeoStudio.UI.Dialogs.Raster
                 return;
             }
 
-            ActionBar.IsBusy = true;
-            ActionBar.Progress = 15;
-            ActionBar.StatusText = $"Running {_mode}...";
-
-            var result = await PythonPipelineService.ExecuteTaskAsync(
+            await ToolExecutionHelper.RunPipelineAsync(
+                owner: this,
+                main: _main,
+                actionBar: ActionBar,
                 task: _mode,
                 inputFile: inPath,
                 outputFile: outPath,
                 param1: param1,
-                onProgress: (pct, msg) => Dispatcher.Invoke(() =>
-                {
-                    ActionBar.Progress = pct;
-                    ActionBar.StatusText = msg;
-                }));
-
-            if (result.Success && !string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
-            {
-                await _main.OpenDroppedFilesAsync(new[] { result.OutputFilePath });
-                Close();
-            }
-            else
-            {
-                ActionBar.IsBusy = false;
-                ActionBar.StatusText = $"Failed: {result.ErrorMessage}";
-                MessageBox.Show($"Operation failed:\n{result.ErrorMessage}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+                runningStatus: $"Running {_mode}...");
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e) => Close();

@@ -13,8 +13,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="TxtLabel" Text="Select Layer:" Style="{StaticResource DialogParamLabel}" Margin="0"/>
-            <Border x:Name="BadgeBorder" Grid.Column="1" Background="#EFF6FF" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
-                <TextBlock x:Name="TxtBadge" Text="Status" FontSize="10" FontWeight="SemiBold" Foreground="#2563EB"/>
+            <Border x:Name="BadgeBorder" Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" CornerRadius="2" Padding="6,2" Visibility="Collapsed">
+                <TextBlock x:Name="TxtBadge" Text="Status" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
             </Border>
         </Grid>
 
@@ -26,11 +26,11 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <ComboBox x:Name="ComboLayers" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" SelectionChanged="ComboLayers_SelectionChanged"/>
+            <ComboBox x:Name="ComboLayers" Height="26" VerticalContentAlignment="Center" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" SelectionChanged="ComboLayers_SelectionChanged"/>
 
-            <Button x:Name="BtnBrowse" Grid.Column="1" Content="Browse..." Height="32" Padding="12,0" Margin="8,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowse_Click"/>
+            <Button x:Name="BtnBrowse" Grid.Column="1" Content="Browse..." Height="26" Padding="12,0" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowse_Click"/>
 
-            <Button x:Name="BtnExtra" Grid.Column="2" Content="Extra Action" Height="32" Padding="12,0" Margin="8,0,0,0" Style="{StaticResource DialogSecondaryButton}" Visibility="Collapsed" Click="BtnExtra_Click"/>
+            <Button x:Name="BtnExtra" Grid.Column="2" Content="Extra Action" Height="26" Padding="12,0" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Visibility="Collapsed" Click="BtnExtra_Click"/>
         </Grid>
     </StackPanel>
 </UserControl>

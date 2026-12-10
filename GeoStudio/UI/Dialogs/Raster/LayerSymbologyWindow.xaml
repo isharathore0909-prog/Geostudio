@@ -5,14 +5,6 @@
         WindowStartupLocation="CenterOwner" Background="#F0F0F0" Foreground="#1E293B"
         FontFamily="Segoe UI" FontSize="11.5" ResizeMode="CanResizeWithGrip">
 
-    <Window.Resources>
-        <Style x:Key="QgisExpanderHeader" TargetType="Expander"><Setter Property="Foreground" Value="#0F172A"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,0,0,6"/><Setter Property="Padding" Value="4,2"/></Style>
-        <Style x:Key="QgisParamLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="#334155"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style>
-        <Style x:Key="QgisTextBox" TargetType="TextBox"><Setter Property="Height" Value="24"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderBrush" Value="#CBD5E1"/><Setter Property="Background" Value="#FFFFFF"/><Setter Property="Padding" Value="4,0"/><Setter Property="FontSize" Value="11"/></Style>
-        <Style x:Key="QgisComboBox" TargetType="ComboBox"><Setter Property="Height" Value="24"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderBrush" Value="#CBD5E1"/><Setter Property="Background" Value="#FFFFFF"/><Setter Property="FontSize" Value="11"/></Style>
-        <Style x:Key="QgisButton" TargetType="Button"><Setter Property="Height" Value="24"/><Setter Property="Padding" Value="8,0"/><Setter Property="Background" Value="#F8FAFC"/><Setter Property="BorderBrush" Value="#CBD5E1"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="11"/></Style>
-    </Window.Resources>
-
     <Grid Margin="10,8,10,10">
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
@@ -21,7 +13,7 @@
                 <!-- 0. VECTOR SYMBOLOGY -->
                 <StackPanel x:Name="PanelVectorSymbology" Visibility="Collapsed" Margin="0,0,0,8">
                     <!-- Top Symbol Render Type Dropdown -->
-                    <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,8">
+                    <Border Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,8">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="🗂️" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -47,7 +39,7 @@
                                 <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                         <Border x:Name="BorderTreeFillIcon" Width="14" Height="14" Background="#10B981" BorderBrush="#10B981" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="Feature Geometry (Fill &amp; Stroke)" FontWeight="SemiBold" FontSize="11.5" Foreground="#0F172A"/>
+                                        <TextBlock Text="Feature Geometry (Fill &amp; Stroke)" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <Border x:Name="BorderTreeSubFillIcon" Width="12" Height="12" Background="#10B981" BorderBrush="#10B981" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -219,7 +211,7 @@
                     </StackPanel>
 
                     <!-- 0E. NO SYMBOLS -->
-                    <Border x:Name="PanelVectorNoSymbols" Visibility="Collapsed" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="14,16" Margin="0,0,0,8">
+                    <Border x:Name="PanelVectorNoSymbols" Visibility="Collapsed" Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="14,16" Margin="0,0,0,8">
                         <StackPanel HorizontalAlignment="Center">
                             <TextBlock Text="🚫 No symbols rendered on canvas" FontWeight="SemiBold" FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center"/>
                             <TextBlock Text="Features remain active and queryable for attribute tables and analysis." FontSize="10.5" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,2,0,0"/>

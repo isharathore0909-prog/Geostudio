@@ -5,7 +5,7 @@
         Title="Elevation Profile &amp; Terrain Cross-Section Transect"
         Height="580" Width="980" MinHeight="460" MinWidth="750"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <Grid Margin="18">
@@ -27,7 +27,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="📈" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center"/>
                     <StackPanel>
-                        <TextBlock x:Name="TxtTitle" Text="Elevation Profile Transect" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+                        <TextBlock x:Name="TxtTitle" Text="Elevation Profile Transect" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock x:Name="TxtSubtitle" Text="Sampling terrain elevations..." FontSize="12" Foreground="#64748B"/>
                     </StackPanel>
                 </StackPanel>
@@ -57,7 +57,7 @@
                 <TextBlock Grid.Column="2"><Run Text="Max Elev: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtMaxElev" Text="0.0 m" FontWeight="Bold" Foreground="#D97706"/></TextBlock>
                 <TextBlock Grid.Column="3"><Run Text="Relief: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtRelief" Text="0.0 m" FontWeight="Bold" Foreground="#8B5CF6"/></TextBlock>
                 <TextBlock Grid.Column="4"><Run Text="Gain/Loss: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtGainLoss" Text="+0.0m / -0.0m" FontWeight="Bold" Foreground="#EC4899"/></TextBlock>
-                <TextBlock Grid.Column="5"><Run Text="Slope: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtSlope" Text="0.0° / 0.0°" FontWeight="Bold" Foreground="#0F172A"/></TextBlock>
+                <TextBlock Grid.Column="5"><Run Text="Slope: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtSlope" Text="0.0° / 0.0°" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/></TextBlock>
             </Grid>
         </Border>
 

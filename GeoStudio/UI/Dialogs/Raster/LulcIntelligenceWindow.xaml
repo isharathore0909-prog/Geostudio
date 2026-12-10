@@ -5,7 +5,7 @@
         Title="Land Use &amp; Land Cover (LULC) Intelligence"
         Height="520" Width="740" MinHeight="440" MinWidth="660"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,14,16,14">

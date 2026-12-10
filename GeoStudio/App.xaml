@@ -6,6 +6,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/UI/Styles/ThemeColors.xaml"/>
                 <ResourceDictionary Source="/UI/Styles/CoreStyles.xaml"/>
                 <ResourceDictionary Source="/UI/Styles/RibbonStyles.xaml"/>
                 <ResourceDictionary Source="/UI/Styles/DialogStyles.xaml"/>

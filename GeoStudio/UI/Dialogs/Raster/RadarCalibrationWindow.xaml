@@ -5,7 +5,7 @@
         Title="SAR Radiometric Calibration &amp; Thermal Noise Removal"
         Height="610" Width="740" MinHeight="520" MinWidth="650"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,14,16,14">
@@ -57,7 +57,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="TxtCalXml" Grid.Column="0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5" Background="White" BorderBrush="#CBD5E1" BorderThickness="1"/>
-                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Background="#E2E8F0" BorderThickness="0" FontSize="11.5" Click="BtnBrowseCalXml_Click"/>
+                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseCalXml_Click"/>
                                     </Grid>
 
                                     <TextBlock Text="Thermal Noise XML (optional, auto-detected from .SAFE\annotation\calibration):" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,2"/>
@@ -67,7 +67,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="TxtNoiseXml" Grid.Column="0" Height="26" Padding="6,2" VerticalContentAlignment="Center" FontSize="11.5" Background="White" BorderBrush="#CBD5E1" BorderThickness="1"/>
-                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Background="#E2E8F0" BorderThickness="0" FontSize="11.5" Click="BtnBrowseNoiseXml_Click"/>
+                                        <Button Grid.Column="1" Content="Browse..." Height="26" Padding="10,0" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseNoiseXml_Click"/>
                                     </Grid>
                                 </StackPanel>
 

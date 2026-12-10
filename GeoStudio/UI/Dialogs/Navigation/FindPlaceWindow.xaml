@@ -5,7 +5,7 @@
         Title="Find Place &amp; Spatial Search"
         Height="520" Width="560" MinHeight="420" MinWidth="480"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <Grid Margin="18">

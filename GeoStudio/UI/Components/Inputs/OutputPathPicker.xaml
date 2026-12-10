@@ -14,17 +14,17 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid>
-                <TextBox x:Name="TxtPath" Height="32" VerticalContentAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5E1" Padding="8,0" TextChanged="TxtPath_TextChanged"/>
+                <TextBox x:Name="TxtPath" Height="26" VerticalContentAlignment="Center" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" Padding="6,0" TextChanged="TxtPath_TextChanged"/>
                 <TextBlock x:Name="TxtTempPlaceholder"
                            Text="[Save to temporary file]"
                            IsHitTestVisible="False"
                            VerticalAlignment="Center"
-                           Margin="10,0,0,0"
+                           Margin="8,0,0,0"
                            FontSize="11"
                            FontStyle="Italic"
-                           Foreground="#64748B"/>
+                           Foreground="{DynamicResource TextHintBrush}"/>
             </Grid>
-            <Button x:Name="BtnOptions" Grid.Column="1" Content="..." Height="32" Width="34" Margin="8,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnOptions_Click" ToolTip="Save to temporary file or choose output file">
+            <Button x:Name="BtnOptions" Grid.Column="1" Content="..." Height="26" Width="32" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnOptions_Click" ToolTip="Save to temporary file or choose output file">
                 <Button.ContextMenu>
                     <ContextMenu x:Name="MenuOptions">
                         <MenuItem Header="Save to Temporary File" Click="MenuSaveTemp_Click"/>
@@ -34,6 +34,6 @@
             </Button>
         </Grid>
 
-        <TextBlock x:Name="TxtHelper" Text="" FontSize="10" Foreground="#64748B" Visibility="Collapsed" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TxtHelper" Text="" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" TextWrapping="Wrap"/>
     </StackPanel>
 </UserControl>

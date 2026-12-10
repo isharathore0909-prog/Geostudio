@@ -5,7 +5,7 @@
         Title="Adaptive Speckle &amp; Noise Filter"
         Height="520" Width="700" MinHeight="460" MinWidth="620"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,14,16,14">

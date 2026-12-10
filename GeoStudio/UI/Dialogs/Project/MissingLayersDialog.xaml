@@ -5,7 +5,7 @@
         Width="680" Height="420"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize"
-        Background="#F8FAFC">
+        Background="{DynamicResource AppBgBrush}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Missing Layer Data Sources" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A"/>
+            <TextBlock Text="Missing Layer Data Sources" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
             <TextBlock Text="One or more datasets referenced by this project could not be found. Locate the moved files, skip them, or remove them from the project."
                        FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
@@ -51,8 +51,8 @@
         </DataGrid>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel Open" Width="100" Height="30" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-            <Button Content="Apply &amp; Load Project" Width="145" Height="30" Background="#0284C7" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Click="BtnApply_Click"/>
+            <Button Content="Cancel Open" Width="100" Height="30" Margin="0,0,8,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnCancel_Click"/>
+            <Button Content="Apply &amp; Load Project" Width="145" Height="30" Style="{StaticResource DialogActionButton}" Click="BtnApply_Click"/>
         </StackPanel>
     </Grid>
 </Window>

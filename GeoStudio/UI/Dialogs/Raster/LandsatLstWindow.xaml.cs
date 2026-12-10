@@ -66,10 +66,9 @@ namespace GeoStudio.UI.Dialogs.Raster
                 string b10 = TxtB10Path.Text.Trim();
                 string b11 = TxtB11Path.Text.Trim();
 
-                BtnRunCalibration.IsEnabled = false;
-                BtnRunCalibration.Content = "⏳ Calculating Split-Window LST...";
-                ProgressBarLst.Visibility = Visibility.Visible;
-                ProgressBarLst.Value = 10;
+                ActionBar.IsBusy = true;
+                ActionBar.Progress = 10;
+                ActionBar.StatusText = "Calculating Split-Window LST...";
                 TxtReport.Text = "Initializing USGS Landsat Split-Window LST calculation via Python GDAL pipeline...";
 
                 var result = await PythonPipelineService.ExecuteTaskAsync(
@@ -81,14 +80,13 @@ namespace GeoStudio.UI.Dialogs.Raster
                     {
                         Dispatcher.Invoke(() =>
                         {
-                            ProgressBarLst.Value = pct;
+                            ActionBar.Progress = pct;
+                            ActionBar.StatusText = msg;
                             TxtReport.Text = $"[{pct}%] {msg}";
                         });
                     });
 
-                ProgressBarLst.Visibility = Visibility.Collapsed;
-                BtnRunCalibration.IsEnabled = true;
-                BtnRunCalibration.Content = "⚡ Run Calibration & Split-Window LST";
+                ActionBar.IsBusy = false;
 
                 if (result.Success && !string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
                 {
@@ -116,6 +114,7 @@ namespace GeoStudio.UI.Dialogs.Raster
                         "• Atmospheric Correction: Du/Sobrino Split-Window with dynamic FVC emissivity & QA cloud masking.\n\n" +
                         "✓ Successfully added layer to map canvas.";
 
+                    ActionBar.StatusText = "Split-Window LST complete.";
                     var main = Owner as MainWindow ?? Application.Current.MainWindow as MainWindow;
                     if (main != null)
                     {
@@ -130,15 +129,15 @@ namespace GeoStudio.UI.Dialogs.Raster
                 }
                 else
                 {
+                    ActionBar.StatusText = $"Failed: {result.ErrorMessage}";
                     TxtReport.Text = $"Calibration & LST processing failed:\n{result.ErrorMessage}";
                     MessageBox.Show($"LST processing failed:\n{result.ErrorMessage}", "Landsat LST Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
             catch (Exception ex)
             {
-                ProgressBarLst.Visibility = Visibility.Collapsed;
-                BtnRunCalibration.IsEnabled = true;
-                BtnRunCalibration.Content = "⚡ Run Calibration & Split-Window LST";
+                ActionBar.IsBusy = false;
+                ActionBar.StatusText = $"Error: {ex.Message}";
                 TxtReport.Text = $"Unexpected error: {ex.Message}";
                 MessageBox.Show($"Unexpected error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }

@@ -5,7 +5,7 @@
         Title="LiDAR Classification Filter &amp; Export"
         Height="540" Width="680" MinHeight="440" MinWidth="600"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="18,16,18,16">
@@ -95,14 +95,13 @@
                             </ComboBox>
                         </Grid>
 
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="TxtExportPath" Grid.Column="0" Height="28" FontSize="11" VerticalContentAlignment="Center" Padding="6,0" BorderBrush="#CBD5E1" Background="#FFFFFF" Text="Filtered_PointCloud.las"/>
-                            <Button Grid.Column="1" Content="Browse..." Width="80" Height="28" Margin="6,0,0,0" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseExport_Click"/>
-                        </Grid>
+                        <components:FilePickerRow x:Name="PickerExportPath"
+                                                    Label="Output Destination:"
+                                                    PathText="Filtered_PointCloud.las"
+                                                    IsSaveDialog="True"
+                                                    DialogTitle="Export Filtered Point Cloud / Raster"
+                                                    Filter="ASPRS LiDAR LAS (*.las)|*.las|GeoTIFF Surface Raster (*.tif;*.tiff)|*.tif;*.tiff|PNG Image (*.png)|*.png|All Files (*.*)|*.*"
+                                                    PathChanged="PickerExportPath_PathChanged"/>
 
                         <Grid Margin="0,0,0,4">
                             <CheckBox x:Name="ChkAddLayerOnComplete" Content="Load exported file into map as a new layer when finished" IsChecked="True" FontSize="11" Foreground="#475569" VerticalAlignment="Center"/>

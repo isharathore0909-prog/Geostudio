@@ -5,37 +5,9 @@
         Title="Transpose / Pivot Fields"
         Height="630" Width="680" MinHeight="560" MinWidth="600"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI Variable Display, Segoe UI, sans-serif"
         ResizeMode="CanResizeWithGrip">
-
-    <Window.Resources>
-        <Style x:Key="MiniButton" TargetType="Button">
-            <Setter Property="Background" Value="#F1F5F9"/>
-            <Setter Property="Foreground" Value="#1E293B"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="8,4"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#E2E8F0"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#94A3B8"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
 
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -102,10 +74,10 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Fields to Transpose (pivot):" FontSize="11" Foreground="#2563EB" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="Fields to Transpose (pivot):" FontSize="11" Foreground="#000000" FontWeight="SemiBold" Margin="0,0,0,4"/>
                     <ListBox x:Name="ListTransposeFields" Grid.Row="1" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,6"/>
 
-                    <TextBlock Grid.Row="2" Text="Attribute Fields to Keep (id vars):" FontSize="11" Foreground="#059669" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Grid.Row="2" Text="Attribute Fields to Keep (id vars):" FontSize="11" Foreground="#000000" FontWeight="SemiBold" Margin="0,0,0,4"/>
                     <ListBox x:Name="ListKeepFields" Grid.Row="3" SelectionMode="Extended" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1"/>
                 </Grid>
             </Grid>

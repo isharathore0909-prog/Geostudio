@@ -1,0 +1,25 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Common.GenericToolDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:GeoStudio.UI.Components"
+        Style="{StaticResource DialogWindowStyle}"
+        Width="560" MinWidth="460" MinHeight="240" MaxHeight="760"
+        SizeToContent="Height" ResizeMode="CanResizeWithGrip">
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Border Style="{StaticResource DialogCard}">
+                <StackPanel x:Name="FieldsPanel"/>
+            </Border>
+        </ScrollViewer>
+
+        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1" Margin="0,8,0,0"
+                                  RunClick="ActionBar_RunClick"
+                                  CancelClick="ActionBar_CancelClick"/>
+    </Grid>
+</Window>

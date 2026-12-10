@@ -5,7 +5,7 @@
         Title="SAR Scatter Plot &amp; Cross-Polarization Analysis"
         Height="740" Width="1080" MinHeight="580" MinWidth="860"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="16,12,16,12">
@@ -26,7 +26,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="SAR Scatter Plot &amp; Backscatter Correlation" FontSize="16" FontWeight="Bold" Foreground="#0F172A"/>
+                    <TextBlock Text="SAR Scatter Plot &amp; Backscatter Correlation" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                     <TextBlock x:Name="TxtSubtitle" Text="Compare dual-polarization (VV vs VH), multi-temporal, or calibrated SAR bands with 2D density &amp; regression." FontSize="11.5" Foreground="#64748B"/>
                 </StackPanel>
 
@@ -144,7 +144,7 @@
                     <ColumnDefinition Width="1.3*"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Margin="0,0,16,0" FontSize="12"><Run Text="N: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtCount" Text="—" FontWeight="Bold" Foreground="#0F172A"/></TextBlock>
+                <TextBlock Grid.Column="0" Margin="0,0,16,0" FontSize="12"><Run Text="N: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtCount" Text="—" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/></TextBlock>
                 <TextBlock Grid.Column="1" FontSize="12"><Run Text="r: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtPearsonR" Text="—" FontWeight="Bold" Foreground="#0284C7"/></TextBlock>
                 <TextBlock Grid.Column="2" FontSize="12"><Run Text="R²: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtR2" Text="—" FontWeight="Bold" Foreground="#10B981"/></TextBlock>
                 <TextBlock Grid.Column="3" FontSize="12"><Run Text="Fit: " FontWeight="SemiBold" Foreground="#64748B"/><Run x:Name="TxtRegression" Text="—" FontWeight="Bold" Foreground="#DC2626"/></TextBlock>

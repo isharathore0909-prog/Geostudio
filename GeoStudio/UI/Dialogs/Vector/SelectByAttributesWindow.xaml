@@ -5,7 +5,7 @@
         Title="Select By Attributes"
         Height="520" Width="520" MinHeight="480" MinWidth="480"
         WindowStartupLocation="CenterOwner"
-        Background="#F8FAFC" Foreground="#0F172A"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="18">
@@ -63,7 +63,7 @@
                     <ComboBox x:Name="CmbValue" IsEditable="True" Height="32" VerticalContentAlignment="Center" Background="#FFFFFF" BorderBrush="#CBD5E1" Margin="0,0,0,14" SelectionChanged="CmbValue_SelectionChanged" TextBoxBase.TextChanged="UpdatePreview_TextChanged"/>
 
                     <!-- Preview Expression Box -->
-                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10" MinHeight="52">
+                    <Border Background="{DynamicResource AppBgBrush}" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,10" MinHeight="52">
                         <StackPanel Orientation="Vertical">
                             <TextBlock Text="SQL Query Expression Preview:" FontSize="10" Foreground="#64748B"/>
                             <TextBlock x:Name="TxtExpressionPreview" Text="WHERE ELEV = 1000" FontWeight="Bold" FontSize="12" Foreground="#0284C7" Margin="0,4,0,0" TextWrapping="Wrap"/>

@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using GeoStudio.Models;
-using GeoStudio.Python;
+using GeoStudio.UI.Helpers;
 
 namespace GeoStudio.UI.Dialogs
 {
@@ -93,42 +93,30 @@ namespace GeoStudio.UI.Dialogs
                 return;
             }
 
-            ActionBar.IsBusy = true;
-            ActionBar.Progress = 10;
-            ActionBar.StatusText = "Running GDAL raster clip by mask...";
-
             try
             {
-                var result = await PythonPipelineService.ExecuteTaskAsync(
+                await ToolExecutionHelper.RunPipelineAsync(
+                    owner: this,
+                    main: _main,
+                    actionBar: ActionBar,
                     task: "clip_raster",
                     inputFile: rasterPath,
                     outputFile: outputPath,
                     param1: maskPath,
-                    onProgress: (pct, msg) =>
+                    runningStatus: "Running GDAL raster clip by mask...",
+                    loadOutputToMap: false,
+                    closeOnSuccess: false,
+                    onSuccessAsync: async result =>
                     {
-                        Dispatcher.Invoke(() =>
+                        if (!string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
                         {
-                            ActionBar.Progress = pct;
-                            ActionBar.StatusText = msg;
-                        });
+                            ActionBar.StatusText = "✓ Clip complete! Added clipped raster to map canvas.";
+                            ActionBar.ActionText = "⚡ Re-clip";
+                            ActionBar.CancelText = "Close";
+                            await _main.LoadRasterFile(result.OutputFilePath);
+                            Activate();
+                        }
                     });
-
-                if (result.Success && !string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
-                {
-                    ActionBar.Progress = 100;
-                    ActionBar.IsBusy = false;
-                    ActionBar.StatusText = "✓ Clip complete! Added clipped raster to map canvas.";
-                    ActionBar.ActionText = "⚡ Re-clip";
-                    ActionBar.CancelText = "Close";
-                    await _main.LoadRasterFile(result.OutputFilePath);
-                    Activate();
-                }
-                else
-                {
-                    ActionBar.IsBusy = false;
-                    ActionBar.StatusText = $"Clip failed: {result.ErrorMessage}";
-                    MessageBox.Show($"Raster clip failed:\n{result.ErrorMessage}", "Clip Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
             }
             catch (Exception ex)
             {

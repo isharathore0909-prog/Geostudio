@@ -4,7 +4,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Viewer"
         Height="560" Width="640" MinHeight="280" MinWidth="320"
-        Background="#FFFFFF" Foreground="#0F172A" FontFamily="Segoe UI">
+        Background="#FFFFFF" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -13,7 +13,7 @@
         </Grid.RowDefinitions>
 
         <!-- Viewer Header Bar -->
-        <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="10,0">
+        <Border Grid.Row="0" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="10,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -21,7 +21,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtViewerTitle" Text="Viewer 1" FontWeight="Bold" FontSize="12.5" Foreground="#0F172A" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtViewerTitle" Text="Viewer 1" FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     <Border Background="#E2E8F0" CornerRadius="10" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtLayerCountBadge" Text="Empty" FontSize="10.5" FontWeight="SemiBold" Foreground="#475569"/>
                     </Border>
@@ -29,7 +29,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnLayers" Content="Layers ▾" Height="26" Padding="10,0" Margin="0,0,6,0"
-                            Background="#FFFFFF" BorderBrush="#CBD5E1" Foreground="#0F172A" FontSize="11.5" FontWeight="SemiBold"
+                            Background="#FFFFFF" BorderBrush="#CBD5E1" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" FontWeight="SemiBold"
                             Cursor="Hand" Click="BtnLayers_Click"/>
                     <ToggleButton x:Name="BtnSyncView" Content="🔗 Synced" Height="26" Padding="10,0" IsChecked="True"
                                   Background="#E0F2FE" BorderBrush="#0284C7" Foreground="#0369A1" FontSize="11.5" FontWeight="SemiBold"
@@ -66,7 +66,7 @@
         <!-- Map WebView2 -->
         <Grid Grid.Row="1" Background="#FFFFFF">
             <wv2:WebView2 x:Name="ViewerWebView" DefaultBackgroundColor="White"/>
-            <Border x:Name="EmptyOverlay" Background="#F8FAFC" IsHitTestVisible="False">
+            <Border x:Name="EmptyOverlay" Background="{DynamicResource AppBgBrush}" IsHitTestVisible="False">
                 <TextBlock Text="No layers selected — click Layers ▾ above to choose layers"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="12.5" Foreground="#64748B"/>
