@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Style="{StaticResource DialogWindowStyle}"
+        WindowStartupLocation="CenterOwner"
         Width="560" MinWidth="460" MinHeight="240" MaxHeight="760"
         SizeToContent="Height" ResizeMode="CanResizeWithGrip">
 
@@ -13,9 +14,22 @@
         </Grid.RowDefinitions>
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Border Style="{StaticResource DialogCard}">
-                <StackPanel x:Name="FieldsPanel"/>
-            </Border>
+            <StackPanel>
+                <Border Style="{StaticResource DialogCard}">
+                    <StackPanel x:Name="FieldsPanel"/>
+                </Border>
+                <Border x:Name="ReportCard" Style="{StaticResource DialogSubtlePanel}" Margin="0,8,0,0" Padding="10" Visibility="Collapsed">
+                    <TextBox x:Name="TxtReport"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontSize="11.5"
+                             VerticalScrollBarVisibility="Auto"
+                             MaxHeight="150"/>
+                </Border>
+            </StackPanel>
         </ScrollViewer>
 
         <components:ToolActionBar x:Name="ActionBar" Grid.Row="1" Margin="0,8,0,0"

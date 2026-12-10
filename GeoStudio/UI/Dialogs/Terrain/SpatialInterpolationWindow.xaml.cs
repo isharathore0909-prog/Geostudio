@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using GeoStudio.Models;
-using GeoStudio.Python;
+using GeoStudio.UI.Helpers;
 using OSGeo.OGR;
 
 namespace GeoStudio.UI.Dialogs
@@ -343,43 +343,29 @@ namespace GeoStudio.UI.Dialogs
             string json = JsonSerializer.Serialize(payload);
             string b64Param = "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
-            ActionBar.IsBusy = true;
-            ActionBar.Progress = 5;
-            ActionBar.StatusText = $"Running {method.Replace('_', ' ')} interpolation...";
-
-            try
-            {
-                var result = await PythonPipelineService.ExecuteTaskAsync(
-                    task: "spatial_interpolation",
-                    inputFile: inputPath,
-                    outputFile: outputPath,
-                    mode: method,
-                    param1: b64Param,
-                    onProgress: (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            ActionBar.Progress = pct;
-                            ActionBar.StatusText = msg;
-                        });
-                    });
-
-                ActionBar.IsBusy = false;
-
-                if (result.Success && !string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
+            await ToolExecutionHelper.RunPipelineAsync(
+                owner: this,
+                main: _main,
+                actionBar: ActionBar,
+                task: "spatial_interpolation",
+                inputFile: inputPath,
+                outputFile: outputPath,
+                mode: method,
+                param1: b64Param,
+                runningStatus: $"Running {method.Replace('_', ' ')} interpolation...",
+                loadOutputToMap: true,
+                closeOnSuccess: false,
+                onSuccessAsync: res =>
                 {
-                    ActionBar.Progress = 100;
-                    ActionBar.StatusText = $"✓ Interpolation complete: {Path.GetFileName(result.OutputFilePath)}";
+                    ActionBar.StatusText = $"✓ Interpolation complete: {Path.GetFileName(res.OutputFilePath)}";
                     ActionBar.ActionText = "📈 Re-run";
                     ActionBar.CancelText = "Close";
 
-                    await _main.LoadRasterFile(result.OutputFilePath);
-
-                    if (!string.IsNullOrEmpty(result.OutputData))
+                    if (!string.IsNullOrEmpty(res.OutputData))
                     {
                         try
                         {
-                            using var doc = JsonDocument.Parse(result.OutputData);
+                            using var doc = JsonDocument.Parse(res.OutputData);
                             if (doc.RootElement.TryGetProperty("contour_file", out var cf) &&
                                 cf.ValueKind == JsonValueKind.String &&
                                 File.Exists(cf.GetString()))
@@ -391,19 +377,8 @@ namespace GeoStudio.UI.Dialogs
                     }
 
                     Activate();
-                }
-                else
-                {
-                    ActionBar.StatusText = $"Interpolation failed: {result.ErrorMessage}";
-                    MessageBox.Show($"Spatial interpolation failed:\n{result.ErrorMessage}", "Interpolation Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                ActionBar.IsBusy = false;
-                ActionBar.StatusText = $"Error: {ex.Message}";
-                MessageBox.Show($"Unexpected error: {ex.Message}", "Interpolation Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+                    return Task.CompletedTask;
+                });
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)

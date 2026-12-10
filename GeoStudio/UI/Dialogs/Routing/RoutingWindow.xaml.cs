@@ -78,8 +78,10 @@ namespace GeoStudio.UI.Dialogs.Routing
 
         private void BtnBrowseDest_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new OpenFileDialog { Title = "Select Centroids GeoJSON", Filter = "GeoJSON (*.geojson;*.json)|*.geojson;*.json" };
-            if (dlg.ShowDialog() == true) TxtDestGeoJson.Text = dlg.FileName;
+            GeoStudio.UI.Services.FileDialogHelper.PromptOpenInto(
+                TxtDestGeoJson,
+                "GeoJSON (*.geojson;*.json)|*.geojson;*.json",
+                "Select Centroids GeoJSON");
         }
 
         private void TxtDestGeoJson_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)

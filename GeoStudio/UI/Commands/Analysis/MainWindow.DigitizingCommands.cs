@@ -87,25 +87,25 @@ namespace GeoStudio
         #region Vector Spatial Algorithms
         internal void MenuBuffer_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new GeoprocessingWindow(this, "buffer");
+            var dlg = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(this, GeoStudio.UI.Dialogs.Common.ToolSchemas.VectorGeoprocessing(this, "buffer"));
             dlg.ShowDialog();
         }
 
         internal void MenuConvexHull_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new GeoprocessingWindow(this, "convex_hull");
+            var dlg = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(this, GeoStudio.UI.Dialogs.Common.ToolSchemas.VectorGeoprocessing(this, "convex_hull"));
             dlg.ShowDialog();
         }
 
         internal void MenuCentroids_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new GeoprocessingWindow(this, "centroids");
+            var dlg = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(this, GeoStudio.UI.Dialogs.Common.ToolSchemas.VectorGeoprocessing(this, "centroids"));
             dlg.ShowDialog();
         }
 
         internal void MenuVoronoi_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new GeoprocessingWindow(this, "voronoi");
+            var dlg = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(this, GeoStudio.UI.Dialogs.Common.ToolSchemas.VectorGeoprocessing(this, "voronoi"));
             dlg.ShowDialog();
         }
 

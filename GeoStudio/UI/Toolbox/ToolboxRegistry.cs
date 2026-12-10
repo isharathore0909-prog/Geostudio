@@ -4,10 +4,10 @@ using System.Linq;
 using System.Windows;
 using GeoStudio.Models;
 using GeoStudio.UI.Dialogs;
+using GeoStudio.UI.Dialogs.Common;
 using GeoStudio.UI.Dialogs.Hydrology;
 using GeoStudio.UI.Dialogs.Raster;
 using GeoStudio.UI.Dialogs.Routing;
-using GeoStudio.UI.Dialogs.Vector;
 
 namespace GeoStudio.UI.Toolbox
 {
@@ -140,7 +140,7 @@ namespace GeoStudio.UI.Toolbox
                     mw => mw.MenuCompressRaster_Click(mw, dummyArgs)),
                 Tool("landsat_lst", "Landsat Land Surface Temperature (LST)", "Raster & Remote Sensing", "🌡️",
                     "Estimate Land Surface Temperature from Landsat thermal bands.",
-                    mw => ShowOwned(new LandsatLstWindow(), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.LandsatLst(mw)), mw)),
                 Tool("lulc", "LULC Land Cover Intelligence", "Raster & Remote Sensing", "🗺️",
                     "Automated Land Use / Land Cover classification.",
                     mw => mw.MenuLulc_Click(mw, dummyArgs)),
@@ -153,16 +153,16 @@ namespace GeoStudio.UI.Toolbox
                 // =========================================================
                 Tool("speckle_filter", "SAR Speckle Filter", "Radar & SAR Processing", "📡",
                     "Reduce SAR speckle noise using Lee, Frost, or Gamma-MAP filtering.",
-                    mw => ShowOwned(new SpeckleFilterWindow(mw), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.SpeckleFilter(mw, mw.ActiveRasterFilePath)), mw)),
                 Tool("radar_calibration", "Radiometric Calibration (Sigma0)", "Radar & SAR Processing", "📶",
                     "Calibrate SAR digital numbers to Sigma0 backscatter.",
-                    mw => ShowOwned(new RadarCalibrationWindow(mw), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.RadarCalibration(mw, mw.ActiveRasterFilePath)), mw)),
                 Tool("thermal_noise", "SAR Thermal Noise Removal", "Radar & SAR Processing", "🔇",
                     "Remove additive thermal noise from Sentinel-1 SAR products.",
-                    mw => ShowOwned(new ThermalNoiseWindow(mw), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.ThermalNoiseRemoval(mw, mw.ActiveRasterFilePath)), mw)),
                 Tool("range_doppler_tc", "Range-Doppler Terrain Correction", "Radar & SAR Processing", "🌐",
                     "Orthorectify SAR imagery using Range-Doppler geometry and DEM.",
-                    mw => ShowOwned(new SarTerrainCorrectionWindow(mw), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.SarTerrainCorrection(mw, mw.ActiveRasterFilePath)), mw)),
                 Tool("sar_scatter", "SAR Backscatter Scatter Plot", "Radar & SAR Processing", "📈",
                     "Analyze dual-pol SAR backscatter distribution.",
                     mw => ShowOwned(new SarScatterPlotWindow(mw), mw)),
@@ -178,25 +178,25 @@ namespace GeoStudio.UI.Toolbox
                     mw => mw.MenuClipVector_Click(mw, dummyArgs)),
                 Tool("vec_intersect", "Intersect", "Vector & Geoprocessing", "✖️",
                     "Compute geometric intersection of two vector layers.",
-                    mw => ShowOwned(new GeoprocessingWindow(mw, "intersect"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorGeoprocessing(mw, "intersect")), mw)),
                 Tool("vec_union", "Union", "Vector & Geoprocessing", "🔗",
                     "Compute geometric union of two vector layers.",
-                    mw => ShowOwned(new GeoprocessingWindow(mw, "union"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorGeoprocessing(mw, "union")), mw)),
                 Tool("vec_difference", "Difference / Erase", "Vector & Geoprocessing", "➖",
                     "Erase overlay features from the input vector layer.",
-                    mw => ShowOwned(new GeoprocessingWindow(mw, "difference"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorGeoprocessing(mw, "difference")), mw)),
                 Tool("vec_csv_import", "Import CSV XY Points", "Vector & Geoprocessing", "📄",
                     "Load a delimited CSV table with X/Y columns as a point vector layer.",
-                    mw => ShowOwned(new VectorIoWindow(mw, "csv_import"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorIo(mw, "csv_import")), mw)),
                 Tool("vec_export", "Export / Convert Vector Layer", "Vector & Geoprocessing", "💾",
                     "Export vector layers to GeoJSON, GeoPackage, Shapefile, KML, or CSV.",
-                    mw => ShowOwned(new VectorIoWindow(mw, "export"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorIo(mw, "export")), mw)),
                 Tool("vec_reproject", "Reproject Vector Layer", "Vector & Geoprocessing", "🌐",
                     "Reproject a vector layer to a target EPSG/CRS.",
-                    mw => ShowOwned(new VectorIoWindow(mw, "reproject"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorIo(mw, "reproject")), mw)),
                 Tool("vec_merge", "Merge Vector Layers", "Vector & Geoprocessing", "📥",
                     "Combine two vector layers into a single feature collection.",
-                    mw => ShowOwned(new VectorIoWindow(mw, "merge"), mw)),
+                    mw => ShowOwned(new GenericToolDialog(mw, ToolSchemas.VectorIo(mw, "merge")), mw)),
                 Tool("vec_dissolve", "Dissolve", "Vector & Geoprocessing", "🧩",
                     "Merge adjacent or matching vector geometries.",
                     mw => mw.MenuDissolve_Click(mw, dummyArgs)),

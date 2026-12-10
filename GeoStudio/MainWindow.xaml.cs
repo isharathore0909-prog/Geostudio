@@ -24,7 +24,6 @@ namespace GeoStudio
         private UI.ElevationProfileWindow? _activeProfileWindow = null;
         public UI.Dialogs.ClipRasterWindow? ActiveClipRasterWindow { get; set; }
         public UI.Dialogs.GeoprocessingWindow? ActiveClipVectorWindow { get; set; }
-        public UI.Dialogs.SpectralIndicesWindow? ActiveSpectralIndicesWindow { get; set; }
         public UI.Dialogs.Routing.RoutingWindow? ActiveRoutingWindow { get; set; }
         public UI.Dialogs.PointCloud.LidarClassFilterWindow? ActiveLidarClassFilterWindow { get; set; }
         public UI.Dialogs.Layout.MapLayoutWindow? ActiveMapLayoutWindow { get; set; }

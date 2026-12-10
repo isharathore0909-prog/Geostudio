@@ -132,14 +132,7 @@ namespace GeoStudio
         #region Satellite & Remote Sensing
         internal void OpenSpectralIndicesDialog(string mode)
         {
-            if (ActiveSpectralIndicesWindow != null && ActiveSpectralIndicesWindow.IsLoaded)
-            {
-                ActiveSpectralIndicesWindow.SetMode(mode);
-                ActiveSpectralIndicesWindow.Activate();
-                return;
-            }
-
-            var dlg = new UI.Dialogs.SpectralIndicesWindow(this, defaultMode: mode);
+            var dlg = new UI.Dialogs.Common.GenericToolDialog(this, UI.Dialogs.Common.ToolSchemas.SpectralIndex(this, mode));
             dlg.Show();
         }
 

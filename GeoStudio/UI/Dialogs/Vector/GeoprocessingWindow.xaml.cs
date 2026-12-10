@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using GeoStudio.Models;
-using GeoStudio.Python;
+using GeoStudio.UI.Helpers;
 using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Dialogs
@@ -287,63 +287,41 @@ namespace GeoStudio.UI.Dialogs
                 param1 = maskPath;
             }
 
-            ActionBar.IsBusy = true;
-            ActionBar.Progress = 15;
-            ActionBar.StatusText = $"Executing {_activeMode} algorithm via Python Shapely backend...";
-
-            try
+            string color = _activeMode switch
             {
-                var result = await PythonPipelineService.ExecuteTaskAsync(
-                    task: "vector_geoprocessing",
-                    inputFile: layer.FilePath,
-                    outputFile: outPath,
-                    mode: _activeMode,
-                    param1: param1,
-                    param2: param2,
-                    onProgress: (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            ActionBar.Progress = pct;
-                            ActionBar.StatusText = msg;
-                        });
-                    });
+                "buffer" => "#2563EB",
+                "convex_hull" => "#9333EA",
+                "centroids" => "#EF4444",
+                "dissolve" => "#059669",
+                "voronoi" => "#D97706",
+                "clip" => "#E11D48",
+                "intersect" => "#0284C7",
+                "union" => "#7C3AED",
+                "difference" => "#DC2626",
+                _ => "#3B82F6"
+            };
 
-                if (result.Success && !string.IsNullOrEmpty(result.OutputFilePath) && File.Exists(result.OutputFilePath))
+            await ToolExecutionHelper.RunPipelineAsync(
+                owner: this,
+                main: _main,
+                actionBar: ActionBar,
+                task: "vector_geoprocessing",
+                inputFile: layer.FilePath,
+                outputFile: outPath,
+                mode: _activeMode,
+                param1: param1,
+                param2: param2,
+                runningStatus: $"Executing {_activeMode} algorithm via Python Shapely backend...",
+                loadOutputToMap: false,
+                closeOnSuccess: true,
+                onSuccessAsync: res =>
                 {
-                    ActionBar.Progress = 100;
-                    ActionBar.StatusText = "Processing complete! Loading result onto map...";
-
-                    string color = _activeMode switch
+                    if (!string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
                     {
-                        "buffer" => "#2563EB",
-                        "convex_hull" => "#9333EA",
-                        "centroids" => "#EF4444",
-                        "dissolve" => "#059669",
-                        "voronoi" => "#D97706",
-                        "clip" => "#E11D48",
-                        "intersect" => "#0284C7",
-                        "union" => "#7C3AED",
-                        "difference" => "#DC2626",
-                        _ => "#3B82F6"
-                    };
-
-                    _main.LoadVectorFile(result.OutputFilePath, customColor: color);
-                    Close();
-                }
-                else
-                {
-                    ActionBar.IsBusy = false;
-                    ActionBar.StatusText = $"Failed: {result.ErrorMessage}";
-                    MessageBox.Show($"Geoprocessing failed:\n{result.ErrorMessage}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                ActionBar.IsBusy = false;
-                ActionBar.StatusText = $"Error: {ex.Message}";
-                MessageBox.Show($"Unexpected error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+                        _main.LoadVectorFile(res.OutputFilePath, customColor: color);
+                    }
+                    return Task.CompletedTask;
+                });
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)

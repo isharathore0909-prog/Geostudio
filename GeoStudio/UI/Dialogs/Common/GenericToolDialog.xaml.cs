@@ -14,6 +14,9 @@ namespace GeoStudio.UI.Dialogs.Common
         private readonly MainWindow _main;
         private readonly ToolSchema _schema;
         private readonly Dictionary<string, FrameworkElement> _controls = new();
+        private readonly Dictionary<string, FrameworkElement> _containers = new();
+        private readonly ToolFieldContext _context;
+        private bool _suppressCallbacks;
 
         public GenericToolDialog(MainWindow main, ToolSchema schema)
         {
@@ -27,7 +30,44 @@ namespace GeoStudio.UI.Dialogs.Common
             ActionBar.ActionText = schema.ActionText;
             ActionBar.StatusText = $"Ready to run {schema.Title}.";
 
+            if (schema.ShowReportPanel)
+            {
+                ReportCard.Visibility = Visibility.Visible;
+                if (!string.IsNullOrEmpty(schema.InitialReportText))
+                {
+                    TxtReport.Text = schema.InitialReportText;
+                }
+            }
+
+            _context = new ToolFieldContext(
+                getValue: key => CollectValues().GetValueOrDefault(key),
+                setValue: SetFieldValue,
+                setOutputAutoPath: (key, src, suffix) =>
+                {
+                    if (_controls.TryGetValue(key, out var ctrl) && ctrl is OutputPathPicker op && !string.IsNullOrEmpty(src))
+                    {
+                        op.SetAutoPath(src, suffix);
+                    }
+                },
+                setOutputFileOptions: (key, filter, ext) =>
+                {
+                    if (_controls.TryGetValue(key, out var ctrl) && ctrl is OutputPathPicker op)
+                    {
+                        if (!string.IsNullOrEmpty(filter)) op.FileFilter = filter;
+                        if (!string.IsNullOrEmpty(ext)) op.DefaultExtension = ext;
+                    }
+                },
+                setReport: text =>
+                {
+                    ReportCard.Visibility = Visibility.Visible;
+                    TxtReport.Text = text;
+                },
+                setStatus: text => ActionBar.StatusText = text);
+
             BuildFields();
+            UpdateFieldStates();
+            _schema.OnInit?.Invoke(_context);
+            UpdateFieldStates();
         }
 
         private void BuildFields()
@@ -47,7 +87,13 @@ namespace GeoStudio.UI.Dialogs.Common
                             BrowseTitle = field.DialogTitle ?? field.Label
                         };
                         picker.Populate(_main.Layers, field.LayerFilter);
+                        if (!string.IsNullOrEmpty(field.InitialLayerPath))
+                        {
+                            picker.SelectedPath = field.InitialLayerPath;
+                        }
+                        picker.SelectionChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = picker;
+                        _containers[field.Key] = picker;
                         FieldsPanel.Children.Add(picker);
                         break;
                     }
@@ -62,7 +108,9 @@ namespace GeoStudio.UI.Dialogs.Common
                             PathText = field.DefaultValue ?? string.Empty,
                             HelperText = field.HelperText ?? string.Empty
                         };
+                        picker.PathChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = picker;
+                        _containers[field.Key] = picker;
                         FieldsPanel.Children.Add(picker);
                         break;
                     }
@@ -80,6 +128,7 @@ namespace GeoStudio.UI.Dialogs.Common
                             picker.PathText = field.DefaultValue;
                         }
                         _controls[field.Key] = picker;
+                        _containers[field.Key] = picker;
                         FieldsPanel.Children.Add(picker);
                         outputPickers.Add((field, picker));
                         break;
@@ -99,6 +148,7 @@ namespace GeoStudio.UI.Dialogs.Common
                             Text = field.DefaultValue ?? string.Empty,
                             Style = (Style)FindResource("DialogTextBox")
                         };
+                        tb.TextChanged += (_, _) => HandleFieldChanged(field);
 
                         if (!string.IsNullOrEmpty(field.UnitSuffix))
                         {
@@ -141,6 +191,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         }
 
                         _controls[field.Key] = tb;
+                        _containers[field.Key] = container;
                         FieldsPanel.Children.Add(container);
                         break;
                     }
@@ -184,7 +235,9 @@ namespace GeoStudio.UI.Dialogs.Common
                             });
                         }
 
+                        combo.SelectionChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = combo;
+                        _containers[field.Key] = container;
                         FieldsPanel.Children.Add(container);
                         break;
                     }
@@ -197,7 +250,10 @@ namespace GeoStudio.UI.Dialogs.Common
                             Style = (Style)FindResource("DialogCheckBox"),
                             Margin = new Thickness(0, 2, 0, 8)
                         };
+                        chk.Checked += (_, _) => HandleFieldChanged(field);
+                        chk.Unchecked += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = chk;
+                        _containers[field.Key] = chk;
                         FieldsPanel.Children.Add(chk);
                         break;
                     }
@@ -223,6 +279,64 @@ namespace GeoStudio.UI.Dialogs.Common
                     outPicker.SetAutoPath(fp.PathText, outField.AutoOutputSuffix);
                     fp.PathChanged += (_, _) => outPicker.SetAutoPath(fp.PathText, outField.AutoOutputSuffix);
                 }
+            }
+        }
+
+        private void HandleFieldChanged(ToolParamField field)
+        {
+            if (_suppressCallbacks) return;
+            UpdateFieldStates();
+            field.OnChanged?.Invoke(_context);
+            UpdateFieldStates();
+        }
+
+        private void UpdateFieldStates()
+        {
+            var values = CollectValues();
+            foreach (var field in _schema.Fields)
+            {
+                if (field.VisibleWhen != null && _containers.TryGetValue(field.Key, out var container))
+                {
+                    container.Visibility = field.VisibleWhen(values) ? Visibility.Visible : Visibility.Collapsed;
+                }
+                if (field.EnabledWhen != null && _controls.TryGetValue(field.Key, out var ctrl))
+                {
+                    ctrl.IsEnabled = field.EnabledWhen(values);
+                }
+            }
+        }
+
+        private void SetFieldValue(string key, string? value)
+        {
+            if (!_controls.TryGetValue(key, out var ctrl)) return;
+            _suppressCallbacks = true;
+            try
+            {
+                switch (ctrl)
+                {
+                    case LayerPicker lp:
+                        lp.SelectedPath = value ?? string.Empty;
+                        break;
+                    case FilePickerRow fp:
+                        fp.PathText = value ?? string.Empty;
+                        break;
+                    case OutputPathPicker op:
+                        op.PathText = value ?? string.Empty;
+                        break;
+                    case TextBox tb:
+                        tb.Text = value ?? string.Empty;
+                        break;
+                    case ComboBox cb when value != null && cb.Items.Contains(value):
+                        cb.SelectedItem = value;
+                        break;
+                    case CheckBox chk when bool.TryParse(value, out bool b):
+                        chk.IsChecked = b;
+                        break;
+                }
+            }
+            finally
+            {
+                _suppressCallbacks = false;
             }
         }
 
@@ -254,6 +368,11 @@ namespace GeoStudio.UI.Dialogs.Common
 
             foreach (var field in _schema.Fields)
             {
+                if (field.VisibleWhen != null && !field.VisibleWhen(values))
+                    continue;
+                if (field.EnabledWhen != null && !field.EnabledWhen(values))
+                    continue;
+
                 values.TryGetValue(field.Key, out var val);
 
                 if (field.Required && string.IsNullOrWhiteSpace(val))
@@ -309,7 +428,10 @@ namespace GeoStudio.UI.Dialogs.Common
                 param2: args.Param2,
                 runningStatus: _schema.RunningStatus,
                 loadOutputToMap: _schema.LoadOutputToMap,
-                closeOnSuccess: _schema.CloseOnSuccess);
+                closeOnSuccess: _schema.CloseOnSuccess,
+                onSuccessAsync: _schema.OnSuccessAsync != null
+                    ? res => _schema.OnSuccessAsync(res, values, _context)
+                    : null);
         }
 
         private void ActionBar_CancelClick(object? sender, RoutedEventArgs e) => Close();

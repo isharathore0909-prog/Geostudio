@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using GeoStudio.Models;
-using GeoStudio.Python;
+using GeoStudio.UI.Helpers;
 
 namespace GeoStudio.UI.Dialogs.Raster
 {
@@ -85,70 +85,37 @@ namespace GeoStudio.UI.Dialogs.Raster
             };
             string optionsJson = JsonSerializer.Serialize(optionsObj);
 
-            ActionBar.IsBusy = true;
-            ActionBar.Progress = 5;
-            ActionBar.StatusText = "Initializing LULC classification engine...";
+            if (_main == null) return;
 
-            try
-            {
-                var result = await PythonPipelineService.ExecuteTaskAsync(
-                    task: "lulc",
-                    inputFile: rasterPath,
-                    outputFile: outputPath,
-                    mode: "intelligence",
-                    param2: optionsJson,
-                    onProgress: (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            ActionBar.Progress = pct;
-                            ActionBar.StatusText = $"{msg} ({pct}%)";
-                        });
-                    }
-                );
-
-                ActionBar.IsBusy = false;
-
-                if (result.Success)
+            var result = await ToolExecutionHelper.RunPipelineAsync(
+                owner: this,
+                main: _main,
+                actionBar: ActionBar,
+                task: "lulc",
+                inputFile: rasterPath,
+                outputFile: outputPath,
+                mode: "intelligence",
+                param2: optionsJson,
+                runningStatus: "Initializing LULC classification engine...",
+                loadOutputToMap: ChkLoadToMap.IsChecked == true,
+                closeOnSuccess: false,
+                onSuccessAsync: res =>
                 {
-                    ActionBar.Progress = 100;
-                    ActionBar.StatusText = "LULC Intelligence classification completed successfully!";
                     ActionBar.ActionText = "⚡ Reclassify";
                     ActionBar.CancelText = "Close";
-
-                    if (!string.IsNullOrEmpty(result.OutputData))
+                    if (!string.IsNullOrEmpty(res.OutputData))
                     {
                         try
                         {
-                            using var doc = JsonDocument.Parse(result.OutputData);
-                            var root = doc.RootElement;
-                            if (root.TryGetProperty("total_area_ha", out var totElem))
+                            using var doc = JsonDocument.Parse(res.OutputData);
+                            if (doc.RootElement.TryGetProperty("total_area_ha", out var totElem))
                                 ActionBar.StatusText = $"LULC complete! Total extent: {totElem.GetDouble():N0} ha.";
                         }
-                        catch
-                        {
-                        }
+                        catch { }
                     }
-
-                    if (ChkLoadToMap.IsChecked == true && _main != null && File.Exists(outputPath))
-                    {
-                        await _main.LoadRasterFile(outputPath);
-                        Activate();
-                    }
-                }
-                else
-                {
-                    ActionBar.StatusText = $"Classification failed: {result.ErrorMessage}";
-                    MessageBox.Show($"LULC Classification failed:\n{result.ErrorMessage}", 
-                                    "LULC Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                ActionBar.IsBusy = false;
-                ActionBar.StatusText = $"Execution error: {ex.Message}";
-                MessageBox.Show($"Classification error:\n{ex.Message}", "LULC Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+                    Activate();
+                    return Task.CompletedTask;
+                });
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)

@@ -110,26 +110,38 @@ namespace GeoStudio.UI.Views.Ribbon
 
         private void MenuSpeckleFilter_Click(object s, RoutedEventArgs e)
         {
-            var win = new GeoStudio.UI.Dialogs.Raster.SpeckleFilterWindow { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
+            if (Application.Current.MainWindow is MainWindow mw)
+            {
+                var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(mw, GeoStudio.UI.Dialogs.Common.ToolSchemas.SpeckleFilter(mw, mw.ActiveRasterFilePath));
+                win.ShowDialog();
+            }
         }
 
         private void MenuRadarCalibration_Click(object s, RoutedEventArgs e)
         {
-            var win = new GeoStudio.UI.Dialogs.Raster.RadarCalibrationWindow { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
+            if (Application.Current.MainWindow is MainWindow mw)
+            {
+                var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(mw, GeoStudio.UI.Dialogs.Common.ToolSchemas.RadarCalibration(mw, mw.ActiveRasterFilePath));
+                win.ShowDialog();
+            }
         }
 
         private void MenuSarTerrainCorrection_Click(object s, RoutedEventArgs e)
         {
-            var win = new GeoStudio.UI.Dialogs.Raster.SarTerrainCorrectionWindow { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
+            if (Application.Current.MainWindow is MainWindow mw)
+            {
+                var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(mw, GeoStudio.UI.Dialogs.Common.ToolSchemas.SarTerrainCorrection(mw, mw.ActiveRasterFilePath));
+                win.ShowDialog();
+            }
         }
 
         private void MenuThermalNoise_Click(object s, RoutedEventArgs e)
         {
-            var win = new GeoStudio.UI.Dialogs.Raster.ThermalNoiseWindow { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
+            if (Application.Current.MainWindow is MainWindow mw)
+            {
+                var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(mw, GeoStudio.UI.Dialogs.Common.ToolSchemas.ThermalNoiseRemoval(mw, mw.ActiveRasterFilePath));
+                win.ShowDialog();
+            }
         }
 
         private void MenuSarScatterPlot_Click(object s, RoutedEventArgs e)
@@ -140,8 +152,11 @@ namespace GeoStudio.UI.Views.Ribbon
 
         private void MenuLandsatLst_Click(object s, RoutedEventArgs e)
         {
-            var win = new GeoStudio.UI.Dialogs.Raster.LandsatLstWindow { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
+            if (Application.Current.MainWindow is MainWindow mw)
+            {
+                var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(mw, GeoStudio.UI.Dialogs.Common.ToolSchemas.LandsatLst(mw));
+                win.ShowDialog();
+            }
         }
 
         private void MenuRechargeBoq_Click(object s, RoutedEventArgs e)

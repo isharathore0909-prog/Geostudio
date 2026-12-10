@@ -175,12 +175,13 @@ namespace GeoStudio
             var activeRaster = (_activeRasterLayerId != null ? FindLayer(_activeRasterLayerId) : null)
                 ?? rasterLayers.LastOrDefault();
 
-            var win = new ContourWindow(rasterLayers, activeRaster, (contourFilePath, colorHex, zoomTo, interval) =>
-            {
-                LoadVectorFile(contourFilePath, customColor: colorHex, isContour: true, zoomTo: zoomTo, contourInterval: interval);
-                TxtStatus.Text = $"Contours generated and rendered on canvas: {Path.GetFileName(contourFilePath)}";
-            });
-            win.Owner = this;
+            var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
+                this,
+                GeoStudio.UI.Dialogs.Common.ToolSchemas.Contour(activeRaster?.FilePath, (contourFilePath, colorHex, zoomTo, interval) =>
+                {
+                    LoadVectorFile(contourFilePath, customColor: colorHex, isContour: true, zoomTo: zoomTo, contourInterval: interval);
+                    TxtStatus.Text = $"Contours generated and rendered on canvas: {Path.GetFileName(contourFilePath)}";
+                }));
             win.ShowDialog();
         }
 
@@ -207,8 +208,9 @@ namespace GeoStudio
                 return;
             }
 
-            var win = new WatershedWindow(this);
-            win.Owner = this;
+            var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
+                this,
+                GeoStudio.UI.Dialogs.Common.ToolSchemas.Watershed(this, _activeRasterFilePath));
             win.ShowDialog();
         }
 
@@ -235,8 +237,9 @@ namespace GeoStudio
                 return;
             }
 
-            var win = new GeoStudio.UI.Dialogs.Terrain.ViewshedWindow(this);
-            win.Owner = this;
+            var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
+                this,
+                GeoStudio.UI.Dialogs.Common.ToolSchemas.Viewshed(this, _activeRasterFilePath));
             win.ShowDialog();
         }
 

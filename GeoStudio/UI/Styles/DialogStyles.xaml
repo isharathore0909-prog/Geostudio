@@ -7,7 +7,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="WindowStartupLocation" Value="CenterOwner"/>
     </Style>
 
     <!-- Parameter Label Style -->
