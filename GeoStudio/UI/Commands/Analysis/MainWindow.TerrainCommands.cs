@@ -163,14 +163,23 @@ namespace GeoStudio
             TxtStatus.Text = $"Elevation Profile tool active: Click two points across {activeRaster.Name} on map canvas to extract cross-section transect.";
         }
 
+        private bool TryGetElevationRasterLayers(string title, string emptyMessage, out System.Collections.Generic.List<LayerItem> layers, bool requireExistingFile = true)
+        {
+            layers = Layers.Where(l =>
+                (l.Type == LayerType.Raster || l.Type == LayerType.Elevation) &&
+                (!requireExistingFile || (!string.IsNullOrEmpty(l.FilePath) && File.Exists(l.FilePath)))).ToList();
+            if (layers.Count == 0)
+            {
+                MessageBox.Show(emptyMessage, title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return false;
+            }
+            return true;
+        }
+
         internal void MenuContour_Click(object sender, RoutedEventArgs e)
         {
-            var rasterLayers = Layers.Where(l => l.Type == LayerType.Raster && !string.IsNullOrEmpty(l.FilePath) && File.Exists(l.FilePath)).ToList();
-            if (rasterLayers.Count == 0)
-            {
-                MessageBox.Show("Please load a DEM / Elevation raster layer first.", "Contour Generator", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!TryGetElevationRasterLayers("Contour Generator", "Please load a DEM / Elevation raster layer first.", out var rasterLayers))
                 return;
-            }
 
             var activeRaster = (_activeRasterLayerId != null ? FindLayer(_activeRasterLayerId) : null)
                 ?? rasterLayers.LastOrDefault();
@@ -187,12 +196,8 @@ namespace GeoStudio
 
         internal void MenuCutFill_Click(object sender, RoutedEventArgs e)
         {
-            var rasterLayers = Layers.Where(l => l.Type == LayerType.Raster).ToList();
-            if (rasterLayers.Count == 0)
-            {
-                MessageBox.Show("Please load at least one DEM elevation raster surface (e.g. DTM or DSM) to compute Cut & Fill earthwork volumes.", "Cut & Fill Volume", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!TryGetElevationRasterLayers("Cut & Fill Volume", "Please load at least one DEM elevation raster surface (e.g. DTM or DSM) to compute Cut & Fill earthwork volumes.", out var rasterLayers, requireExistingFile: false))
                 return;
-            }
 
             var win = new CutFillWindow(rasterLayers);
             win.Owner = this;
@@ -201,12 +206,8 @@ namespace GeoStudio
 
         internal void MenuWatershed_Click(object sender, RoutedEventArgs e)
         {
-            var rasterLayers = Layers.Where(l => (l.Type == LayerType.Raster || l.Type == LayerType.Elevation) && !string.IsNullOrEmpty(l.FilePath) && File.Exists(l.FilePath)).ToList();
-            if (rasterLayers.Count == 0)
-            {
-                MessageBox.Show("Please load a DEM / Elevation raster layer first before running Watershed Delineation.", "Watershed Analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!TryGetElevationRasterLayers("Watershed Analysis", "Please load a DEM / Elevation raster layer first before running Watershed Delineation.", out _))
                 return;
-            }
 
             var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
                 this,
@@ -216,12 +217,8 @@ namespace GeoStudio
 
         internal void MenuVolumetric_Click(object sender, RoutedEventArgs e)
         {
-            var rasterLayers = Layers.Where(l => (l.Type == LayerType.Raster || l.Type == LayerType.Elevation) && !string.IsNullOrEmpty(l.FilePath) && File.Exists(l.FilePath)).ToList();
-            if (rasterLayers.Count == 0)
-            {
-                MessageBox.Show("Please load at least one DEM elevation raster surface to compute Volumetrics & Stage-Storage Capacity.", "Volumetric Analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!TryGetElevationRasterLayers("Volumetric Analysis", "Please load at least one DEM elevation raster surface to compute Volumetrics & Stage-Storage Capacity.", out var rasterLayers))
                 return;
-            }
 
             var win = new GeoStudio.UI.Dialogs.Terrain.VolumetricAnalysisWindow(rasterLayers);
             win.Owner = this;
@@ -230,12 +227,8 @@ namespace GeoStudio
 
         internal void MenuViewshed_Click(object sender, RoutedEventArgs e)
         {
-            var rasterLayers = Layers.Where(l => (l.Type == LayerType.Raster || l.Type == LayerType.Elevation) && !string.IsNullOrEmpty(l.FilePath) && File.Exists(l.FilePath)).ToList();
-            if (rasterLayers.Count == 0)
-            {
-                MessageBox.Show("Please load a DEM / Elevation raster layer first before running 3D Viewshed Line-of-Sight Analysis.", "Viewshed Analysis", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!TryGetElevationRasterLayers("Viewshed Analysis", "Please load a DEM / Elevation raster layer first before running 3D Viewshed Line-of-Sight Analysis.", out _))
                 return;
-            }
 
             var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
                 this,

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using GeoStudio.UI.Helpers;
 using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Dialogs.Common
@@ -82,7 +83,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         InputFile: v.GetValueOrDefault("input"),
                         OutputFile: v.GetValueOrDefault("output"),
                         Mode: unit,
-                        Param2: PipelineToolRunner.EncodeJsonParam(optionsObj));
+                        Param2: ToolExecutionHelper.EncodeJsonParam(optionsObj));
                 },
                 OnSuccessAsync = async (res, v, ctx) =>
                 {
@@ -161,7 +162,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         export_lia = IsTrue(v, "export_lia"),
                         export_shadow_layover = IsTrue(v, "export_shadow")
                     };
-                    return new ToolPipelineArgs("range_doppler_tc", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), mode, null, PipelineToolRunner.EncodeJsonParam(optionsObj));
+                    return new ToolPipelineArgs("range_doppler_tc", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), mode, null, ToolExecutionHelper.EncodeJsonParam(optionsObj));
                 },
                 OnSuccessAsync = async (res, v, ctx) =>
                 {
@@ -228,7 +229,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         noise_std_devs = ParseDouble(v, "sigma_mult", 1.0),
                         convert_db_to_linear = IsTrue(v, "convert_db")
                     };
-                    return new ToolPipelineArgs("speckle_filter", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), method, null, PipelineToolRunner.EncodeJsonParam(optionsObj));
+                    return new ToolPipelineArgs("speckle_filter", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), method, null, ToolExecutionHelper.EncodeJsonParam(optionsObj));
                 },
                 OnSuccessAsync = async (res, v, ctx) =>
                 {

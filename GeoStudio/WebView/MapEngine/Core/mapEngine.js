@@ -281,3 +281,22 @@ if (window.IS_MULTI_VIEWER_CHILD) {
     });
   }
 }
+
+function boundsToExtent3857(bounds) {
+  const minX = Math.min(bounds[0], bounds[2]);
+  const maxX = Math.max(bounds[0], bounds[2]);
+  const minY = Math.min(bounds[1], bounds[3]);
+  const maxY = Math.max(bounds[1], bounds[3]);
+  if (minX >= -180 && maxX <= 180 && minY >= -90 && maxY <= 90) {
+    const p1 = ol.proj.fromLonLat([minX, minY]);
+    const p2 = ol.proj.fromLonLat([maxX, maxY]);
+    return [Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])];
+  }
+  return [minX, minY, maxX, maxY];
+}
+
+function removeLayersById(...ids) {
+  if (typeof map === 'undefined' || !map) return;
+  const idSet = new Set(ids);
+  map.getLayers().getArray().filter(l => idSet.has(l.get('id'))).forEach(l => map.removeLayer(l));
+}

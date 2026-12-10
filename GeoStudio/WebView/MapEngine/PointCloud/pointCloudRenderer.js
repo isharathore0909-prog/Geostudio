@@ -31,8 +31,16 @@ function renderPointCloud(targetMap, targetCanvas, targetCtx, forceVisible) {
   }
 
   const count = hasBatch ? pointCloudBatch.count : pointCloudData.length;
-  const imgData = activeCtx.createImageData(width, height);
-  const buf32 = new Uint32Array(imgData.data.buffer);
+  let cache = activeCanvas._pcImgCache;
+  if (!cache || cache.width !== width || cache.height !== height) {
+    const imgData = activeCtx.createImageData(width, height);
+    cache = { width, height, imgData, buf32: new Uint32Array(imgData.data.buffer) };
+    activeCanvas._pcImgCache = cache;
+  } else {
+    cache.buf32.fill(0);
+  }
+  const imgData = cache.imgData;
+  const buf32 = cache.buf32;
   const zRange = Math.max(1, pcMaxZ - pcMinZ);
 
   const activeView = activeMap.getView();

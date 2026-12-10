@@ -103,39 +103,42 @@ namespace GeoStudio
             }
         }
 
-        internal void BtnLidarClassifyGround_Click(object sender, RoutedEventArgs e)
+        private void RunLidarClassification(
+            string initialStatus,
+            string stateKey,
+            string pythonTask,
+            string progressPrefix,
+            Func<PointCloudBatch, (byte[] classes, string status)> classifyInMemory,
+            bool setColorByMessage = true,
+            string? completedStatus = null)
         {
             if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
+            TxtStatus.Text = initialStatus;
 
-            TxtStatus.Text = "Running Auto-Classify Ground (SMRF / HAG)...";
-
-            // 1. Instant in-memory classification on active point cloud batch
             if (_activePointCloudBatch != null && _activePointCloudBatch.count > 0)
             {
-                var newCls = PointCloudClassifier.ClassifySMRF(_activePointCloudBatch.x, _activePointCloudBatch.y, _activePointCloudBatch.z, _activePointCloudBatch.c);
+                var (newCls, status) = classifyInMemory(_activePointCloudBatch);
                 _activePointCloudBatch.c = newCls;
                 DuckDbConnectionManager.UpdateClassification(newCls);
                 PostMessageToMap(new { action = "updateClassification", classes = newCls, colorBy = "classification" });
                 _lidarClassifiedWithSmrf = true;
-                _activeLidarClassificationState = "ground";
-                TxtStatus.Text = "Ground & canopy auto-classified to ASPRS Standards (Class 2 Ground, Class 3/4/5 Veg)";
+                _activeLidarClassificationState = stateKey;
+                if (setColorByMessage) PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
+                TxtStatus.Text = status;
                 SelectClassificationColorBy();
             }
 
-            // 2. Background task to generate persistent classified file on disk & reload
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    var res = await PythonPipelineService.ExecuteTaskAsync("classify_ground", lasFile, onProgress: (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() => TxtStatus.Text = $"Classifying Ground: {pct}% {msg}");
-                    });
+                    var res = await PythonPipelineService.ExecuteTaskAsync(pythonTask, lasFile, onProgress: (pct, msg) =>
+                        Dispatcher.Invoke(() => TxtStatus.Text = $"{progressPrefix}: {pct}% {msg}"));
                     if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
                     {
                         Dispatcher.Invoke(() =>
                         {
-                            TxtStatus.Text = "Ground & canopy classified to ASPRS Standards (persistent output saved)";
+                            if (completedStatus != null) TxtStatus.Text = completedStatus;
                             if (ptLayer != null)
                             {
                                 ptLayer.FilePath = res.OutputFilePath;
@@ -148,58 +151,68 @@ namespace GeoStudio
             });
         }
 
-        internal void BtnLidarClassifyBuildings_Click(object sender, RoutedEventArgs e)
+        private void RunLidarTaskWithReport(
+            string task,
+            string lasFile,
+            string? param1,
+            string? param2,
+            string progressPrefix,
+            string errorPrefix,
+            Action<GeoStudio.Python.PipelineResult> onSuccess,
+            Action<string> onFailure)
         {
-            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
-
-            TxtStatus.Text = "Classifying building structures & rooftops...";
-
-            if (_activePointCloudBatch != null && _activePointCloudBatch.count > 0)
-            {
-                var curCls = _activePointCloudBatch.c ?? PointCloudClassifier.ClassifySMRF(_activePointCloudBatch.x, _activePointCloudBatch.y, _activePointCloudBatch.z);
-                var newCls = PointCloudClassifier.ClassifyBuildings(_activePointCloudBatch.x, _activePointCloudBatch.y, _activePointCloudBatch.z, curCls);
-                int bldgCount = 0;
-                for (int i = 0; i < newCls.Length; i++) if (newCls[i] == 6) bldgCount++;
-                if (bldgCount == 0)
-                {
-                    TxtStatus.Text = "LiDAR: 0 building structures detected (all elevated points verified as natural vegetation canopy)";
-                }
-                else
-                {
-                    TxtStatus.Text = $"LiDAR: {bldgCount:N0} building structure points classified to ASPRS Class 6 (Rooftops)";
-                }
-
-                _activePointCloudBatch.c = newCls;
-                DuckDbConnectionManager.UpdateClassification(newCls);
-                PostMessageToMap(new { action = "updateClassification", classes = newCls, colorBy = "classification" });
-                _lidarClassifiedWithSmrf = true;
-                _activeLidarClassificationState = "buildings";
-                PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
-                SelectClassificationColorBy();
-            }
-
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    var res = await PythonPipelineService.ExecuteTaskAsync("classify_buildings", lasFile, onProgress: (pct, msg) =>
+                    var res = await PythonPipelineService.ExecuteTaskAsync(
+                        task, lasFile, param1: param1, param2: param2,
+                        onProgress: (pct, msg) => Dispatcher.Invoke(() => TxtStatus.Text = $"{progressPrefix}: {pct}% {msg}"));
+                    Dispatcher.Invoke(() =>
                     {
-                        Dispatcher.Invoke(() => TxtStatus.Text = $"Classifying Buildings: {pct}% {msg}");
+                        if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
+                            onSuccess(res);
+                        else
+                            onFailure(res.ErrorMessage ?? "Unknown error");
                     });
-                    if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            if (ptLayer != null)
-                            {
-                                ptLayer.FilePath = res.OutputFilePath;
-                                ptLayer.Name = Path.GetFileName(res.OutputFilePath);
-                            }
-                        });
-                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Dispatcher.Invoke(() => TxtStatus.Text = $"{errorPrefix}: {ex.Message}");
+                }
             });
+        }
+
+        internal void BtnLidarClassifyGround_Click(object sender, RoutedEventArgs e)
+        {
+            RunLidarClassification(
+                "Running Auto-Classify Ground (SMRF / HAG)...",
+                "ground",
+                "classify_ground",
+                "Classifying Ground",
+                b => (PointCloudClassifier.ClassifySMRF(b.x, b.y, b.z, b.c), "Ground & canopy auto-classified to ASPRS Standards (Class 2 Ground, Class 3/4/5 Veg)"),
+                setColorByMessage: false,
+                completedStatus: "Ground & canopy classified to ASPRS Standards (persistent output saved)");
+        }
+
+        internal void BtnLidarClassifyBuildings_Click(object sender, RoutedEventArgs e)
+        {
+            RunLidarClassification(
+                "Classifying building structures & rooftops...",
+                "buildings",
+                "classify_buildings",
+                "Classifying Buildings",
+                b =>
+                {
+                    var curCls = b.c ?? PointCloudClassifier.ClassifySMRF(b.x, b.y, b.z);
+                    var newCls = PointCloudClassifier.ClassifyBuildings(b.x, b.y, b.z, curCls);
+                    int bldgCount = 0;
+                    for (int i = 0; i < newCls.Length; i++) if (newCls[i] == 6) bldgCount++;
+                    string msg = bldgCount == 0
+                        ? "LiDAR: 0 building structures detected (all elevated points verified as natural vegetation canopy)"
+                        : $"LiDAR: {bldgCount:N0} building structure points classified to ASPRS Class 6 (Rooftops)";
+                    return (newCls, msg);
+                });
         }
 
         internal void BtnLidarClassifyBuildingsVector_Click(object sender, RoutedEventArgs e)
@@ -212,48 +225,25 @@ namespace GeoStudio
             if (string.IsNullOrEmpty(footprintFile)) return;
 
             TxtStatus.Text = "Classifying buildings from vector footprints (WhiteboxTools)...";
-
-            _ = Task.Run(async () =>
-            {
-                try
+            RunLidarTaskWithReport(
+                "classify_buildings_vector", lasFile, footprintFile, null,
+                "Building Vector Classification", "Building classification error",
+                res =>
                 {
-                    var res = await PythonPipelineService.ExecuteTaskAsync(
-                        "classify_buildings_vector",
-                        lasFile,
-                        param1: footprintFile,
-                        onProgress: (pct, msg) =>
-                        {
-                            Dispatcher.Invoke(() => TxtStatus.Text = $"Building Vector Classification: {pct}% {msg}");
-                        });
-
-                    Dispatcher.Invoke(() =>
+                    TxtStatus.Text = "LiDAR: Building footprints classification complete (Class 6).";
+                    if (ptLayer != null)
                     {
-                        if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
-                        {
-                            TxtStatus.Text = "LiDAR: Building footprints classification complete (Class 6).";
-                            if (ptLayer != null)
-                            {
-                                ptLayer.FilePath = res.OutputFilePath;
-                                ptLayer.Name = Path.GetFileName(res.OutputFilePath);
-                            }
-                            PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
-                            MessageBox.Show($"Building classification complete!\nOutput: {res.OutputFilePath}", "Building Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
-                        }
-                        else
-                        {
-                            TxtStatus.Text = $"Building classification failed: {res.ErrorMessage}";
-                            MessageBox.Show($"Classification failed: {res.ErrorMessage}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                        }
-                    });
-                }
-                catch (Exception ex)
+                        ptLayer.FilePath = res.OutputFilePath!;
+                        ptLayer.Name = Path.GetFileName(res.OutputFilePath!);
+                    }
+                    PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
+                    MessageBox.Show($"Building classification complete!\nOutput: {res.OutputFilePath}", "Building Classifier", MessageBoxButton.OK, MessageBoxImage.Information);
+                },
+                err =>
                 {
-                    Dispatcher.Invoke(() =>
-                    {
-                        TxtStatus.Text = $"Building classification error: {ex.Message}";
-                    });
-                }
-            });
+                    TxtStatus.Text = $"Building classification failed: {err}";
+                    MessageBox.Show($"Classification failed: {err}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                });
         }
 
         internal void BtnLidarDetectTrees_Click(object sender, RoutedEventArgs e)
@@ -261,88 +251,34 @@ namespace GeoStudio
             if (!TryGetPointCloudLayer(out _, out string lasFile, "Tree Detection")) return;
 
             TxtStatus.Text = "Detecting individual tree tops and heights (Fast CHM Peak Engine)...";
-
-            _ = Task.Run(async () =>
-            {
-                try
+            RunLidarTaskWithReport(
+                "individual_tree_detection", lasFile, "1.5", "2.0",
+                "Detecting Trees", "Tree detection error",
+                res =>
                 {
-                    var res = await PythonPipelineService.ExecuteTaskAsync(
-                        "individual_tree_detection",
-                        lasFile,
-                        param1: "1.5",
-                        param2: "2.0",
-                        onProgress: (pct, msg) =>
-                        {
-                            Dispatcher.Invoke(() => TxtStatus.Text = $"Detecting Trees: {pct}% {msg}");
-                        });
-
-                    Dispatcher.Invoke(() =>
-                    {
-                        if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
-                        {
-                            TxtStatus.Text = $"Tree detection complete: {Path.GetFileName(res.OutputFilePath)}";
-                            LoadVectorFile(res.OutputFilePath, customColor: "#10B981");
-                            MessageBox.Show($"Individual tree detection complete!\nTree vector layer loaded: {Path.GetFileName(res.OutputFilePath)}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Information);
-                        }
-                        else
-                        {
-                            TxtStatus.Text = $"Tree detection failed: {res.ErrorMessage}";
-                            MessageBox.Show($"Tree detection failed: {res.ErrorMessage}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Error);
-                        }
-                    });
-                }
-                catch (Exception ex)
+                    TxtStatus.Text = $"Tree detection complete: {Path.GetFileName(res.OutputFilePath!)}";
+                    LoadVectorFile(res.OutputFilePath!, customColor: "#10B981");
+                    MessageBox.Show($"Individual tree detection complete!\nTree vector layer loaded: {Path.GetFileName(res.OutputFilePath!)}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Information);
+                },
+                err =>
                 {
-                    Dispatcher.Invoke(() =>
-                    {
-                        TxtStatus.Text = $"Tree detection error: {ex.Message}";
-                    });
-                }
-            });
+                    TxtStatus.Text = $"Tree detection failed: {err}";
+                    MessageBox.Show($"Tree detection failed: {err}", "Tree Detection", MessageBoxButton.OK, MessageBoxImage.Error);
+                });
         }
 
         internal void BtnLidarClassifyVeg_Click(object sender, RoutedEventArgs e)
         {
-            if (!TryGetPointCloudLayer(out var ptLayer, out string lasFile, "LiDAR Classifier")) return;
-
-            TxtStatus.Text = "Classifying vegetation canopy & danger trees...";
-
-            if (_activePointCloudBatch != null && _activePointCloudBatch.count > 0)
-            {
-                var curCls = _activePointCloudBatch.c ?? PointCloudClassifier.ClassifySMRF(_activePointCloudBatch.x, _activePointCloudBatch.y, _activePointCloudBatch.z);
-                var newCls = PointCloudClassifier.ClassifyVegetation(_activePointCloudBatch.x, _activePointCloudBatch.y, _activePointCloudBatch.z, curCls);
-                _activePointCloudBatch.c = newCls;
-                DuckDbConnectionManager.UpdateClassification(newCls);
-                PostMessageToMap(new { action = "updateClassification", classes = newCls, colorBy = "classification" });
-                _lidarClassifiedWithSmrf = true;
-                _activeLidarClassificationState = "veg";
-                PostMessageToMap(new { action = "setLidarColorBy", colorBy = "classification" });
-                TxtStatus.Text = "Vegetation classified into Low (3), Medium (4), and High (5) canopy";
-                SelectClassificationColorBy();
-            }
-
-            _ = Task.Run(async () =>
-            {
-                try
+            RunLidarClassification(
+                "Classifying vegetation canopy & danger trees...",
+                "veg",
+                "classify_veg",
+                "Classifying Vegetation",
+                b =>
                 {
-                    var res = await PythonPipelineService.ExecuteTaskAsync("classify_veg", lasFile, onProgress: (pct, msg) =>
-                    {
-                        Dispatcher.Invoke(() => TxtStatus.Text = $"Classifying Vegetation: {pct}% {msg}");
-                    });
-                    if (res.Success && !string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            if (ptLayer != null)
-                            {
-                                ptLayer.FilePath = res.OutputFilePath;
-                                ptLayer.Name = Path.GetFileName(res.OutputFilePath);
-                            }
-                        });
-                    }
-                }
-                catch { }
-            });
+                    var curCls = b.c ?? PointCloudClassifier.ClassifySMRF(b.x, b.y, b.z);
+                    return (PointCloudClassifier.ClassifyVegetation(b.x, b.y, b.z, curCls), "Vegetation classified into Low (3), Medium (4), and High (5) canopy");
+                });
         }
 
         internal void BtnLidarFilterClasses_Click(object sender, RoutedEventArgs e)

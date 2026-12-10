@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -14,6 +16,19 @@ namespace GeoStudio.UI.Helpers
     /// </summary>
     public static class ToolExecutionHelper
     {
+        public static string EncodeJsonParam(object options)
+        {
+            string json = JsonSerializer.Serialize(options);
+            return "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+        }
+
+        public static JsonDocument? TryParseOutput(string? outputData)
+        {
+            if (string.IsNullOrWhiteSpace(outputData)) return null;
+            try { return JsonDocument.Parse(outputData); }
+            catch { return null; }
+        }
+
         public static async Task<PipelineResult> RunPipelineAsync(
             Window owner,
             MainWindow main,

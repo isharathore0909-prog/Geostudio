@@ -4,15 +4,6 @@ function handleUpdateRasterOverview(msg) {
   const bounds = msg.bounds || (activeRasterInfo ? activeRasterInfo.bounds : null);
   if (!url || !bounds) return;
 
-  if (activeRasterInfo) {
-    activeRasterInfo.hasOverview = true;
-    activeRasterInfo.renderStartTime = performance.now();
-    if (msg.shaderMode !== undefined) activeRasterInfo.shaderMode = msg.shaderMode;
-    if (msg.palette !== undefined) activeRasterInfo.palette = msg.palette;
-    if (msg.minElev !== undefined && msg.minElev !== null) activeRasterInfo.minElev = Number(msg.minElev);
-    if (msg.maxElev !== undefined && msg.maxElev !== null) activeRasterInfo.maxElev = Number(msg.maxElev);
-  }
-
   const targetId = msg.id || (activeRasterInfo ? activeRasterInfo.id : 'default');
   const existingLayer = map.getLayers().getArray().find(l => {
     const lid = l.get('id');
@@ -42,10 +33,7 @@ function handleUpdateRasterOverview(msg) {
     hideShaderScaleWidget();
   }
 
-  const rMinX = bounds[0], rMinY = bounds[1], rMaxX = bounds[2], rMaxY = bounds[3];
-  let fullExt = (Math.abs(rMinX) <= 180 && Math.abs(rMaxX) <= 180 && Math.abs(rMinY) <= 90 && Math.abs(rMaxY) <= 90)
-    ? [Math.min(ol.proj.fromLonLat([rMinX, rMinY])[0], ol.proj.fromLonLat([rMaxX, rMaxY])[0]), Math.min(ol.proj.fromLonLat([rMinX, rMinY])[1], ol.proj.fromLonLat([rMaxX, rMaxY])[1]), Math.max(ol.proj.fromLonLat([rMinX, rMinY])[0], ol.proj.fromLonLat([rMaxX, rMaxY])[0]), Math.max(ol.proj.fromLonLat([rMinX, rMinY])[1], ol.proj.fromLonLat([rMaxX, rMaxY])[1])]
-    : [Math.min(rMinX, rMaxX), Math.min(rMinY, rMaxY), Math.max(rMinX, rMaxX), Math.max(rMinY, rMaxY)];
+  const fullExt = boundsToExtent3857(bounds);
 
   const layerName = msg.name || (existingLayer ? existingLayer.get('name') : null) || (activeRasterInfo ? activeRasterInfo.name : 'DEM');
   const zIdx = existingLayer ? existingLayer.getZIndex() : 7;
@@ -53,7 +41,7 @@ function handleUpdateRasterOverview(msg) {
     ? activeRasterInfo.opacity
     : (existingLayer ? existingLayer.getOpacity() : 1.0);
 
-  map.getLayers().getArray().filter(l => l.get('id') === 'raster_img_' + targetId || l.get('id') === targetId).forEach(l => map.removeLayer(l));
+  removeLayersById('raster_img_' + targetId, targetId);
 
   if (hiresRasterLayer) {
     hiresRasterLayer.setVisible(false);

@@ -56,12 +56,12 @@ class Sentinel1LutGrid:
         denom = np.where(l1 > l0, l1 - l0, 1.0)
         wy = np.clip((ys - l0) / denom, 0.0, 1.0)[:, np.newaxis]
 
-        out = np.empty((th, tw), dtype=np.float32)
-        for i in range(th):
-            r0 = row_cache[int(idx_lo[i])]
-            r1 = row_cache[int(idx_hi[i])]
-            out[i, :] = ((1.0 - wy[i, 0]) * r0 + wy[i, 0] * r1).astype(np.float32)
-        return out
+        row_stack = np.stack([row_cache[int(idx)] for idx in needed], axis=0)
+        inv_map = np.empty(int(needed[-1]) + 1, dtype=np.intp)
+        inv_map[needed] = np.arange(len(needed))
+        r0 = row_stack[inv_map[idx_lo]]
+        r1 = row_stack[inv_map[idx_hi]]
+        return ((1.0 - wy) * r0 + wy * r1).astype(np.float32)
 
 
 class Sentinel1AzimuthNoiseGrid:

@@ -34,17 +34,7 @@ function handleHostMessage(msg) {
       break;
     case 'zoomToExtent':
       if (msg.bounds) {
-        const minX = Math.min(msg.bounds[0], msg.bounds[2]);
-        const maxX = Math.max(msg.bounds[0], msg.bounds[2]);
-        const minY = Math.min(msg.bounds[1], msg.bounds[3]);
-        const maxY = Math.max(msg.bounds[1], msg.bounds[3]);
-        if (minX >= -180 && maxX <= 180 && minY >= -90 && maxY <= 90) {
-          const p1 = ol.proj.fromLonLat([minX, minY]);
-          const p2 = ol.proj.fromLonLat([maxX, maxY]);
-          mapView.fit([Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])], { padding: [50, 50, 50, 50], duration: 800 });
-        } else {
-          mapView.fit([minX, minY, maxX, maxY], { padding: [50, 50, 50, 50], duration: 800 });
-        }
+        mapView.fit(boundsToExtent3857(msg.bounds), { padding: [50, 50, 50, 50], duration: 800 });
       }
       break;
     case 'refresh':

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using GeoStudio.UI.Helpers;
 using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Dialogs.Common
@@ -119,7 +120,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         warp_gcps = sensor == "sentinel1" && IsTrue(v, "warp_gcps"),
                         target_srs = "EPSG:4326"
                     };
-                    return new ToolPipelineArgs("radar_backscatter", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), sensor, null, PipelineToolRunner.EncodeJsonParam(optionsObj));
+                    return new ToolPipelineArgs("radar_backscatter", v.GetValueOrDefault("input"), v.GetValueOrDefault("output"), sensor, null, ToolExecutionHelper.EncodeJsonParam(optionsObj));
                 },
                 OnSuccessAsync = async (res, v, ctx) =>
                 {

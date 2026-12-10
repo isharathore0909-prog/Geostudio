@@ -24,6 +24,14 @@ namespace GeoStudio.UI.Dialogs
 
     public partial class FindPlaceWindow : Window
     {
+        private static readonly HttpClient SharedHttpClient = CreateHttpClient();
+
+        private static HttpClient CreateHttpClient()
+        {
+            var client = new HttpClient();
+            client.DefaultRequestHeaders.Add("User-Agent", "GeoStudio-GIS/2.0");
+            return client;
+        }
         private readonly Action<double, double, double, string>? _onNavigate;
         private readonly List<PlaceItem> _allPlaces = new();
         public ObservableCollection<PlaceItem> FilteredPlaces { get; set; } = new();
@@ -104,10 +112,8 @@ namespace GeoStudio.UI.Dialogs
             TxtMatchCount.Text = "Searching OpenStreetMap Nominatim geocoder...";
             try
             {
-                using var client = new HttpClient();
-                client.DefaultRequestHeaders.Add("User-Agent", "GeoStudio-GIS/2.0");
                 string url = $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(query)}&format=json&limit=8";
-                string json = await client.GetStringAsync(url);
+                string json = await SharedHttpClient.GetStringAsync(url);
 
                 using var doc = JsonDocument.Parse(json);
                 var arr = doc.RootElement;

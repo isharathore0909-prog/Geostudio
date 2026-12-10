@@ -438,6 +438,15 @@ def _idw_points(
         dists = dists[:, np.newaxis]
         idxs = idxs[:, np.newaxis]
 
+    if skip_self_dist_eps <= 0 and (search_radius is None or search_radius <= 0):
+        exact = dists[:, 0] < 1e-9
+        safe_d = np.where(dists < 1e-9, 1.0, dists)
+        w = 1.0 / (safe_d ** power)
+        pred = np.sum(w * sz[idxs], axis=1) / np.sum(w, axis=1)
+        if np.any(exact):
+            pred[exact] = sz[idxs[exact, 0]]
+        return pred
+
     pred = np.full(len(qx), np.nan, dtype=np.float64)
     for i in range(len(qx)):
         nb_d = dists[i]

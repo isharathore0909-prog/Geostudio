@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using GeoStudio.Models;
+using GeoStudio.UI.Helpers;
 using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Dialogs.Raster
@@ -122,29 +123,28 @@ namespace GeoStudio.UI.Dialogs.Raster
                 export_probability = ChkExportProb.IsChecked == true,
                 export_vector = ChkExportVector.IsChecked == true
             };
-            string optionsParam = PipelineToolRunner.EncodeJsonParam(optionsObj);
+            string optionsParam = ToolExecutionHelper.EncodeJsonParam(optionsObj);
+            if (_main == null) return;
 
-            try
-            {
-                var result = await PipelineToolRunner.RunAsync(
-                    ActionBar,
-                    Dispatcher,
-                    task: "flood_s1",
-                    inputFile: sarPath,
-                    outputFile: outputPath,
-                    mode: "pytorch",
-                    param2: optionsParam,
-                    initialStatus: "Initializing Sentinel-1 SAR flood mapping...");
-
-                if (result.Success)
+            await ToolExecutionHelper.RunPipelineAsync(
+                owner: this,
+                main: _main,
+                actionBar: ActionBar,
+                task: "flood_s1",
+                inputFile: sarPath,
+                outputFile: outputPath,
+                mode: "pytorch",
+                param2: optionsParam,
+                runningStatus: "Initializing Sentinel-1 SAR flood mapping...",
+                loadOutputToMap: ChkLoadToMap.IsChecked == true,
+                closeOnSuccess: false,
+                onSuccessAsync: res =>
                 {
-                    ActionBar.Progress = 100;
-                    ActionBar.StatusText = "Flood mapping completed successfully!";
                     ActionBar.ActionText = "🌊 Re-run";
                     ActionBar.CancelText = "Close";
 
                     string? vectorPath = null;
-                    using var doc = PipelineToolRunner.TryParseOutput(result.OutputData);
+                    using var doc = ToolExecutionHelper.TryParseOutput(res.OutputData);
                     if (doc != null)
                     {
                         var root = doc.RootElement;
@@ -158,32 +158,13 @@ namespace GeoStudio.UI.Dialogs.Raster
                         ActionBar.StatusText = $"Complete ({method}): {areaHa:N2} ha flooded ({pct:N2}%).";
                     }
 
-                    if (ChkLoadToMap.IsChecked == true && _main != null)
+                    if (ChkLoadToMap.IsChecked == true && !string.IsNullOrEmpty(vectorPath) && File.Exists(vectorPath))
                     {
-                        if (File.Exists(outputPath))
-                        {
-                            await _main.LoadRasterFile(outputPath);
-                        }
-                        if (!string.IsNullOrEmpty(vectorPath) && File.Exists(vectorPath))
-                        {
-                            _main.LoadVectorFile(vectorPath);
-                        }
-                        Activate();
+                        _main.LoadVectorFile(vectorPath);
                     }
-                }
-                else
-                {
-                    ActionBar.StatusText = $"Flood mapping failed: {result.ErrorMessage}";
-                    MessageBox.Show($"Sentinel-1 Flood Mapping failed:\n{result.ErrorMessage}",
-                                    "Flood Mapping Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                ActionBar.IsBusy = false;
-                ActionBar.StatusText = $"Execution error: {ex.Message}";
-                MessageBox.Show($"Flood mapping error:\n{ex.Message}", "Flood Mapping Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+                    Activate();
+                    return Task.CompletedTask;
+                });
         }
 
         private void BtnCancel_Click(object sender, RoutedEventArgs e)
