@@ -95,7 +95,7 @@
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Render type" Style="{StaticResource QgisParamLabel}"/>
-                            <ComboBox Grid.Column="1" x:Name="ComboRenderType" Height="24" VerticalContentAlignment="Center" BorderBrush="#CBD5E1" Background="#FFFFFF" FontSize="11">
+                            <ComboBox Grid.Column="1" x:Name="ComboRenderType" Height="24" VerticalContentAlignment="Center" BorderBrush="#CBD5E1" Background="#FFFFFF" FontSize="11" SelectionChanged="ComboRenderType_SelectionChanged">
                                 <ComboBoxItem Content="Paletted/Unique values" Tag="paletted" IsSelected="True"/>
                                 <ComboBoxItem Content="Multiband color" Tag="multiband"/>
                                 <ComboBoxItem Content="Singleband gray" Tag="gray"/>

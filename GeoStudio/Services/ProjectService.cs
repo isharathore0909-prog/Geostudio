@@ -75,12 +75,14 @@ namespace GeoStudio.Services
                     DashPattern = layer.DashPattern,
                     PointRadius = layer.PointRadius,
                     VectorRenderType = layer.VectorRenderType,
+                    VectorSymbology = layer.VectorSymbology?.Clone(),
                     ShaderMode = layer.ShaderMode,
                     Palette = layer.Palette,
                     IsElevation = layer.IsElevation,
                     MinElevation = layer.MinElevation,
                     MaxElevation = layer.MaxElevation,
                     UseGpuAcceleration = layer.UseGpuAcceleration,
+                    RasterSymbology = layer.RasterSymbology?.Clone(),
                     IsClassificationActive = layer.IsClassificationActive
                 };
 

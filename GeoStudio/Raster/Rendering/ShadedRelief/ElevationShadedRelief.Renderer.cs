@@ -1,5 +1,7 @@
 using System;
 using System.Threading.Tasks;
+using GeoStudio.Models;
+using GeoStudio.Raster.Services;
 
 namespace GeoStudio.Raster
 {
@@ -15,7 +17,8 @@ namespace GeoStudio.Raster
             double cellY,
             double? noDataVal = null,
             string palette = "GLOBAL_MAPPER_ATLAS",
-            string shaderMode = "atlas")
+            string shaderMode = "atlas",
+            RasterSymbologyConfig? options = null)
         {
             byte[] bgra = new byte[width * height * 4];
             double dz = maxElev - minElev;
@@ -26,13 +29,16 @@ namespace GeoStudio.Raster
                              dz <= 25.0 ? 3.5 :
                              dz <= 60.0 ? 2.5 :
                              dz <= 150.0 ? 1.8 : 1.2;
+            if (options != null && options.HillshadeZFactor > 0)
+                zFactor *= options.HillshadeZFactor;
 
             double dx_m = Math.Abs(cellX) > 0 ? Math.Abs(cellX) : 1.0;
             double dy_m = Math.Abs(cellY) > 0 ? Math.Abs(cellY) : 1.0;
 
-            // Multi-directional hillshade setup: NW 315° (0.60), SW 225° (0.25), NE 45° (0.15)
-            const double altRad = 45.0 * Math.PI / 180.0;
-            const double az1Rad = 315.0 * Math.PI / 180.0;
+            double customAltDeg = options?.HillshadeAltitude ?? 45.0;
+            double customAzDeg = options?.HillshadeAzimuth ?? 315.0;
+            double altRad = customAltDeg * Math.PI / 180.0;
+            double az1Rad = customAzDeg * Math.PI / 180.0;
             const double az2Rad = 225.0 * Math.PI / 180.0;
             const double az3Rad = 45.0 * Math.PI / 180.0;
 
@@ -41,6 +47,12 @@ namespace GeoStudio.Raster
 
             string sMode = (shaderMode ?? "atlas").ToLowerInvariant();
             string pMode = (palette ?? "GLOBAL_MAPPER_ATLAS").ToLowerInvariant();
+            bool invertRamp = options?.InvertRamp ?? false;
+            bool whiteToBlack = string.Equals(options?.GrayGradient, "white_to_black", StringComparison.OrdinalIgnoreCase);
+            var (singleR, singleG, singleB, singleA) = RasterSymbologyService.ParseHexToRgba(options?.SingleColorHex ?? "#3B82F6");
+            double contourInterval = Math.Max(0.1, options?.ContourInterval ?? 25.0);
+            var (contR, contG, contB, _) = RasterSymbologyService.ParseHexToRgba(options?.ContourColorHex ?? "#334155");
+            bool isSingleDirectionalHillshade = options != null && sMode.Contains("hillshade");
 
             (float frac, byte r, byte g, byte b)[] stops;
             if (sMode.Contains("slope")) stops = SlopeStops;
@@ -110,7 +122,7 @@ namespace GeoStudio.Raster
                     double hs2 = Math.Max(0.0, sinAlt * cosSlope + cosAlt * sinSlope * Math.Cos(az2Rad - aspect));
                     double hs3 = Math.Max(0.0, sinAlt * cosSlope + cosAlt * sinSlope * Math.Cos(az3Rad - aspect));
 
-                    double rawShade = 0.55 * hs1 + 0.30 * hs2 + 0.15 * hs3;
+                    double rawShade = isSingleDirectionalHillshade ? hs1 : (0.55 * hs1 + 0.30 * hs2 + 0.15 * hs3);
                     double shaded = Math.Clamp(rawShade, 0.0, 1.0);
 
                     // MODE-SPECIFIC RENDERING:
@@ -120,6 +132,57 @@ namespace GeoStudio.Raster
                         bgra[dstIdx] = gray;
                         bgra[dstIdx + 1] = gray;
                         bgra[dstIdx + 2] = gray;
+                        bgra[dstIdx + 3] = 255;
+                        continue;
+                    }
+                    else if (sMode == "gray" || sMode == "grayscale")
+                    {
+                        double normG = Math.Clamp((val - minElev) / dz, 0.0, 1.0);
+                        if (whiteToBlack) normG = 1.0 - normG;
+                        byte gray = (byte)Math.Clamp((int)(normG * 255.0), 0, 255);
+                        bgra[dstIdx] = gray;
+                        bgra[dstIdx + 1] = gray;
+                        bgra[dstIdx + 2] = gray;
+                        bgra[dstIdx + 3] = 255;
+                        continue;
+                    }
+                    else if (sMode == "singlecolor")
+                    {
+                        bgra[dstIdx] = singleB;
+                        bgra[dstIdx + 1] = singleG;
+                        bgra[dstIdx + 2] = singleR;
+                        bgra[dstIdx + 3] = singleA;
+                        continue;
+                    }
+                    else if (sMode == "contours")
+                    {
+                        int cVal = (int)Math.Floor(val / contourInterval);
+                        int cR = (int)Math.Floor(zR / contourInterval);
+                        int cB = (int)Math.Floor(zB / contourInterval);
+                        if (cVal != cR || cVal != cB)
+                        {
+                            bool isIndex = (Math.Max(cVal, Math.Max(cR, cB)) % 5) == 0;
+                            bgra[dstIdx] = contB;
+                            bgra[dstIdx + 1] = contG;
+                            bgra[dstIdx + 2] = contR;
+                            bgra[dstIdx + 3] = (byte)(isIndex ? 255 : 185);
+                        }
+                        else
+                        {
+                            bgra[dstIdx] = 0;
+                            bgra[dstIdx + 1] = 0;
+                            bgra[dstIdx + 2] = 0;
+                            bgra[dstIdx + 3] = 0;
+                        }
+                        continue;
+                    }
+                    else if (sMode == "pseudocolor")
+                    {
+                        double normP = Math.Clamp((val - minElev) / dz, 0.0, 1.0);
+                        var (pR, pG, pB) = RasterSymbologyService.InterpolateRamp(palette ?? "Viridis", normP, invertRamp);
+                        bgra[dstIdx] = pB;
+                        bgra[dstIdx + 1] = pG;
+                        bgra[dstIdx + 2] = pR;
                         bgra[dstIdx + 3] = 255;
                         continue;
                     }

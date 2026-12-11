@@ -165,9 +165,10 @@ namespace GeoStudio.UI.Dialogs.Raster
 
         private void PickSingleColor()
         {
-            string? hex = GeoStudio.UI.Services.ColorDialogHelper.PromptColorHex("#3B82F6", this);
+            string? hex = GeoStudio.UI.Services.ColorDialogHelper.PromptColorHex(_singleColorHex, this);
             if (!string.IsNullOrEmpty(hex))
             {
+                _singleColorHex = hex;
                 var brush = (Brush)new BrushConverter().ConvertFromString(hex)!;
                 BtnSingleColorPick.Background = brush;
                 BtnSingleColorPick.Content = hex;

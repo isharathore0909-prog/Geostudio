@@ -205,6 +205,7 @@ function updateRasterLayerStyle(data) {
   const layer = map.getLayers().getArray().find(l => l.get('id') === targetId);
   if (!layer) return;
 
+  const useInterpolate = data.interpolate === true;
   const newUrl = data.imageUrl || data.imageUri;
   if (newUrl) {
     const src = layer.getSource();
@@ -213,7 +214,7 @@ function updateRasterLayerStyle(data) {
       url: newUrl + '?t=' + performance.now(),
       imageExtent: extent,
       projection: 'EPSG:3857',
-      interpolate: false
+      interpolate: useInterpolate
     });
     newSource.on('imageloadend', function () {
       map.render();
@@ -221,13 +222,19 @@ function updateRasterLayerStyle(data) {
     layer.setSource(newSource);
   }
 
-  if (data.blendMode || data.filter !== undefined) {
+  if (data.opacity !== undefined) {
+    layer.setOpacity(Number(data.opacity));
+  }
+
+  if (data.blendMode !== undefined || data.filter !== undefined) {
     updateRasterLayerRendering(data);
   }
 
   if (activeRasterInfo && activeRasterInfo.id === data.id) {
     activeRasterInfo.shaderMode = data.shaderMode;
     activeRasterInfo.palette = data.palette;
+    if (data.minElev !== undefined && data.minElev !== null) activeRasterInfo.minElev = Number(data.minElev);
+    if (data.maxElev !== undefined && data.maxElev !== null) activeRasterInfo.maxElev = Number(data.maxElev);
     if (data.isElevation !== undefined) {
       activeRasterInfo.isElevation = !!data.isElevation;
     }
@@ -251,39 +258,54 @@ function applyTerrainShader(shaderMode) {
 }
 
 // ── Layer Compositing, Filters & Blend Modes (QGIS Layer Rendering) ──
-let currentRasterBlendMode = 'source-over';
-let currentRasterFilter = '';
-
 function updateRasterLayerRendering(data) {
   if (!data) return;
+  const blendMap = { normal: 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', darken: 'darken', lighten: 'lighten', colordodge: 'color-dodge', colorburn: 'color-burn', hardlight: 'hard-light', softlight: 'soft-light', difference: 'difference', exclusion: 'exclusion' };
+  let blendMode = null;
   if (data.blendMode) {
     const k = data.blendMode.toLowerCase().replace(/\s+/g, '');
-    const m = { normal: 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', darken: 'darken', lighten: 'lighten', colordodge: 'color-dodge', colorburn: 'color-burn', hardlight: 'hard-light', softlight: 'soft-light', difference: 'difference', exclusion: 'exclusion' };
-    currentRasterBlendMode = m[k] || 'source-over';
+    blendMode = blendMap[k] || 'source-over';
   }
-  if (data.filter !== undefined) {
-    currentRasterFilter = (data.filter && data.filter !== 'none') ? data.filter : '';
-  }
+  const hasFilter = data.filter !== undefined;
+  const filterVal = (data.filter && data.filter !== 'none') ? data.filter : '';
 
-  const rasterLayers = map.getLayers().getArray().filter(l => {
-    const id = l.get('id') || '';
-    return id.startsWith('raster_img_') || id === 'hires_viewport_layer';
-  });
+  const targetId = data.layerId || data.id;
+  const allLayers = map.getLayers().getArray();
+  const targets = targetId
+    ? allLayers.filter(l => {
+        const lid = l.get('id') || '';
+        return lid === 'raster_img_' + targetId || (lid === 'raster_hires_layer' && activeRasterInfo && activeRasterInfo.id === targetId);
+      })
+    : allLayers.filter(l => {
+        const lid = l.get('id') || '';
+        return lid.startsWith('raster_img_') || lid === 'raster_hires_layer';
+      });
 
-  rasterLayers.forEach(l => {
-    l.un('prerender', rasterPreRender);
-    l.un('postrender', rasterPostRender);
-    if (currentRasterBlendMode !== 'source-over' || currentRasterFilter) {
-      l.on('prerender', rasterPreRender);
-      l.on('postrender', rasterPostRender);
-    }
-  });
+  targets.forEach(l => {
+    if (blendMode !== null) l._rasterBlendMode = blendMode;
+    if (hasFilter) l._rasterFilter = filterVal;
 
-  const canvases = document.querySelectorAll('.ol-layer canvas');
-  canvases.forEach((c, idx) => {
-    if (canvases.length === 1 || idx > 0) {
-      c.style.mixBlendMode = currentRasterBlendMode !== 'source-over' ? currentRasterBlendMode : 'normal';
-      c.style.filter = currentRasterFilter;
+    if (l._preRenderFn) l.un('prerender', l._preRenderFn);
+    if (l._postRenderFn) l.un('postrender', l._postRenderFn);
+
+    const b = l._rasterBlendMode || 'source-over';
+    const f = l._rasterFilter || '';
+    if (b !== 'source-over' || f) {
+      l._preRenderFn = function (event) {
+        const ctx = event.context;
+        if (!ctx) return;
+        ctx.save();
+        if (b !== 'source-over') ctx.globalCompositeOperation = b;
+        if (f) {
+          try { ctx.filter = f; } catch (e) {}
+        }
+      };
+      l._postRenderFn = function (event) {
+        const ctx = event.context;
+        if (ctx) ctx.restore();
+      };
+      l.on('prerender', l._preRenderFn);
+      l.on('postrender', l._postRenderFn);
     }
   });
 
@@ -292,20 +314,4 @@ function updateRasterLayerRendering(data) {
 
 function applyLayerBlendMode(modeName) {
   updateRasterLayerRendering({ blendMode: modeName });
-}
-
-function rasterPreRender(event) {
-  const ctx = event.context;
-  if (!ctx) return;
-  ctx.save();
-  if (currentRasterBlendMode !== 'source-over') ctx.globalCompositeOperation = currentRasterBlendMode;
-  if (currentRasterFilter) {
-    try { ctx.filter = currentRasterFilter; } catch (e) {}
-  }
-}
-
-function rasterPostRender(event) {
-  const ctx = event.context;
-  if (!ctx) return;
-  ctx.restore();
 }

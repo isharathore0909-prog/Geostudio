@@ -196,19 +196,43 @@ namespace GeoStudio
                 restored.DashPattern = dto.DashPattern;
                 restored.PointRadius = dto.PointRadius;
                 restored.VectorRenderType = dto.VectorRenderType;
+                restored.VectorSymbology = dto.VectorSymbology?.Clone() ?? new VectorSymbologyConfig();
+                var vCfg = restored.VectorSymbology;
+
+                if (restored.VectorRenderType == "categorized" && vCfg.Categories.Count > 0)
+                    restored.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem>(
+                        vCfg.Categories.Select((c, idx) => new GeoStudio.Raster.Services.RasterClassItem { Value = idx, Label = c.Label, ColorHex = c.ColorHex, IsVisible = c.IsVisible }));
+                else if (restored.VectorRenderType == "graduated" && vCfg.GraduatedRanges.Count > 0)
+                    restored.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem>(
+                        vCfg.GraduatedRanges.Select((g, idx) => new GeoStudio.Raster.Services.RasterClassItem { Value = idx, Label = g.Label, ColorHex = g.ColorHex, IsVisible = g.IsVisible }));
+                else if (restored.VectorRenderType == "rule" && vCfg.Rules.Count > 0)
+                    restored.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem>(
+                        vCfg.Rules.Select((r, idx) => new GeoStudio.Raster.Services.RasterClassItem { Value = idx, Label = r.Label, ColorHex = r.ColorHex, IsVisible = r.IsVisible }));
 
                 PostMessageToMap(new
                 {
                     action = "updateVectorLayerStyle",
                     id = restored.Id,
                     mode = restored.VectorRenderType,
+                    attributeField = restored.VectorRenderType == "categorized" ? vCfg.CategorizedField : (restored.VectorRenderType == "graduated" ? vCfg.GraduatedField : null),
+                    categories = vCfg.Categories.Select(c => new { value = c.Value, color = c.ColorHex, visible = c.IsVisible }).ToArray(),
+                    ranges = vCfg.GraduatedRanges.Select(g => new { min = g.Min, max = g.Max, color = g.ColorHex, visible = g.IsVisible }).ToArray(),
+                    rules = vCfg.Rules.Select(r => new { label = r.Label, expression = r.Expression, color = r.ColorHex, visible = r.IsVisible }).ToArray(),
+                    maskColor = vCfg.InvertedMaskColor,
+                    maskOpacity = vCfg.InvertedMaskOpacity,
+                    heightField = vCfg.HeightField25D,
+                    angle = vCfg.Angle25D,
+                    roofColor = vCfg.RoofColor25D,
+                    wallColor = vCfg.WallColor25D,
                     color = restored.ColorHex,
                     strokeColor = restored.ColorHex,
                     fillColor = restored.FillColorHex,
                     strokeWidth = restored.StrokeWidth,
                     fillOpacity = restored.FillOpacity,
                     dashPattern = restored.DashPattern,
+                    markerShape = vCfg.MarkerShape,
                     pointRadius = restored.PointRadius,
+                    blendMode = vCfg.BlendMode,
                     opacity = restored.Opacity
                 });
             }
@@ -217,6 +241,34 @@ namespace GeoStudio
                 if (!string.IsNullOrEmpty(dto.ShaderMode)) restored.ShaderMode = dto.ShaderMode;
                 if (!string.IsNullOrEmpty(dto.Palette)) restored.Palette = dto.Palette;
                 restored.IsElevation = dto.IsElevation;
+                if (dto.RasterSymbology != null)
+                {
+                    restored.RasterSymbology = dto.RasterSymbology.Clone();
+                    GeoStudio.Raster.Services.RasterSymbologyService.ApplyRasterSymbologyConfig(restored.FilePath, restored.RasterSymbology);
+                    if (restored.RasterSymbology.Classes.Count > 0)
+                    {
+                        restored.LulcClasses = new System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem>(
+                            restored.RasterSymbology.Classes.Where(c => c.Value != 0 && c.A > 0 && c.IsVisible)
+                            .Select(c => new GeoStudio.Raster.Services.RasterClassItem { Value = c.Value, Label = c.Label, ColorHex = c.ColorHex, R = c.R, G = c.G, B = c.B, A = c.A, IsVisible = c.IsVisible }));
+                    }
+                    var rCfg = restored.RasterSymbology;
+                    var meta = await Task.Run(() => GeoStudio.Raster.GdalOverviewGenerator.InspectAndGeneratePreview(
+                        restored.FilePath, 2048, restored.ShaderMode ?? "paletted", restored.Palette ?? "LULC"));
+                    PostMessageToMap(new
+                    {
+                        action = "updateRasterLayerStyle",
+                        id = restored.Id,
+                        layerId = restored.Id,
+                        imageUrl = meta.PreviewUrl,
+                        imageUri = meta.PreviewUrl,
+                        shaderMode = restored.ShaderMode,
+                        palette = restored.Palette,
+                        isElevation = restored.IsElevation,
+                        opacity = restored.Opacity,
+                        blendMode = rCfg.BlendMode,
+                        interpolate = rCfg.ResampleIn != "nearest"
+                    });
+                }
             }
             else if (dto.Type == LayerType.PointCloud && dto.LidarClassVisibility != null && restored.LidarClasses.Count > 0)
             {

@@ -35,44 +35,29 @@ namespace GeoStudio.UI.Dialogs.Raster
         {
             if (TxtBrightness != null && SliderBrightness != null)
                 TxtBrightness.Text = $"{SliderBrightness.Value:F0}";
-            DispatchLiveLayerRendering();
         }
 
         private void SliderContrast_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (TxtContrast != null && SliderContrast != null)
                 TxtContrast.Text = $"{SliderContrast.Value:F0}";
-            DispatchLiveLayerRendering();
         }
 
         private void SliderGamma_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (TxtGamma != null && SliderGamma != null)
                 TxtGamma.Text = $"{SliderGamma.Value:F2}";
-            DispatchLiveLayerRendering();
         }
 
         private void SliderSaturation_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (TxtSaturation != null && SliderSaturation != null)
                 TxtSaturation.Text = $"{SliderSaturation.Value:F0}";
-            DispatchLiveLayerRendering();
         }
 
-        private void ComboBlendMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            DispatchLiveLayerRendering();
-        }
-
-        private void ChkInvertColors_Click(object sender, RoutedEventArgs e)
-        {
-            DispatchLiveLayerRendering();
-        }
-
-        private void ComboGrayscale_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            DispatchLiveLayerRendering();
-        }
+        private void ComboBlendMode_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
+        private void ChkInvertColors_Click(object sender, RoutedEventArgs e) { }
+        private void ComboGrayscale_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
 
         private void BtnResetRendering_Click(object sender, RoutedEventArgs e)
         {
@@ -83,17 +68,18 @@ namespace GeoStudio.UI.Dialogs.Raster
             if (ChkInvertColors != null) ChkInvertColors.IsChecked = false;
             if (ComboBlendMode != null) ComboBlendMode.SelectedIndex = 0;
             if (ComboGrayscale != null) ComboGrayscale.SelectedIndex = 0;
-            DispatchLiveLayerRendering();
         }
 
         private void DispatchLiveLayerRendering()
         {
-            if (!IsLoaded || _main == null) return;
+            if (!IsLoaded || _isInitializing || _main == null || _layer == null) return;
             string blend = (ComboBlendMode?.SelectedItem as ComboBoxItem)?.Content as string ?? "Normal";
             string filter = BuildCssFilterString();
             _main.PostMessageToMap(new
             {
                 action = "updateRasterLayerRendering",
+                id = _layer.Id,
+                layerId = _layer.Id,
                 blendMode = blend,
                 filter = filter
             });

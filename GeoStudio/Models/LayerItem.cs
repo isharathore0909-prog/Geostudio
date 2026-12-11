@@ -49,6 +49,8 @@ namespace GeoStudio.Models
         private bool _isClassificationActive = false;
         private System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem> _lulcClasses = new();
         private bool _isLulcTreeExpanded = true;
+        private VectorSymbologyConfig _vectorSymbology = new();
+        private RasterSymbologyConfig _rasterSymbology = new();
 
         public System.Collections.ObjectModel.ObservableCollection<GeoStudio.PointCloud.LidarClassItemViewModel> LidarClasses
         {
@@ -176,6 +178,18 @@ namespace GeoStudio.Models
         {
             get => _isElevation;
             set { _isElevation = value; OnPropertyChanged(); }
+        }
+
+        public VectorSymbologyConfig VectorSymbology
+        {
+            get => _vectorSymbology;
+            set { _vectorSymbology = value ?? new(); OnPropertyChanged(); }
+        }
+
+        public RasterSymbologyConfig RasterSymbology
+        {
+            get => _rasterSymbology;
+            set { _rasterSymbology = value ?? new(); OnPropertyChanged(); }
         }
 
         public double[]? BoundingBox

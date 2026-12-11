@@ -45,6 +45,40 @@ namespace GeoStudio.Raster
             return colorLut;
         }
 
+        public static void PackBgraClassifiedInt(
+            byte[] bgra,
+            int width,
+            int height,
+            int[] intData,
+            System.Collections.Generic.Dictionary<int, uint> intLut)
+        {
+            int count = width * height;
+            for (int i = 0; i < count; i++)
+            {
+                uint col = intLut.TryGetValue(intData[i], out uint c) ? c : 0;
+                int dst = i * 4;
+                bgra[dst] = (byte)(col & 0xFF);
+                bgra[dst + 1] = (byte)((col >> 8) & 0xFF);
+                bgra[dst + 2] = (byte)((col >> 16) & 0xFF);
+                bgra[dst + 3] = (byte)((col >> 24) & 0xFF);
+            }
+        }
+
+        public static byte[] StretchFloatToByte(float[] src, double minVal, double maxVal)
+        {
+            byte[] dst = new byte[src.Length];
+            double span = maxVal - minVal;
+            if (span <= 1e-6) span = 1.0;
+            for (int i = 0; i < src.Length; i++)
+            {
+                float v = src[i];
+                if (float.IsNaN(v) || float.IsInfinity(v)) { dst[i] = 0; continue; }
+                double norm = (v - minVal) / span;
+                dst[i] = (byte)Math.Clamp((int)(norm * 255.0), 0, 255);
+            }
+            return dst;
+        }
+
         public static unsafe void PackBgra(
             byte[] bgra,
             int width,

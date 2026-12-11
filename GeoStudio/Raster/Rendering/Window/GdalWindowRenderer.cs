@@ -115,13 +115,25 @@ namespace GeoStudio.Raster
                 {
                     try { ctObj = ds.GetRasterBand(1)?.GetRasterColorTable(); } catch { }
                 }
-                bool isClassified = (ctObj != null && ctObj.GetCount() > 0) ||
+                GeoStudio.Raster.Services.RasterSymbologyService.LayerRenderOptions.TryGetValue(filePath, out var renderOpts);
+                bool hasCustomMultiband = renderOpts != null && string.Equals(renderOpts.RenderType, "multiband", StringComparison.OrdinalIgnoreCase);
+                bool hasCustomSingleBandMode = renderOpts != null && (
+                    string.Equals(renderOpts.RenderType, "pseudocolor", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(renderOpts.RenderType, "gray", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(renderOpts.RenderType, "hillshade", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(renderOpts.RenderType, "contours", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(renderOpts.RenderType, "singlecolor", StringComparison.OrdinalIgnoreCase));
+
+                bool isClassified = !hasCustomMultiband && !hasCustomSingleBandMode && (
+                                    (ctObj != null && ctObj.GetCount() > 0) ||
                                     (!string.IsNullOrEmpty(shaderMode) && shaderMode.Contains("paletted", StringComparison.OrdinalIgnoreCase)) ||
                                     (!string.IsNullOrEmpty(palette) && palette.Contains("LULC", StringComparison.OrdinalIgnoreCase)) ||
                                     filePath.Contains("LULC", StringComparison.OrdinalIgnoreCase) ||
-                                    filePath.Contains("LandCover", StringComparison.OrdinalIgnoreCase);
+                                    filePath.Contains("LandCover", StringComparison.OrdinalIgnoreCase));
 
-                bool isElevation = !isClassified && (ElevationShadedRelief.IsElevationRaster(ds, filePath) ||
+                bool isElevation = !isClassified && !hasCustomMultiband && (
+                                   hasCustomSingleBandMode ||
+                                   ElevationShadedRelief.IsElevationRaster(ds, filePath) ||
                                    isSpectral ||
                                    (!string.IsNullOrEmpty(shaderMode) && shaderMode != "none" && !shaderMode.Contains("paletted", StringComparison.OrdinalIgnoreCase) && ds.RasterCount == 1));
 
@@ -135,8 +147,10 @@ namespace GeoStudio.Raster
                         b1.ReadRaster(xOff, yOff, safeWinW, safeWinH, floatBuf, targetW, targetH, 0, 0);
                         b1.GetNoDataValue(out double noDataVal, out int hasNoData);
 
-                        var (minElev, maxElev) = ElevationShadedRelief.GetElevationStats(ds);
-                        if (isSpectral && (minElev >= maxElev || minElev < -100 || maxElev > 100))
+                        var (minElev, maxElev) = renderOpts?.StretchMin != null && renderOpts?.StretchMax != null
+                            ? (renderOpts.StretchMin.Value, renderOpts.StretchMax.Value)
+                            : ElevationShadedRelief.GetElevationStats(ds);
+                        if (isSpectral && renderOpts?.StretchMin == null && (minElev >= maxElev || minElev < -100 || maxElev > 100))
                         {
                             minElev = -1.0;
                             maxElev = 1.0;
@@ -152,12 +166,16 @@ namespace GeoStudio.Raster
                             cellY *= 111320.0;
                         }
 
-                        string effectiveShader = isSpectral && (string.IsNullOrEmpty(shaderMode) || shaderMode == "atlas")
-                            ? (spectralFromPath?.ToLowerInvariant() ?? "ndwi")
-                            : (string.IsNullOrEmpty(shaderMode) ? "atlas" : shaderMode);
-                        string effectivePalette = isSpectral && (string.IsNullOrEmpty(palette) || palette == "GLOBAL_MAPPER_ATLAS")
-                            ? effectiveShader.ToUpperInvariant()
-                            : (string.IsNullOrEmpty(palette) ? "GLOBAL_MAPPER_ATLAS" : palette);
+                        string effectiveShader = hasCustomSingleBandMode
+                            ? renderOpts!.RenderType
+                            : (isSpectral && (string.IsNullOrEmpty(shaderMode) || shaderMode == "atlas")
+                                ? (spectralFromPath?.ToLowerInvariant() ?? "ndwi")
+                                : (string.IsNullOrEmpty(shaderMode) ? "atlas" : shaderMode));
+                        string effectivePalette = hasCustomSingleBandMode
+                            ? (renderOpts!.ColorRamp ?? "Viridis")
+                            : (isSpectral && (string.IsNullOrEmpty(palette) || palette == "GLOBAL_MAPPER_ATLAS")
+                                ? effectiveShader.ToUpperInvariant()
+                                : (string.IsNullOrEmpty(palette) ? "GLOBAL_MAPPER_ATLAS" : palette));
 
                         bgra = ElevationShadedRelief.Render3DShadedReliefBgra(
                             floatBuf, targetW, targetH,
@@ -165,7 +183,8 @@ namespace GeoStudio.Raster
                             cellX, cellY,
                             hasNoData != 0 ? noDataVal : null,
                             effectivePalette,
-                            effectiveShader);
+                            effectiveShader,
+                            renderOpts);
                     }
                 }
                 else
@@ -175,9 +194,9 @@ namespace GeoStudio.Raster
                     byte[] bData = new byte[targetW * targetH];
                     byte[]? aData = bands >= 4 ? new byte[targetW * targetH] : null;
 
-                    int rBand = 1;
-                    int gBand = Math.Min(2, bands);
-                    int bBand = Math.Min(3, bands);
+                    int rBand = Math.Clamp(renderOpts?.RedBand ?? 1, 1, bands);
+                    int gBand = Math.Clamp(renderOpts?.GreenBand ?? Math.Min(2, bands), 1, bands);
+                    int bBand = Math.Clamp(renderOpts?.BlueBand ?? Math.Min(3, bands), 1, bands);
 
                     {
                         var b1 = ds.GetRasterBand(rBand);
@@ -214,9 +233,24 @@ namespace GeoStudio.Raster
                                 int ovrWinW = Math.Clamp((int)Math.Ceiling((double)winW / fullW * ovrFullW), 1, ovrFullW - ovrXOff);
                                 int ovrWinH = Math.Clamp((int)Math.Ceiling((double)winH / fullH * ovrFullH), 1, ovrFullH - ovrYOff);
 
-                                rBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, rData, targetW, targetH, 0, 0);
-                                gBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, gData, targetW, targetH, 0, 0);
-                                bBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, bData, targetW, targetH, 0, 0);
+                                if (hasCustomMultiband && renderOpts != null)
+                                {
+                                    float[] rF = new float[targetW * targetH];
+                                    float[] gF = new float[targetW * targetH];
+                                    float[] bF = new float[targetW * targetH];
+                                    rBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, rF, targetW, targetH, 0, 0);
+                                    gBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, gF, targetW, targetH, 0, 0);
+                                    bBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, bF, targetW, targetH, 0, 0);
+                                    rData = GdalBgraHelper.StretchFloatToByte(rF, renderOpts.RedMin, renderOpts.RedMax);
+                                    gData = GdalBgraHelper.StretchFloatToByte(gF, renderOpts.GreenMin, renderOpts.GreenMax);
+                                    bData = GdalBgraHelper.StretchFloatToByte(bF, renderOpts.BlueMin, renderOpts.BlueMax);
+                                }
+                                else
+                                {
+                                    rBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, rData, targetW, targetH, 0, 0);
+                                    gBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, gData, targetW, targetH, 0, 0);
+                                    bBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, bData, targetW, targetH, 0, 0);
+                                }
                                 if (aBandObj != null && aData != null)
                                     aBandObj.ReadRaster(ovrXOff, ovrYOff, ovrWinW, ovrWinH, aData, targetW, targetH, 0, 0);
                             }
@@ -240,9 +274,24 @@ namespace GeoStudio.Raster
 
                             int safeWinW = Math.Min(winW, fullW - xOff);
                             int safeWinH = Math.Min(winH, fullH - yOff);
-                            rBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, rData, targetW, targetH, 0, 0);
-                            gBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, gData, targetW, targetH, 0, 0);
-                            bBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, bData, targetW, targetH, 0, 0);
+                            if (hasCustomMultiband && renderOpts != null)
+                            {
+                                float[] rF = new float[targetW * targetH];
+                                float[] gF = new float[targetW * targetH];
+                                float[] bF = new float[targetW * targetH];
+                                rBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, rF, targetW, targetH, 0, 0);
+                                gBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, gF, targetW, targetH, 0, 0);
+                                bBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, bF, targetW, targetH, 0, 0);
+                                rData = GdalBgraHelper.StretchFloatToByte(rF, renderOpts.RedMin, renderOpts.RedMax);
+                                gData = GdalBgraHelper.StretchFloatToByte(gF, renderOpts.GreenMin, renderOpts.GreenMax);
+                                bData = GdalBgraHelper.StretchFloatToByte(bF, renderOpts.BlueMin, renderOpts.BlueMax);
+                            }
+                            else
+                            {
+                                rBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, rData, targetW, targetH, 0, 0);
+                                gBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, gData, targetW, targetH, 0, 0);
+                                bBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, bData, targetW, targetH, 0, 0);
+                            }
                             if (aBandObj != null && aData != null)
                                 aBandObj.ReadRaster(xOff, yOff, safeWinW, safeWinH, aData, targetW, targetH, 0, 0);
                         }
@@ -250,8 +299,19 @@ namespace GeoStudio.Raster
 
                     bgra = new byte[targetW * targetH * 4];
 
-                    uint[]? colorLut = (isClassified && bands == 1) ? GdalBgraHelper.BuildColorLut(filePath, ctObj) : null;
-                    GdalBgraHelper.PackBgra(bgra, targetW, targetH, bands, isClassified, colorLut, rData, gData, bData, aData);
+                    if (isClassified && bands == 1 && GeoStudio.Raster.Services.RasterSymbologyService.LayerCustomIntLuts.TryGetValue(filePath, out var intLut) && System.Linq.Enumerable.Any(intLut.Keys, k => k < 0 || k >= 256))
+                    {
+                        int[] intData = new int[targetW * targetH];
+                        int safeWinW = Math.Min(winW, fullW - xOff);
+                        int safeWinH = Math.Min(winH, fullH - yOff);
+                        ds.GetRasterBand(1).ReadRaster(xOff, yOff, safeWinW, safeWinH, intData, targetW, targetH, 0, 0);
+                        GdalBgraHelper.PackBgraClassifiedInt(bgra, targetW, targetH, intData, intLut);
+                    }
+                    else
+                    {
+                        uint[]? colorLut = (isClassified && bands == 1) ? GdalBgraHelper.BuildColorLut(filePath, ctObj) : null;
+                        GdalBgraHelper.PackBgra(bgra, targetW, targetH, bands, isClassified, colorLut, rData, gData, bData, aData);
+                    }
                 }
 
                 return GdalWindowWriter.SavePngAndComputeResult(bgra, targetW, targetH, gt, xOff, xEnd, yOff, yEnd, ctTo4326, fullH, flipPositiveY);
