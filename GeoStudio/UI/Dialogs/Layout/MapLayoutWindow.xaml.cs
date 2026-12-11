@@ -28,9 +28,13 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         // Live WebView2 Map Frame state
         private WebView2? _mapWebView;
+        private System.Windows.Controls.Image? _mapSnapshotImage;
+        private Canvas? _mapGridOverlay;
+        private Grid? _mapInnerGrid;
         private Border? _mapOverlayCatcher;
         private Grid? _mapFrameContainer;
         private bool _isMapWebViewReady = false;
+        private int _snapshotVersion = 0;
         private double[]? _mapCenter;
         private double? _mapResolution;
 
@@ -53,6 +57,20 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             Loaded += MapLayoutWindow_Loaded;
             KeyDown += MapLayoutWindow_KeyDown;
+            Closed += MapLayoutWindow_Closed;
+        }
+
+        private void MapLayoutWindow_Closed(object? sender, EventArgs e)
+        {
+            if (_mapWebView != null)
+            {
+                if (_mapWebView.CoreWebView2 != null)
+                {
+                    _mapWebView.CoreWebView2.WebMessageReceived -= MapWebView_WebMessageReceived;
+                }
+                _mapWebView.Dispose();
+                _mapWebView = null;
+            }
         }
 
         private void MapLayoutWindow_Loaded(object sender, RoutedEventArgs e)
@@ -62,7 +80,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             _mapResolution = cam.Resolution;
 
             ApplyTemplate("A4 Landscape Classic");
-            FitPageToViewport();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(FitPageToViewport));
         }
 
         private void MapLayoutWindow_KeyDown(object sender, KeyEventArgs e)
@@ -87,12 +105,23 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         public void SyncFromMainMap()
         {
+            var mapFrame = Elements.FirstOrDefault(e => e.Kind == LayoutItemKind.MapFrame);
+            if (mapFrame?.LockMapExtent == true)
+            {
+                // Keep locked extent, but still sync layers/symbology and refresh legend/dynamic text
+                ReplayMapLayersOnly();
+                RefreshDynamicElements();
+                _ = ScheduleMapSnapshotCaptureAsync(350);
+                return;
+            }
+
             var cam = _mainWindow.GetLastCameraState();
             if (cam.Center != null) _mapCenter = cam.Center;
             if (cam.Resolution.HasValue) _mapResolution = cam.Resolution;
 
             ReplayMapLayersAndCamera();
             RefreshDynamicElements();
+            _ = ScheduleMapSnapshotCaptureAsync(350);
         }
 
         private double PageWidthMm => _isLandscape ? Math.Max(_pagePreset.WidthMm, _pagePreset.HeightMm) : Math.Min(_pagePreset.WidthMm, _pagePreset.HeightMm);
@@ -127,10 +156,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
             else if (templateName == "Portrait Report")
             {
+                _pagePreset = PagePreset.All.First(p => p.Name == "A4");
+                CmbPageSize.SelectedItem = "A4";
                 _isLandscape = false;
                 CmbOrientation.SelectedIndex = 1;
             }
-            else if (templateName == "A4 Landscape Classic")
+            else if (templateName == "A4 Landscape Classic" || templateName == "Clean Map + Legend")
             {
                 _pagePreset = PagePreset.All.First(p => p.Name == "A4");
                 CmbPageSize.SelectedItem = "A4";

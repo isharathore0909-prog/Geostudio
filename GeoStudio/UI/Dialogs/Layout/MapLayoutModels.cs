@@ -38,6 +38,13 @@ namespace GeoStudio.UI.Dialogs.Layout
         Double
     }
 
+    public enum LegendPatchShape
+    {
+        Rounded,
+        Rectangle,
+        Circle
+    }
+
     public sealed record PagePreset(string Name, double WidthMm, double HeightMm)
     {
         public static readonly IReadOnlyList<PagePreset> All = new[]
@@ -75,6 +82,10 @@ namespace GeoStudio.UI.Dialogs.Layout
         private string _scaleBarUnits = "km";
         private string _imagePath = "";
         private bool _syncLegendToMainMap = true;
+        private bool _showLegendTitle = true;
+        private int _legendColumns = 1;
+        private LegendPatchShape _legendPatchShape = LegendPatchShape.Rounded;
+        private bool _showElevationRamp = true;
         private bool _lockMapExtent = false;
 
         public string Id { get; } = Guid.NewGuid().ToString("N")[..8];
@@ -107,6 +118,12 @@ namespace GeoStudio.UI.Dialogs.Layout
         public string ScaleBarUnits { get => _scaleBarUnits; set => SetField(ref _scaleBarUnits, value); }
         public string ImagePath { get => _imagePath; set => SetField(ref _imagePath, value); }
         public bool SyncLegendToMainMap { get => _syncLegendToMainMap; set => SetField(ref _syncLegendToMainMap, value); }
+        public bool ShowLegendTitle { get => _showLegendTitle; set => SetField(ref _showLegendTitle, value); }
+        public int LegendColumns { get => _legendColumns; set => SetField(ref _legendColumns, Math.Clamp(value, 1, 3)); }
+        public LegendPatchShape LegendPatchShape { get => _legendPatchShape; set => SetField(ref _legendPatchShape, value); }
+        public bool ShowElevationRamp { get => _showElevationRamp; set => SetField(ref _showElevationRamp, value); }
+        public HashSet<string> ExcludedLegendLayerIds { get; } = new();
+        public Dictionary<string, string> LegendLabelOverrides { get; } = new();
         public bool LockMapExtent { get => _lockMapExtent; set => SetField(ref _lockMapExtent, value); }
 
         public string KindBadge => Kind switch

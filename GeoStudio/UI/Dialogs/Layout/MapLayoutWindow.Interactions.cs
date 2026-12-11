@@ -128,19 +128,40 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void PageCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (!_isDragging) return;
+            bool wasResize = _resizeHandle != null;
             _isDragging = false;
             _resizeHandle = null;
             SnapGuideCanvas.Children.Clear();
             PageCanvas.ReleaseMouseCapture();
-            if (_selectedElement?.Kind == LayoutItemKind.MapFrame)
+
+            if (_selectedElement?.Kind == LayoutItemKind.MapFrame && wasResize)
+            {
+                RefreshMapGridOverlay(_selectedElement);
+                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+            }
+            else if (_selectedElement != null && wasResize &&
+                     _selectedElement.Kind is LayoutItemKind.ScaleBar or LayoutItemKind.Legend)
+            {
                 RefreshElementVisual(_selectedElement);
+            }
         }
 
         private (double X, double Y) SnapPosition(double xMm, double yMm, double wMm, double hMm)
         {
             const double tol = 2.5;
-            double[] xTargets = { MarginMm, PageWidthMm / 2.0, PageWidthMm - MarginMm };
-            double[] yTargets = { MarginMm, PageHeightMm / 2.0, PageHeightMm - MarginMm };
+            var xTargets = new System.Collections.Generic.List<double> { MarginMm, PageWidthMm / 2.0, PageWidthMm - MarginMm };
+            var yTargets = new System.Collections.Generic.List<double> { MarginMm, PageHeightMm / 2.0, PageHeightMm - MarginMm };
+
+            foreach (var other in Elements)
+            {
+                if (!other.IsVisible || ReferenceEquals(other, _selectedElement)) continue;
+                xTargets.Add(other.XMm);
+                xTargets.Add(other.XMm + other.WidthMm / 2.0);
+                xTargets.Add(other.XMm + other.WidthMm);
+                yTargets.Add(other.YMm);
+                yTargets.Add(other.YMm + other.HeightMm / 2.0);
+                yTargets.Add(other.YMm + other.HeightMm);
+            }
 
             foreach (double tx in xTargets)
             {
@@ -152,6 +173,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 if (Math.Abs(yMm - ty) < tol) { yMm = ty; DrawSnapLine(0, ty * MmToPx, PageWidthMm * MmToPx, ty * MmToPx); break; }
                 if (Math.Abs((yMm + hMm) - ty) < tol) { yMm = ty - hMm; DrawSnapLine(0, ty * MmToPx, PageWidthMm * MmToPx, ty * MmToPx); break; }
+                if (Math.Abs((yMm + hMm / 2.0) - ty) < tol) { yMm = ty - hMm / 2.0; DrawSnapLine(0, ty * MmToPx, PageWidthMm * MmToPx, ty * MmToPx); break; }
             }
             return (xMm, yMm);
         }

@@ -39,6 +39,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
                 PropLockExtent.IsChecked = _selectedElement.LockMapExtent;
                 PropGridStyle.SelectedIndex = (int)_selectedElement.GridStyle;
+                PropGridInterval.Text = _selectedElement.GridInterval.ToString("0.####");
                 PropShowGridLines.IsChecked = _selectedElement.ShowGridLines;
                 PropShowGridLabels.IsChecked = _selectedElement.ShowGridLabels;
 
@@ -49,7 +50,19 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropScaleStyle.SelectedIndex = (int)_selectedElement.ScaleBarStyle;
                 PropScaleUnits.SelectedIndex = _selectedElement.ScaleBarUnits == "m" ? 1 : (_selectedElement.ScaleBarUnits == "mi" ? 2 : 0);
                 PropNorthStyle.SelectedIndex = (int)_selectedElement.NorthArrowStyle;
+                PropLegendTitle.Text = _selectedElement.Text;
+                PropLegendShowTitle.IsChecked = _selectedElement.ShowLegendTitle;
+                PropLegendFontSize.Text = _selectedElement.FontSize.ToString("0.#");
+                PropLegendColumns.SelectedIndex = Math.Clamp(_selectedElement.LegendColumns - 1, 0, 2);
+                PropLegendPatchShape.SelectedIndex = (int)_selectedElement.LegendPatchShape;
+                PropLegendBgColor.Text = _selectedElement.BackgroundHex;
+                PropLegendFgColor.Text = _selectedElement.ForegroundHex;
                 PropLegendAutoSync.IsChecked = _selectedElement.SyncLegendToMainMap;
+                PropLegendShowRamp.IsChecked = _selectedElement.ShowElevationRamp;
+                if (_selectedElement.Kind == LayoutItemKind.Legend)
+                {
+                    PopulateLegendLayerControls(_selectedElement);
+                }
             }
             else
             {
@@ -91,8 +104,18 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void BtnExitMapActivation_Click(object sender, RoutedEventArgs e) => SetMapActivated(false);
 
-        private void SetMapActivated(bool active)
+        private async void SetMapActivated(bool active)
         {
+            var mapFrame = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
+            if (active && mapFrame?.LockMapExtent == true)
+            {
+                _isUpdatingUi = true;
+                TglActivateMap.IsChecked = false;
+                _isUpdatingUi = false;
+                TxtStatusScale.Text = "Map Extent Locked (unlock in Properties to pan/zoom)";
+                return;
+            }
+
             _isMapActivated = active;
             _isUpdatingUi = true;
             TglActivateMap.IsChecked = active;
@@ -102,14 +125,44 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (_mapOverlayCatcher != null)
                 _mapOverlayCatcher.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
 
-            UpdateSelectionOverlay();
+            if (active)
+            {
+                if (_mapWebView != null) _mapWebView.Visibility = Visibility.Visible;
+                if (_mapSnapshotImage != null) _mapSnapshotImage.Visibility = Visibility.Collapsed;
+                UpdateSelectionOverlay();
+            }
+            else
+            {
+                UpdateSelectionOverlay();
+                await CaptureMapSnapshotAsync();
+                if (!_isMapActivated)
+                {
+                    if (_mapSnapshotImage != null) _mapSnapshotImage.Visibility = Visibility.Visible;
+                    if (_mapWebView != null) _mapWebView.Visibility = Visibility.Hidden;
+                }
+            }
         }
 
         private void BtnSyncFromMainMap_Click(object sender, RoutedEventArgs e) => SyncFromMainMap();
 
+        private void UpdateScaleComboText(double scaleDenom)
+        {
+            if (CmbMapScale == null || scaleDenom <= 0) return;
+            _isUpdatingUi = true;
+            CmbMapScale.Text = $"1:{scaleDenom:N0}";
+            _isUpdatingUi = false;
+        }
+
         private void CmbMapScale_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isUpdatingUi || !IsLoaded || !_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
+            var mapFrame = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
+            if (mapFrame?.LockMapExtent == true)
+            {
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                return;
+            }
+
             if (CmbMapScale.SelectedItem is ComboBoxItem item && item.Content is string text && text.StartsWith("1:") &&
                 double.TryParse(text[2..].Replace(",", ""), out double denom) && _mapCenter != null)
             {
@@ -117,6 +170,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 _mapResolution = res;
                 _mapWebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "syncCamera", center = _mapCenter, resolution = res }));
                 RefreshDynamicElements();
+                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
             }
         }
 
@@ -208,6 +262,11 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (double.TryParse(PropH.Text, out double h)) _selectedElement.HeightMm = h;
             PositionVisual(_elementContainers[_selectedElement.Id], _selectedElement);
             UpdateSelectionOverlay();
+            if (_selectedElement.Kind == LayoutItemKind.MapFrame)
+            {
+                RefreshMapGridOverlay(_selectedElement);
+                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+            }
         }
 
         private void PropAppearance_LostFocus(object sender, RoutedEventArgs e)
@@ -223,9 +282,13 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.MapFrame) return;
             _selectedElement.LockMapExtent = PropLockExtent.IsChecked == true;
             _selectedElement.GridStyle = (MapGridStyle)Math.Max(0, PropGridStyle.SelectedIndex);
+            if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0)
+            {
+                _selectedElement.GridInterval = interval;
+            }
             _selectedElement.ShowGridLines = PropShowGridLines.IsChecked == true;
             _selectedElement.ShowGridLabels = PropShowGridLabels.IsChecked == true;
-            RefreshElementVisual(_selectedElement);
+            RefreshMapGridOverlay(_selectedElement);
         }
 
         private void PropText_Changed(object sender, RoutedEventArgs e)
@@ -267,8 +330,109 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void PropLegend_Changed(object sender, RoutedEventArgs e)
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            _selectedElement.ShowLegendTitle = PropLegendShowTitle.IsChecked == true;
+            _selectedElement.LegendColumns = Math.Max(1, PropLegendColumns.SelectedIndex + 1);
+            _selectedElement.LegendPatchShape = (LegendPatchShape)Math.Max(0, PropLegendPatchShape.SelectedIndex);
             _selectedElement.SyncLegendToMainMap = PropLegendAutoSync.IsChecked == true;
+            _selectedElement.ShowElevationRamp = PropLegendShowRamp.IsChecked == true;
+            PopulateLegendLayerControls(_selectedElement);
             RefreshElementVisual(_selectedElement);
+        }
+
+        private void PropLegendTitle_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            _selectedElement.Text = PropLegendTitle.Text;
+            RefreshElementVisual(_selectedElement);
+        }
+
+        private void PropLegendAppearance_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            if (double.TryParse(PropLegendFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
+            if (!string.IsNullOrWhiteSpace(PropLegendBgColor.Text)) _selectedElement.BackgroundHex = PropLegendBgColor.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(PropLegendFgColor.Text)) _selectedElement.ForegroundHex = PropLegendFgColor.Text.Trim();
+            RefreshElementVisual(_selectedElement);
+        }
+
+        private void PopulateLegendLayerControls(LayoutElementModel legendModel)
+        {
+            PanelLegendLayers.Children.Clear();
+            var layers = legendModel.SyncLegendToMainMap
+                ? _mainWindow.Layers.Where(l => l.IsVisible).ToList()
+                : _mainWindow.Layers.ToList();
+
+            if (layers.Count == 0)
+            {
+                PanelLegendLayers.Children.Add(new TextBlock
+                {
+                    Text = "(No layers available)",
+                    FontSize = 11,
+                    FontStyle = FontStyles.Italic,
+                    Foreground = MapLayoutElementRenderer.ColorBrush(100, 116, 139)
+                });
+                return;
+            }
+
+            foreach (var layer in layers)
+            {
+                var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                var cb = new CheckBox
+                {
+                    IsChecked = !legendModel.ExcludedLegendLayerIds.Contains(layer.Id),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    ToolTip = "Include layer in legend"
+                };
+                string layerId = layer.Id;
+                cb.Checked += (_, _) =>
+                {
+                    legendModel.ExcludedLegendLayerIds.Remove(layerId);
+                    RefreshElementVisual(legendModel);
+                };
+                cb.Unchecked += (_, _) =>
+                {
+                    legendModel.ExcludedLegendLayerIds.Add(layerId);
+                    RefreshElementVisual(legendModel);
+                };
+                Grid.SetColumn(cb, 0);
+                row.Children.Add(cb);
+
+                string currentLabel = legendModel.LegendLabelOverrides.TryGetValue(layerId, out var ov) && !string.IsNullOrWhiteSpace(ov)
+                    ? ov
+                    : layer.Name;
+                var tb = new TextBox
+                {
+                    Text = currentLabel,
+                    FontSize = 11,
+                    Padding = new Thickness(4, 2, 4, 2),
+                    BorderBrush = MapLayoutElementRenderer.ColorBrush(203, 213, 225),
+                    BorderThickness = new Thickness(1),
+                    ToolTip = "Custom legend label (clear to reset)"
+                };
+                string defaultName = layer.Name;
+                tb.LostFocus += (_, _) =>
+                {
+                    string val = tb.Text.Trim();
+                    if (string.IsNullOrEmpty(val) || val == defaultName)
+                    {
+                        legendModel.LegendLabelOverrides.Remove(layerId);
+                        tb.Text = defaultName;
+                    }
+                    else
+                    {
+                        legendModel.LegendLabelOverrides[layerId] = val;
+                    }
+                    RefreshElementVisual(legendModel);
+                };
+                Grid.SetColumn(tb, 1);
+                row.Children.Add(tb);
+
+                PanelLegendLayers.Children.Add(row);
+            }
         }
     }
 }

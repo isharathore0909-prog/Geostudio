@@ -32,6 +32,88 @@ namespace GeoStudio.UI.Dialogs.Layout
             double halfW = (w * 0.5) * res;
             double halfH = (h * 0.5) * res;
 
+            var dash = model.GridStyle == MapGridStyle.Graticule ? new DoubleCollection { 4, 3 } : null;
+            var labelBg = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
+
+            if (model.GridStyle == MapGridStyle.Graticule)
+            {
+                double lonMin = MercatorToLon(cx - halfW);
+                double lonMax = MercatorToLon(cx + halfW);
+                double latMin = MercatorToLat(cy - halfH);
+                double latMax = MercatorToLat(cy + halfH);
+                double step = model.GridInterval;
+
+                if (step > 0 && (lonMax - lonMin) / step is >= 1 and <= 16 && (latMax - latMin) / step is >= 1 and <= 16)
+                {
+                    for (double lon = Math.Ceiling(lonMin / step) * step; lon < lonMax; lon += step)
+                    {
+                        double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
+                        if (xPx <= 2 || xPx >= w - 2) continue;
+                        if (model.ShowGridLines)
+                            gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
+                        if (model.ShowGridLabels)
+                        {
+                            var lbl = new TextBlock { Text = FormatLon(lon), FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
+                            Canvas.SetLeft(lbl, xPx - 18);
+                            Canvas.SetTop(lbl, 2);
+                            gridCanvas.Children.Add(lbl);
+                        }
+                    }
+
+                    for (double lat = Math.Ceiling(latMin / step) * step; lat < latMax; lat += step)
+                    {
+                        double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
+                        if (yPx <= 2 || yPx >= h - 2) continue;
+                        if (model.ShowGridLines)
+                            gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
+                        if (model.ShowGridLabels)
+                        {
+                            var lbl = new TextBlock { Text = FormatLat(lat), FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
+                            Canvas.SetLeft(lbl, 2);
+                            Canvas.SetTop(lbl, yPx - 6);
+                            gridCanvas.Children.Add(lbl);
+                        }
+                    }
+                    return gridCanvas;
+                }
+            }
+            else if (model.GridStyle == MapGridStyle.MetricGrid && model.GridInterval > 1 && (2 * halfW) / model.GridInterval is >= 1 and <= 16)
+            {
+                double xMin = cx - halfW, xMax = cx + halfW;
+                double yMin = cy - halfH, yMax = cy + halfH;
+                double step = model.GridInterval;
+
+                for (double wx = Math.Ceiling(xMin / step) * step; wx < xMax; wx += step)
+                {
+                    double xPx = ((wx - xMin) / Math.Max(1e-6, xMax - xMin)) * w;
+                    if (xPx <= 2 || xPx >= w - 2) continue;
+                    if (model.ShowGridLines)
+                        gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7 });
+                    if (model.ShowGridLabels)
+                    {
+                        var lbl = new TextBlock { Text = $"{wx:0}m", FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
+                        Canvas.SetLeft(lbl, xPx - 18);
+                        Canvas.SetTop(lbl, 2);
+                        gridCanvas.Children.Add(lbl);
+                    }
+                }
+                for (double wy = Math.Ceiling(yMin / step) * step; wy < yMax; wy += step)
+                {
+                    double yPx = ((yMax - wy) / Math.Max(1e-6, yMax - yMin)) * h;
+                    if (yPx <= 2 || yPx >= h - 2) continue;
+                    if (model.ShowGridLines)
+                        gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7 });
+                    if (model.ShowGridLabels)
+                    {
+                        var lbl = new TextBlock { Text = $"{wy:0}m", FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
+                        Canvas.SetLeft(lbl, 2);
+                        Canvas.SetTop(lbl, yPx - 6);
+                        gridCanvas.Children.Add(lbl);
+                    }
+                }
+                return gridCanvas;
+            }
+
             for (int i = 1; i < divisions; i++)
             {
                 double frac = (double)i / divisions;
@@ -40,7 +122,6 @@ namespace GeoStudio.UI.Dialogs.Layout
 
                 if (model.ShowGridLines)
                 {
-                    var dash = model.GridStyle == MapGridStyle.Graticule ? new DoubleCollection { 4, 3 } : null;
                     gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
                     gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
                 }
@@ -53,7 +134,6 @@ namespace GeoStudio.UI.Dialogs.Layout
                     string xLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLon(MercatorToLon(wx)) : $"{wx:0}m";
                     string yLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLat(MercatorToLat(wy)) : $"{wy:0}m";
 
-                    var labelBg = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
                     var topLbl = new TextBlock { Text = xLabel, FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
                     Canvas.SetLeft(topLbl, xPx - 18);
                     Canvas.SetTop(topLbl, 2);
@@ -77,6 +157,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 BorderBrush = ParseBrush(model.BorderHex, Colors.Transparent),
                 BorderThickness = new Thickness(model.BorderThickness),
                 Padding = new Thickness(4, 2, 4, 2),
+                ClipToBounds = true,
                 Child = new TextBlock
                 {
                     Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution),
@@ -84,6 +165,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                     FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
                     Foreground = ParseBrush(model.ForegroundHex, Color.FromRgb(15, 23, 42)),
                     TextWrapping = TextWrapping.Wrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center
                 }
             };
@@ -91,20 +173,28 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         public static FrameworkElement BuildLegendVisual(LayoutElementModel model, IEnumerable<LayerItem> allLayers)
         {
-            var stack = new StackPanel { Margin = new Thickness(6) };
-            stack.Children.Add(new TextBlock
-            {
-                Text = string.IsNullOrWhiteSpace(model.Text) ? "LEGEND" : model.Text,
-                FontSize = model.FontSize + 1,
-                FontWeight = FontWeights.Bold,
-                Foreground = ColorBrush(15, 23, 42),
-                Margin = new Thickness(0, 0, 0, 5)
-            });
+            var fgBrush = ParseBrush(model.ForegroundHex, Color.FromRgb(15, 23, 42));
+            var outer = new StackPanel { Margin = new Thickness(6) };
 
-            var layers = model.SyncLegendToMainMap ? allLayers.Where(l => l.IsVisible).ToList() : allLayers.ToList();
+            if (model.ShowLegendTitle && !string.IsNullOrWhiteSpace(model.Text))
+            {
+                outer.Children.Add(new TextBlock
+                {
+                    Text = model.Text,
+                    FontSize = model.FontSize + 1,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = fgBrush,
+                    Margin = new Thickness(0, 0, 0, 5)
+                });
+            }
+
+            var layers = (model.SyncLegendToMainMap ? allLayers.Where(l => l.IsVisible) : allLayers)
+                .Where(l => !model.ExcludedLegendLayerIds.Contains(l.Id))
+                .ToList();
+
             if (layers.Count == 0)
             {
-                stack.Children.Add(new TextBlock
+                outer.Children.Add(new TextBlock
                 {
                     Text = "(No active layers)",
                     FontSize = Math.Max(8, model.FontSize - 1),
@@ -114,27 +204,92 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
             else
             {
-                foreach (var layer in layers.Take(14))
+                int cols = Math.Clamp(model.LegendColumns, 1, 3);
+                double totalW = Math.Max(60, model.WidthMm * MmToPx - 16);
+                double colW = totalW / cols;
+
+                Panel itemsHost = cols > 1
+                    ? new WrapPanel { Orientation = Orientation.Horizontal, Width = totalW }
+                    : new StackPanel();
+
+                foreach (var layer in layers.Take(18))
                 {
-                    var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+                    var itemPanel = new StackPanel
+                    {
+                        Margin = new Thickness(0, 2, cols > 1 ? 4 : 0, 2),
+                        Width = cols > 1 ? Math.Max(40, colW - 4) : double.NaN
+                    };
+                    var row = new StackPanel { Orientation = Orientation.Horizontal };
+
+                    Brush swatchBrush = layer.Type == LayerType.Vector && !string.IsNullOrWhiteSpace(layer.ColorHex)
+                        ? ParseBrush(layer.ColorHex, Color.FromRgb(34, 197, 94))
+                        : GetLayerSwatchBrush(layer.Type);
+
+                    CornerRadius corner = model.LegendPatchShape switch
+                    {
+                        LegendPatchShape.Rectangle => new CornerRadius(0),
+                        LegendPatchShape.Circle => new CornerRadius(6),
+                        _ => new CornerRadius(2)
+                    };
+                    double swatchW = model.LegendPatchShape == LegendPatchShape.Circle ? 11 : 14;
+                    double swatchH = model.LegendPatchShape == LegendPatchShape.Circle ? 11 : 10;
+
                     row.Children.Add(new Border
                     {
-                        Width = 14, Height = 10, CornerRadius = new CornerRadius(2),
+                        Width = swatchW, Height = swatchH, CornerRadius = corner,
                         Margin = new Thickness(0, 0, 6, 0),
-                        Background = GetLayerSwatchBrush(layer.Type),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Background = swatchBrush,
                         BorderBrush = ColorBrush(71, 85, 105),
                         BorderThickness = new Thickness(0.6)
                     });
+
+                    string labelText = model.LegendLabelOverrides.TryGetValue(layer.Id, out var customLabel) && !string.IsNullOrWhiteSpace(customLabel)
+                        ? customLabel
+                        : layer.Name;
+
                     row.Children.Add(new TextBlock
                     {
-                        Text = layer.Name,
+                        Text = labelText,
                         FontSize = Math.Max(8, model.FontSize - 0.5),
-                        Foreground = ColorBrush(30, 41, 59),
+                        Foreground = fgBrush,
                         TextTrimming = TextTrimming.CharacterEllipsis,
-                        MaxWidth = Math.Max(40, model.WidthMm * MmToPx - 36)
+                        VerticalAlignment = VerticalAlignment.Center,
+                        MaxWidth = Math.Max(30, colW - 24)
                     });
-                    stack.Children.Add(row);
+                    itemPanel.Children.Add(row);
+
+                    if (model.ShowElevationRamp &&
+                        (layer.IsElevation || layer.Type == LayerType.Elevation || !string.IsNullOrWhiteSpace(layer.ShaderMode)) &&
+                        layer.MaxElevation > layer.MinElevation)
+                    {
+                        var rampBar = new Border
+                        {
+                            Height = 6,
+                            Margin = new Thickness(20, 2, 4, 1),
+                            CornerRadius = new CornerRadius(1),
+                            Background = new LinearGradientBrush
+                            {
+                                StartPoint = new Point(0, 0),
+                                EndPoint = new Point(1, 0),
+                                GradientStops = new GradientStopCollection
+                                {
+                                    new GradientStop(Color.FromRgb(13, 71, 161), 0.0),
+                                    new GradientStop(Color.FromRgb(16, 185, 129), 0.5),
+                                    new GradientStop(Color.FromRgb(239, 68, 68), 1.0)
+                                }
+                            }
+                        };
+                        var rangeRow = new Grid { Margin = new Thickness(20, 0, 4, 2) };
+                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MinElevation:0.#} m", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Left });
+                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MaxElevation:0.#} m", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Right });
+                        itemPanel.Children.Add(rampBar);
+                        itemPanel.Children.Add(rangeRow);
+                    }
+
+                    itemsHost.Children.Add(itemPanel);
                 }
+                outer.Children.Add(itemsHost);
             }
 
             return new Border
@@ -143,7 +298,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 BorderBrush = ParseBrush(model.BorderHex, Color.FromRgb(203, 213, 225)),
                 BorderThickness = new Thickness(model.BorderThickness),
                 ClipToBounds = true,
-                Child = stack
+                Child = outer
             };
         }
 

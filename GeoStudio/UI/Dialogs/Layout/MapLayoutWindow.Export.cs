@@ -75,7 +75,16 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private async Task<Image?> AttachWebViewSnapshotForRenderAsync()
         {
-            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null || _mapWebView.Parent is not Grid hostGrid) return null;
+            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return null;
+
+            if (!_isMapActivated)
+            {
+                await CaptureMapSnapshotAsync();
+                PaperHost.UpdateLayout();
+                return null;
+            }
+
+            if (_mapWebView.Parent is not Grid hostGrid) return null;
             using var ms = new MemoryStream();
             await _mapWebView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms);
             ms.Position = 0;
@@ -91,7 +100,8 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void DetachWebViewSnapshot(Image? snapshotImg)
         {
-            if (_mapWebView != null) _mapWebView.Visibility = Visibility.Visible;
+            if (_mapWebView != null)
+                _mapWebView.Visibility = _isMapActivated ? Visibility.Visible : Visibility.Hidden;
             if (snapshotImg?.Parent is Panel p) p.Children.Remove(snapshotImg);
         }
     }

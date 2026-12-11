@@ -7,7 +7,21 @@
   <title>GeoStudio Map Engine</title>
   <style>
     html, body, #map, #offlineBackground { background-color: #ffffff !important; }
+    html.layout-mode .ol-control,
+    html.layout-mode .ol-zoom,
+    html.layout-mode .ol-scale-line,
+    html.layout-mode #shaderScaleWidget,
+    html.layout-mode #lidarLegendWidget,
+    html.layout-mode #swipeContainer,
+    html.layout-mode #swipeBadge {
+      display: none !important;
+    }
   </style>
+  <script>
+    if (new URLSearchParams(window.location.search).get('layoutMode') === '1') {
+      document.documentElement.classList.add('layout-mode');
+    }
+  </script>
   <!-- Local OpenLayers Styles and Modular CSS (100% Offline-Safe) -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="Vendor/ol.css">

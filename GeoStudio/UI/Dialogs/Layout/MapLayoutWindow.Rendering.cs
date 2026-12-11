@@ -88,18 +88,27 @@ namespace GeoStudio.UI.Dialogs.Layout
                 Background = Brushes.White
             };
 
-            var innerGrid = new Grid { ClipToBounds = true };
+            _mapInnerGrid = new Grid { ClipToBounds = true };
 
             if (_mapWebView == null)
             {
                 _mapWebView = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.White };
                 _ = InitializeMapWebViewAsync(_mapWebView);
             }
-            innerGrid.Children.Add(_mapWebView);
+            _mapWebView.Visibility = _isMapActivated ? Visibility.Visible : Visibility.Hidden;
+            _mapInnerGrid.Children.Add(_mapWebView);
 
-            var gridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
-            gridOverlay.IsHitTestVisible = false;
-            innerGrid.Children.Add(gridOverlay);
+            _mapSnapshotImage ??= new System.Windows.Controls.Image { Stretch = Stretch.Fill };
+            if (_mapSnapshotImage.Parent is Panel oldImgParent)
+            {
+                oldImgParent.Children.Remove(_mapSnapshotImage);
+            }
+            _mapSnapshotImage.Visibility = _isMapActivated ? Visibility.Collapsed : Visibility.Visible;
+            _mapInnerGrid.Children.Add(_mapSnapshotImage);
+
+            _mapGridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
+            _mapGridOverlay.IsHitTestVisible = false;
+            _mapInnerGrid.Children.Add(_mapGridOverlay);
 
             _mapOverlayCatcher = new Border
             {
@@ -108,9 +117,9 @@ namespace GeoStudio.UI.Dialogs.Layout
                 Visibility = _isMapActivated ? Visibility.Collapsed : Visibility.Visible
             };
             _mapOverlayCatcher.MouseLeftButtonDown += MapOverlay_MouseLeftButtonDown;
-            innerGrid.Children.Add(_mapOverlayCatcher);
+            _mapInnerGrid.Children.Add(_mapOverlayCatcher);
 
-            border.Child = innerGrid;
+            border.Child = _mapInnerGrid;
             _mapFrameContainer.Children.Add(border);
             return _mapFrameContainer;
         }
@@ -146,7 +155,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         "geostudio.local",
                         _mainWindow.MapEngineDirectory,
                         CoreWebView2HostResourceAccessKind.Allow);
-                    webView.CoreWebView2.Navigate("http://geostudio.local/index.html?viewerMode=1");
+                    webView.CoreWebView2.Navigate("http://geostudio.local/index.html?viewerMode=1&layoutMode=1");
                 }
             }
             catch (Exception ex)
@@ -169,6 +178,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                     _isMapWebViewReady = true;
                     ReplayMapLayersAndCamera();
                     RefreshDynamicElements();
+                    _ = ScheduleMapSnapshotCaptureAsync(400);
                 }
                 else if (action == "viewerCameraChanged")
                 {
@@ -184,7 +194,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             catch { }
         }
 
-        private void ReplayMapLayersAndCamera()
+        private void ReplayMapLayersOnly()
         {
             if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
 
@@ -194,6 +204,13 @@ namespace GeoStudio.UI.Dialogs.Layout
                 payload => _mapWebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload)),
                 visibleIds,
                 respectMainVisibility: true);
+        }
+
+        private void ReplayMapLayersAndCamera()
+        {
+            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
+
+            ReplayMapLayersOnly();
 
             if (_mapCenter != null && _mapResolution.HasValue)
             {
@@ -215,13 +232,70 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             double scaleDenom = MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution);
             TxtStatusScale.Text = scaleDenom > 0 ? $"Map Scale: 1:{scaleDenom:N0}" : "Map Scale: Auto";
+            UpdateScaleComboText(scaleDenom);
 
             foreach (var model in Elements)
             {
-                if (model.Kind is LayoutItemKind.Text or LayoutItemKind.ScaleBar or LayoutItemKind.MapFrame or LayoutItemKind.Legend)
+                if (model.Kind == LayoutItemKind.MapFrame)
+                {
+                    RefreshMapGridOverlay(model);
+                }
+                else if (model.Kind is LayoutItemKind.Text or LayoutItemKind.ScaleBar or LayoutItemKind.Legend)
                 {
                     RefreshElementVisual(model);
                 }
+            }
+
+            if (_selectedElement?.Kind == LayoutItemKind.Legend)
+            {
+                PopulateLegendLayerControls(_selectedElement);
+            }
+        }
+
+        private void RefreshMapGridOverlay(LayoutElementModel model)
+        {
+            if (_mapInnerGrid == null) return;
+            if (_mapGridOverlay != null)
+            {
+                _mapInnerGrid.Children.Remove(_mapGridOverlay);
+            }
+            _mapGridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
+            _mapGridOverlay.IsHitTestVisible = false;
+
+            int insertIdx = _mapOverlayCatcher != null ? _mapInnerGrid.Children.IndexOf(_mapOverlayCatcher) : _mapInnerGrid.Children.Count;
+            if (insertIdx < 0) insertIdx = _mapInnerGrid.Children.Count;
+            _mapInnerGrid.Children.Insert(insertIdx, _mapGridOverlay);
+        }
+
+        private async Task ScheduleMapSnapshotCaptureAsync(int delayMs = 250)
+        {
+            int version = ++_snapshotVersion;
+            await Task.Delay(delayMs);
+            if (version != _snapshotVersion || _isMapActivated) return;
+            await CaptureMapSnapshotAsync();
+        }
+
+        private async Task CaptureMapSnapshotAsync()
+        {
+            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null || _mapSnapshotImage == null) return;
+            try
+            {
+                using var ms = new MemoryStream();
+                await _mapWebView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms);
+                if (ms.Length == 0) return;
+                ms.Position = 0;
+
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.StreamSource = ms;
+                bmp.EndInit();
+                bmp.Freeze();
+                _mapSnapshotImage.Source = bmp;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MapLayoutWindow] Snapshot capture error: {ex.Message}");
             }
         }
 

@@ -65,6 +65,8 @@ if (typeof pcCanvas !== 'undefined' && pcCanvas) {
   });
 }
 
+const IS_LAYOUT_MODE = new URLSearchParams(window.location.search).get('layoutMode') === '1';
+
 const map = new ol.Map({
   target: 'map',
   layers: [
@@ -80,9 +82,11 @@ const map = new ol.Map({
   ],
   overlays: mapPopupOverlay ? [mapPopupOverlay] : [],
   view: mapView,
-  controls: ol.control.defaults.defaults().extend([
-    new ol.control.ScaleLine({ units: 'metric' })
-  ]),
+  controls: IS_LAYOUT_MODE
+    ? []
+    : ol.control.defaults.defaults().extend([
+        new ol.control.ScaleLine({ units: 'metric' })
+      ]),
   interactions: ol.interaction.defaults.defaults({
     mouseWheelZoom: false
   }).extend([
