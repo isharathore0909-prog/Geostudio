@@ -20,21 +20,6 @@ if pipeline_root not in sys.path:
 from common import report_progress, report_result
 
 
-def task_launch_3d(args):
-    """Launches standalone interactive OpenGL 3D viewer workstation."""
-    report_progress(10, "Initializing 3D Workstation...")
-    from PyQt5.QtWidgets import QApplication
-    from ui.viewer3d.window import GeoStudio3DViewerWindow
-
-    app = QApplication.instance() or QApplication([sys.argv[0]])
-    file_path = args.input if (args.input and os.path.exists(args.input)) else None
-    viewer = GeoStudio3DViewerWindow(file_path=file_path)
-    viewer.show()
-    report_progress(100, "3D Workstation active")
-    report_result(True, {"message": "3D Visualizer Launched", "file": file_path})
-    sys.exit(app.exec_())
-
-
 def run_pdal_smrf_classification(in_file: str, out_file: str):
     """Executes PDAL SMRF ground filtering and HAG Delaunay classification directly."""
     from core.shared.qgis_env import find_pdal_executable, get_qgis_subprocess_env

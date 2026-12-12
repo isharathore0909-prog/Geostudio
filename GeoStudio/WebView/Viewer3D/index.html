@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoStudio 3D Workstation</title>
+  <link rel="stylesheet" href="viewer3d.css" />
+</head>
+<body>
+  <div class="v3d-root">
+    <header class="v3d-topbar">
+      <div class="v3d-brand">
+        <span class="v3d-logo">3D WORKSTATION</span>
+        <span id="lbl-dataset" class="v3d-dataset">Dataset: <b>Loading...</b></span>
+      </div>
+      <div class="v3d-actions">
+        <button id="btn-top" class="v3d-btn">Top View (2D)</button>
+        <button id="btn-iso" class="v3d-btn">Isometric 3D</button>
+        <button id="btn-reset" class="v3d-btn">Reset Camera</button>
+        <button id="btn-snapshot" class="v3d-btn v3d-btn-primary">Snapshot</button>
+      </div>
+    </header>
+
+    <div class="v3d-body">
+      <div id="viewport-wrap" class="v3d-viewport">
+        <canvas id="three-canvas"></canvas>
+        <div id="loading-pill" class="v3d-loading hidden">Streaming 3D data...</div>
+      </div>
+
+      <aside class="v3d-sidebar">
+        <section class="v3d-card">
+          <div id="grp-symbology-title" class="v3d-card-title">3D Symbology</div>
+
+          <label class="v3d-label" for="sel-color">Color Palette:</label>
+          <select id="sel-color" class="v3d-select"></select>
+
+          <div id="row-surface-mode" class="v3d-field hidden">
+            <label class="v3d-label" for="sel-surface-mode">Surface Render Mode:</label>
+            <select id="sel-surface-mode" class="v3d-select">
+              <option value="mesh" selected>Shaded Mesh (Solid)</option>
+              <option value="wireframe">Mesh + Wireframe</option>
+              <option value="points">Point Grid</option>
+            </select>
+          </div>
+
+          <label id="lbl-budget" class="v3d-label" for="sel-budget">Point Budget / Quality:</label>
+          <select id="sel-budget" class="v3d-select"></select>
+
+          <div id="row-point-size" class="v3d-field">
+            <label class="v3d-label" for="rng-psize">Point Size (px): <span id="val-psize">4.0</span></label>
+            <input id="rng-psize" type="range" min="1" max="15" step="0.5" value="4" class="v3d-range" />
+          </div>
+
+          <label class="v3d-label" for="rng-exag">Z-Exaggeration (1.0x - 8.0x): <span id="val-exag">1.0x</span></label>
+          <input id="rng-exag" type="range" min="1.0" max="8.0" step="0.1" value="1.0" class="v3d-range" />
+        </section>
+
+        <section class="v3d-card">
+          <div class="v3d-card-title">3D Environment</div>
+          <label class="v3d-check"><input id="chk-grid" type="checkbox" checked /> Show Ground Plane Grid</label>
+          <label class="v3d-check"><input id="chk-bbox" type="checkbox" checked /> Show 3D Bounding Box</label>
+          <label class="v3d-label" for="sel-theme">Background Theme:</label>
+          <select id="sel-theme" class="v3d-select">
+            <option value="dark">Dark Slate</option>
+            <option value="gray">Studio Gray</option>
+            <option value="sky">Sky Blue</option>
+            <option value="white">Clean White</option>
+          </select>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="Vendor/three.min.js"></script>
+  <script src="Vendor/OrbitControls.js"></script>
+  <script src="pointCloud3d.js"></script>
+  <script src="terrain3d.js"></script>
+  <script src="terrainDetail3d.js"></script>
+  <script src="viewer3dControls.js"></script>
+  <script src="viewer3dApp.js"></script>
+</body>
+</html>

@@ -245,9 +245,28 @@ namespace GeoStudio
 
         internal void Btn3dMesh_Click(object sender, RoutedEventArgs e)
         {
-            TxtStatus.Text = "Launching interactive 3D Point Cloud / Terrain Workstation...";
-            string? targetFile = Layers.FirstOrDefault(l => l.Type == LayerType.PointCloud)?.FilePath ?? _activeRasterFilePath;
-            PythonPipelineService.Launch3DViewer(targetFile);
+            var visible = Layers.FirstOrDefault(l =>
+                l.IsVisible &&
+                (l.Type == LayerType.PointCloud || l.Type == LayerType.Elevation || l.Type == LayerType.Raster) &&
+                !string.IsNullOrEmpty(l.FilePath));
+
+            string? targetFile = visible?.FilePath
+                ?? _activeRasterFilePath
+                ?? Layers.FirstOrDefault(l =>
+                    (l.Type == LayerType.PointCloud || l.Type == LayerType.Elevation || l.Type == LayerType.Raster) &&
+                    !string.IsNullOrEmpty(l.FilePath))?.FilePath;
+
+            if (string.IsNullOrEmpty(targetFile) || !System.IO.File.Exists(targetFile))
+            {
+                System.Windows.MessageBox.Show(this,
+                    "Please load or select a LAZ/LAS Point Cloud or DEM/DTM/DSM Raster layer first.",
+                    "3D Workstation", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            TxtStatus.Text = $"Opening 3D Workstation: {System.IO.Path.GetFileName(targetFile)}";
+            var win = new GeoStudio.Viewer3D.Viewer3DWindow(targetFile, this);
+            win.Show();
         }
         #endregion
     }

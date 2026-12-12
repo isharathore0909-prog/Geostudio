@@ -233,27 +233,6 @@ namespace GeoStudio.Python
                 param1: presetKey,
                 onProgress: onProgress);
         }
-
-        /// <summary>
-        /// Spawns the standalone OpenGL 3D viewer workstation.
-        /// </summary>
-        public static void Launch3DViewer(string? filePath = null)
-        {
-            string pythonExe = ResolvePythonExecutable();
-            string bridgeScript = ResolveBridgeScriptPath();
-            string args = $"\"{bridgeScript}\" --task launch_3d";
-            if (!string.IsNullOrEmpty(filePath)) args += $" --input \"{filePath}\"";
-
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = pythonExe.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) ? "cmd.exe" : pythonExe,
-                Arguments = pythonExe.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) ? $"/c \"\"{pythonExe}\" {args}\"" : args,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            Process.Start(startInfo);
-        }
     }
 
     public class PipelineResult

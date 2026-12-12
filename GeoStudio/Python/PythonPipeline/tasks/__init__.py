@@ -7,7 +7,6 @@ Aggregates and exposes domain-specific pipeline tasks on demand with lazy loadin
 import importlib
 
 _EXPORTS = {
-    "task_launch_3d": (".lidar_tasks", "task_launch_3d"),
     "run_pdal_smrf_classification": (".lidar_tasks", "run_pdal_smrf_classification"),
     "task_classify_ground": (".lidar_tasks", "task_classify_ground"),
     "task_classify_buildings": (".lidar_tasks", "task_classify_buildings"),

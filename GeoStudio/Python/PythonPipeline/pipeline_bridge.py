@@ -16,8 +16,7 @@ from common import report_progress, report_result
 
 # Task mapping for lazy dynamic importing (avoids loading unneeded heavy ML/3D modules)
 TASK_MODULE_MAP = {
-    # 3D & LiDAR Tasks
-    "launch_3d": ("lidar_tasks", "task_launch_3d"),
+    # LiDAR Tasks
     "classify_ground": ("lidar_tasks", "task_classify_ground"),
     "classify_buildings": ("lidar_tasks", "task_classify_buildings"),
     "classify_buildings_vector": ("lidar_tasks", "task_classify_buildings_vector"),
