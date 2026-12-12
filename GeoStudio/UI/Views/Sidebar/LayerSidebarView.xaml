@@ -219,7 +219,35 @@
             </StackPanel>
 
             <!-- Layer Items List -->
-            <ScrollViewer Grid.Row="2" Margin="6,2" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="LayersScrollViewer" Grid.Row="2" Margin="6,2" VerticalScrollBarVisibility="Auto"
+                          Background="Transparent"
+                          ContextMenuOpening="LayersScrollViewer_ContextMenuOpening">
+                <ScrollViewer.ContextMenu>
+                    <ContextMenu x:Name="EmptyLayerPanelContextMenu">
+                        <MenuItem Header="📁 Add Vector Layer..." FontWeight="SemiBold" Click="BtnAddVector_Click"/>
+                        <MenuItem Header="⛰️ Add Raster / DEM Layer..." Click="BtnAddRaster_Click"/>
+                        <MenuItem Header="☁️ Add LiDAR / Point Cloud..." Click="BtnAddLidar_Click"/>
+                        <MenuItem Header="🗄️ Connect Spatial Database..." Click="BtnDatabase_Click"/>
+                        <Separator/>
+                        <MenuItem Header="✏️ Create / Digitize Features">
+                            <MenuItem Header="📍 Digitize Point" Click="BtnDigitizePoint_Click"/>
+                            <MenuItem Header="〰️ Digitize Line" Click="BtnDigitizeLine_Click"/>
+                            <MenuItem Header="⬠ Digitize Polygon" Click="BtnDigitizePolygon_Click"/>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="📂 Open Project..." Click="MenuOpenProject_Click"/>
+                        <MenuItem x:Name="MenuEmptyRecentProjects" Header="🕒 Recent Projects">
+                            <MenuItem Header="No recent projects" IsEnabled="False"/>
+                        </MenuItem>
+                        <MenuItem Header="📄 New Project" Click="MenuNewProject_Click"/>
+                        <Separator/>
+                        <MenuItem Header="🌐 Zoom to Full Extent" Click="BtnZoomFull_Click"/>
+                        <MenuItem Header="🔄 Refresh Map" Click="BtnRefresh_Click"/>
+                        <Separator x:Name="SepLayerBatchActions" Visibility="Collapsed"/>
+                        <MenuItem x:Name="MenuShowAllLayers" Header="👁️ Show All Layers" Visibility="Collapsed" Click="MenuShowAllLayers_Click"/>
+                        <MenuItem x:Name="MenuHideAllLayers" Header="🚫 Hide All Layers" Visibility="Collapsed" Click="MenuHideAllLayers_Click"/>
+                    </ContextMenu>
+                </ScrollViewer.ContextMenu>
                 <ItemsControl x:Name="LayersListControl" ItemTemplate="{StaticResource LayerItemDataTemplate}"
                               MouseMove="LayersListControl_MouseMove"
                               MouseLeftButtonUp="LayersListControl_MouseLeftButtonUp"

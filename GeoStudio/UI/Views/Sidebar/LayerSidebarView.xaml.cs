@@ -179,9 +179,62 @@ namespace GeoStudio.UI.Views.Sidebar
         private void TxtSearchLayers_TextChanged(object s, TextChangedEventArgs e) => Main?.TxtSearchLayers_TextChanged(s, e);
         private void BtnAddVector_Click(object s, RoutedEventArgs e) => Main?.BtnAddVector_Click(s, e);
         private void BtnAddRaster_Click(object s, RoutedEventArgs e) => Main?.BtnAddRaster_Click(s, e);
+        private void BtnAddLidar_Click(object s, RoutedEventArgs e) => Main?.BtnAddLidar_Click(s, e);
+        private void BtnDatabase_Click(object s, RoutedEventArgs e) => Main?.BtnDatabase_Click(s, e);
         private void BtnAddOsm_Click(object s, RoutedEventArgs e) => Main?.BtnAddOsm_Click(s, e);
+        private void BtnDigitizePoint_Click(object s, RoutedEventArgs e) => Main?.BtnDigitizePoint_Click(s, e);
+        private void BtnDigitizeLine_Click(object s, RoutedEventArgs e) => Main?.BtnDigitizeLine_Click(s, e);
+        private void BtnDigitizePolygon_Click(object s, RoutedEventArgs e) => Main?.BtnDigitizePolygon_Click(s, e);
+        private void MenuOpenProject_Click(object s, RoutedEventArgs e) => Main?.MenuOpenProject_Click(s, e);
+        private void MenuNewProject_Click(object s, RoutedEventArgs e) => Main?.MenuNewProject_Click(s, e);
+        private void BtnZoomFull_Click(object s, RoutedEventArgs e) => Main?.BtnZoomFull_Click(s, e);
+        private void BtnRefresh_Click(object s, RoutedEventArgs e) => Main?.BtnRefresh_Click(s, e);
         private void BtnToggleTelemetry_Click(object s, RoutedEventArgs e) => Main?.BtnToggleTelemetry_Click(s, e);
         private void MenuToggleGpu_Click(object s, RoutedEventArgs e) => Main?.MenuToggleGpu_Click(s, e);
+
+        private void LayersScrollViewer_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            bool hasLayers = Main?.Layers.Count > 0;
+            Visibility batchVis = hasLayers ? Visibility.Visible : Visibility.Collapsed;
+            SepLayerBatchActions.Visibility = batchVis;
+            MenuShowAllLayers.Visibility = batchVis;
+            MenuHideAllLayers.Visibility = batchVis;
+
+            MenuEmptyRecentProjects.Items.Clear();
+            var recent = GeoStudio.Services.ProjectService.GetRecentProjects();
+            if (recent.Count == 0)
+            {
+                MenuEmptyRecentProjects.Items.Add(new MenuItem { Header = "No recent projects", IsEnabled = false });
+            }
+            else
+            {
+                foreach (var entry in recent)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = $"{entry.Name}  —  {entry.FilePath}",
+                        Tag = entry.FilePath
+                    };
+                    item.Click += async (_, _) =>
+                    {
+                        if (Main == null) return;
+                        if (!await Main.ConfirmSaveIfDirtyAsync()) return;
+                        await Main.OpenProjectFromPathAsync(entry.FilePath);
+                    };
+                    MenuEmptyRecentProjects.Items.Add(item);
+                }
+            }
+        }
+
+        private void MenuShowAllLayers_Click(object sender, RoutedEventArgs e)
+        {
+            Main?.SetAllLayersVisibility(true);
+        }
+
+        private void MenuHideAllLayers_Click(object sender, RoutedEventArgs e)
+        {
+            Main?.SetAllLayersVisibility(false);
+        }
 
         private void LidarClassItem_Click(object sender, RoutedEventArgs e)
         {

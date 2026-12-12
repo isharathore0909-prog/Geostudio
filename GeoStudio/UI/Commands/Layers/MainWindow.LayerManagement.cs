@@ -180,6 +180,20 @@ namespace GeoStudio
             }
         }
 
+        internal void SetAllLayersVisibility(bool visible)
+        {
+            foreach (var layer in Layers)
+            {
+                if (layer.IsVisible == visible) continue;
+                layer.IsVisible = visible;
+                if (!visible && _activeRasterLayerId == layer.Id)
+                {
+                    _rasterCts?.Cancel();
+                }
+                PostMessageToMap(new { action = "toggleLayer", id = layer.Id, visible, type = layer.Type.ToString() });
+            }
+        }
+
         internal void LayerOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (sender is FrameworkElement fe)
