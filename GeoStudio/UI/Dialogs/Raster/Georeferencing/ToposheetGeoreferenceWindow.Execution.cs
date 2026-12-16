@@ -81,7 +81,11 @@ namespace GeoStudio.UI.Dialogs.Raster
                 return;
             }
 
-            if (_selectedCrs != "EPSG:4326" && GcpList.All(g => Math.Abs(g.GroundX) <= 180 && Math.Abs(g.GroundY) <= 90))
+            bool isGeographicCrs = _selectedCrs == "EPSG:4326"
+                || _selectedCrs.Contains("+proj=longlat", StringComparison.OrdinalIgnoreCase)
+                || TxtProjection.Text.StartsWith("Geographic", StringComparison.OrdinalIgnoreCase);
+
+            if (!isGeographicCrs && GcpList.All(g => Math.Abs(g.GroundX) <= 180 && Math.Abs(g.GroundY) <= 90))
             {
                 var ans = MessageBox.Show(
                     $"Your GCP Projection is set to {_selectedCrs}, but all entered coordinates look like Geographic Latitude/Longitude degrees.\n\n" +

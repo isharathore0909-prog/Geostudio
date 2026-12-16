@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Select Control Point Projection"
-        Width="400" Height="500"
+        Width="420" Height="530"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="#F0F0F0" Foreground="#111827"
@@ -35,19 +35,15 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Projection:" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtEpsgLabel" Grid.Column="1" Text="EPSG: 4326 (GCS_WGS_1984)"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#111827"/>
+                        <TextBlock Grid.Column="0" Text="Projection:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="TxtEpsgLabel" Grid.Column="1" Text="EPSG: 4326  (GCS_WGS_1984)"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Foreground="#111827"/>
                     </Grid>
 
                     <ComboBox x:Name="ComboProjection" Grid.Row="1" Height="24" Margin="0,0,0,8"
-                              SelectionChanged="ComboProjection_SelectionChanged">
-                        <ComboBoxItem Content="Geographic (Latitude/Longitude)" Tag="GEO"/>
-                        <ComboBoxItem Content="UTM" Tag="UTM"/>
-                        <ComboBoxItem Content="Kalianpur 1975 / India Zone I" Tag="EPSG:24378"/>
-                        <ComboBoxItem Content="Kalianpur 1975 / India Zone IIa" Tag="EPSG:24379"/>
-                        <ComboBoxItem Content="WGS 84 / Pseudo-Mercator" Tag="EPSG:3857"/>
-                    </ComboBox>
+                              MaxDropDownHeight="380"
+                              SelectionChanged="ComboProjection_SelectionChanged"/>
 
                     <!-- File & EPSG Buttons -->
                     <Grid Grid.Row="2" Margin="0,0,0,6">
@@ -71,6 +67,7 @@
                     <!-- Zone -->
                     <TextBlock Grid.Row="4" Text="Zone:" Margin="0,0,0,3"/>
                     <ComboBox x:Name="ComboZone" Grid.Row="5" Height="24" Margin="0,0,0,8"
+                              MaxDropDownHeight="320"
                               SelectionChanged="ComboZone_SelectionChanged"/>
 
                     <!-- Datum -->
@@ -82,32 +79,30 @@
                             <ColumnDefinition Width="90"/>
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="ComboDatum" Grid.Column="0" Height="24"
-                                  SelectionChanged="ComboDatum_SelectionChanged">
-                            <ComboBoxItem Content="WGS84" Tag="WGS84" IsSelected="True"/>
-                            <ComboBoxItem Content="Everest 1956 (India)" Tag="EVEREST"/>
-                            <ComboBoxItem Content="Kalianpur 1975" Tag="KALIANPUR"/>
-                        </ComboBox>
-                        <Button Grid.Column="2" Content="Add Datum..." Height="24" IsEnabled="False"
-                                Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"/>
+                                  MaxDropDownHeight="300"
+                                  SelectionChanged="ComboDatum_SelectionChanged"/>
+                        <Button Grid.Column="2" Content="Add Datum..." Height="24"
+                                Background="#E5E7EB" BorderBrush="#9CA3AF" BorderThickness="1"
+                                Click="BtnAddDatum_Click"/>
                     </Grid>
 
                     <!-- Planar Units & Parameters -->
                     <StackPanel Grid.Row="8" Margin="0,0,0,4">
                         <TextBlock Text="Planar Units:" Margin="0,0,0,3"/>
-                        <ComboBox x:Name="ComboUnits" Height="24" Margin="0,0,0,8">
-                            <ComboBoxItem Content="ARC DEGREES" Tag="DEG"/>
-                            <ComboBoxItem Content="METERS" Tag="M"/>
-                        </ComboBox>
+                        <ComboBox x:Name="ComboUnits" Height="24" Margin="0,0,0,8"
+                                  SelectionChanged="ComboUnits_SelectionChanged"/>
                         <TextBlock Text="Parameters:" Margin="0,0,0,2"/>
                     </StackPanel>
 
                     <DataGrid x:Name="GridParams" Grid.Row="9"
-                              AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="None"
-                              Background="White" BorderBrush="#9CA3AF" BorderThickness="1" RowHeaderWidth="0">
+                              AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="#F3F4F6"
+                              Background="White" BorderBrush="#9CA3AF" BorderThickness="1" RowHeaderWidth="0"
+                              CellEditEnding="GridParams_CellEditEnding">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Attribute" Binding="{Binding Attribute}" Width="165"/>
-                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"/>
+                            <DataGridTextColumn Header="Attribute" Binding="{Binding Attribute}" Width="185" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=LostFocus}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

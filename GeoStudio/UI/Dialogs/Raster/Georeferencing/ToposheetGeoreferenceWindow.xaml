@@ -116,7 +116,7 @@
                         MouseLeftButtonDown="ReferenceView_MouseDown">
                     <Grid>
                         <Image x:Name="ImgReference" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock x:Name="TxtReferenceHint" Text="" Foreground="#9CA3AF" FontSize="11"
+                        <TextBlock x:Name="TxtReferenceHint" Text="Load a georeferenced layer in the main map view to pick reference coordinates here." Foreground="#9CA3AF" FontSize="11"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="12"/>
                     </Grid>
                 </Border>
