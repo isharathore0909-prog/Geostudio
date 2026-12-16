@@ -84,7 +84,13 @@ namespace GeoStudio.UI.Components
                     if (string.IsNullOrEmpty(ext)) ext = DefaultExtension;
                     if (string.IsNullOrEmpty(ext)) ext = ".tif";
                     if (!ext.StartsWith('.')) ext = "." + ext;
-                    _tempOutputPath = Path.Combine(Path.GetTempPath(), $"GeoStudio_{Guid.NewGuid():N}{ext}");
+
+                    string baseName = Path.GetFileNameWithoutExtension(_suggestedFileName);
+                    if (string.IsNullOrWhiteSpace(baseName)) baseName = "output";
+
+                    string tempDir = Path.Combine(Path.GetTempPath(), "GeoStudio", Guid.NewGuid().ToString("N")[..8]);
+                    Directory.CreateDirectory(tempDir);
+                    _tempOutputPath = Path.Combine(tempDir, $"{baseName}{ext}");
                 }
                 return _tempOutputPath;
             }

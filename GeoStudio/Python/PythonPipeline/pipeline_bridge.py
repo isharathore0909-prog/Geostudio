@@ -33,6 +33,7 @@ TASK_MODULE_MAP = {
     # Hydrological Modeling Tasks
     "watershed": ("hydrology_tasks", "task_watershed"),
     "hydrology": ("hydrology_tasks", "task_watershed"),
+    "recommend_recharge": ("recharge_recommendation_tasks", "task_recommend_recharge"),
 
     # Raster & Satellite Remote Sensing Tasks
     "satellite": ("raster_tasks", "task_satellite_index"),

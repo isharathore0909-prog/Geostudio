@@ -16,6 +16,7 @@ _EXPORTS = {
     "task_elevation_relief": (".terrain_tasks", "task_elevation_relief"),
     "task_cut_fill": (".terrain_tasks", "task_cut_fill"),
     "task_watershed": (".hydrology_tasks", "task_watershed"),
+    "task_recommend_recharge": (".recharge_recommendation_tasks", "task_recommend_recharge"),
     "HEX_PALETTE": (".hydrology_tasks", "HEX_PALETTE"),
     "task_satellite_index": (".raster_tasks", "task_satellite_index"),
     "task_clip_raster": (".raster_tasks", "task_clip_raster"),

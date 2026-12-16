@@ -172,7 +172,7 @@
                 <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Recharge BOQ" Tag="/Resources/Icons/identify.png" ToolTip="CGWB Artificial Recharge &amp; Rajasthan BSR BOQ" Click="MenuRechargeBoq_Click"/>
+                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Recharge BOQ" Tag="/Resources/Icons/identify.png" ToolTip="Artificial Recharge Recommendation &amp; Rajasthan BSR BOQ" Click="MenuRechargeBoq_Click"/>
                         <Button Style="{StaticResource RustGisLargeBtn}" Content="Crop Planner" Tag="/Resources/Icons/classify_veg.png" ToolTip="Water-Budget Crop &amp; Horticulture Planning" Click="MenuCropPlanner_Click"/>
                     </StackPanel>
                     <TextBlock Text="Water Resources" Style="{StaticResource RustGisGroupLabel}"/>

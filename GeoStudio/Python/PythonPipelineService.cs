@@ -233,6 +233,41 @@ namespace GeoStudio.Python
                 param1: presetKey,
                 onProgress: onProgress);
         }
+
+        /// <summary>
+        /// Evaluates Artificial Recharge Rules and Annexure-1 output representations
+        /// (Point, Line + spaced Point, Polygon 1-5 Ha + Point) from input GIS layers.
+        /// </summary>
+        public static async Task<PipelineResult> RecommendRechargeFromLayersAsync(
+            GeoStudio.Hydrology.Models.LayerRecommendationRequest request,
+            Action<int, string>? onProgress = null,
+            CancellationToken cancellationToken = default)
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                dem_path = request.DemPath,
+                slope_path = request.SlopePath,
+                streams_path = request.StreamsPath,
+                catchment_path = request.CatchmentPath,
+                lulc_path = request.LulcPath,
+                rocky_strata_path = request.RockyStrataPath,
+                existing_structures_path = request.ExistingStructuresPath,
+                khasara_path = request.KhasaraPath,
+                is_uav_project = request.IsUavProject
+            });
+
+            string primaryInput = !string.IsNullOrEmpty(request.DemPath)
+                ? request.DemPath
+                : (!string.IsNullOrEmpty(request.StreamsPath) ? request.StreamsPath : request.LulcPath);
+
+            return await ExecuteTaskAsync(
+                task: "recommend_recharge",
+                inputFile: primaryInput,
+                outputFile: string.IsNullOrWhiteSpace(request.OutputGeoJsonPath) ? null : request.OutputGeoJsonPath,
+                param1: payload,
+                onProgress: onProgress,
+                cancellationToken: cancellationToken);
+        }
     }
 
     public class PipelineResult

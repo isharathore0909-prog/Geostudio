@@ -84,24 +84,37 @@ def task_watershed(args):
             threshold = 2000
 
     auto_fill = True
+    breach_depressions = False
     smooth_surface = False
     vectorize = True
     output_format = "both"
     min_stream_len = 0.0
     smooth_streams = True
     generate_streams = True
+    max_fill_depth = None
+    threshold_area_ha = None
+    min_basin_area_m2 = None
 
     if args.param2:
         try:
             opts = json.loads(args.param2)
             if isinstance(opts, dict):
                 auto_fill = bool(opts.get("auto_fill", True))
+                breach_depressions = bool(opts.get("breach_depressions", False))
                 smooth_surface = bool(opts.get("smooth_surface", False))
                 vectorize = bool(opts.get("vectorize", True))
                 output_format = str(opts.get("format", "both")).lower()
                 min_stream_len = float(opts.get("min_stream_len", 0.0))
                 smooth_streams = bool(opts.get("smooth_streams", True))
                 generate_streams = bool(opts.get("generate_streams", True))
+                if "max_fill_depth" in opts and opts.get("max_fill_depth") is not None:
+                    max_fill_depth = float(opts.get("max_fill_depth"))
+                if "threshold_area_ha" in opts and opts.get("threshold_area_ha") is not None:
+                    val = float(opts.get("threshold_area_ha"))
+                    if val > 0:
+                        threshold_area_ha = val
+                if "min_basin_area_m2" in opts and opts.get("min_basin_area_m2") is not None:
+                    min_basin_area_m2 = float(opts.get("min_basin_area_m2"))
         except Exception:
             pass
 
@@ -146,7 +159,13 @@ def task_watershed(args):
             smooth_streams=smooth_streams,
             generate_streams=generate_streams,
             vectorize=vectorize,
-            output_format=output_format
+            output_format=output_format,
+            auto_fill=auto_fill,
+            breach_depressions=breach_depressions,
+            smooth_surface=smooth_surface,
+            max_fill_depth=max_fill_depth,
+            threshold_area_ha=threshold_area_ha,
+            min_basin_area_m2=min_basin_area_m2
         )
     else:
         _execute_native_hydrology(
@@ -166,6 +185,273 @@ def task_watershed(args):
         )
 
 
+def _compute_cell_metrics(gt, srs_wkt):
+    """Return (cell_size_m, cell_area_m2, is_geographic_crs, transformer, inv_transformer, metric_transformer)."""
+    from osgeo import osr
+    import pyproj
+
+    transformer = None
+    inv_transformer = None
+    metric_transformer = None
+    is_geographic_crs = False
+    try:
+        pyproj.datadir.set_data_dir(QGIS_PROJ_DIR)
+        if srs_wkt:
+            src_srs = osr.SpatialReference(srs_wkt)
+            is_geographic_crs = bool(src_srs.IsGeographic())
+            proj_cs = src_srs.GetAuthorityCode(None) or src_srs.GetAttrValue("AUTHORITY", 1)
+            crs_input = f"EPSG:{proj_cs}" if proj_cs else srs_wkt
+            if not is_geographic_crs:
+                transformer = pyproj.Transformer.from_crs(crs_input, "EPSG:4326", always_xy=True)
+                inv_transformer = pyproj.Transformer.from_crs("EPSG:4326", crs_input, always_xy=True)
+            else:
+                metric_transformer = pyproj.Transformer.from_crs(crs_input, "EPSG:6933", always_xy=True)
+    except Exception:
+        transformer = None
+        inv_transformer = None
+        metric_transformer = None
+
+    px = abs(float(gt[1])) if gt and len(gt) >= 6 else 1.0
+    py = abs(float(gt[5])) if gt and len(gt) >= 6 else 1.0
+    if is_geographic_crs:
+        lat_center = float(gt[3]) if gt and len(gt) >= 4 else 0.0
+        m_lon = 111320.0 * max(0.1, float(np.cos(np.radians(lat_center))))
+        m_lat = 110540.0
+        dx_m = px * m_lon
+        dy_m = py * m_lat
+    else:
+        dx_m = px
+        dy_m = py
+    cell_area_m2 = max(1e-6, dx_m * dy_m)
+    cell_size_m = max(1e-3, float(np.sqrt(cell_area_m2)))
+    return cell_size_m, cell_area_m2, is_geographic_crs, transformer, inv_transformer, metric_transformer
+
+
+def _compute_downstream_basins(subb_arr: np.ndarray, pntr_arr: np.ndarray, accum_arr: np.ndarray) -> dict:
+    """
+    Trace WhiteboxTools D8 pointer bits (1=NE,2=E,4=SE,8=S,16=SW,32=W,64=NW,128=N)
+    to identify each subbasin's downstream NextBasinId at its highest-accumulation pour point.
+    """
+    rows, cols = subb_arr.shape
+    # (dr, dc) for Whitebox D8 bit values
+    d8_offsets = {
+        1: (-1, 1),
+        2: (0, 1),
+        4: (1, 1),
+        8: (1, 0),
+        16: (1, -1),
+        32: (0, -1),
+        64: (-1, -1),
+        128: (-1, 0),
+    }
+
+    best_accum = {}
+    next_basin = {}
+    valid = subb_arr > 0
+    if not np.any(valid):
+        return next_basin
+
+    for bit, (dr, dc) in d8_offsets.items():
+        r0 = max(0, -dr)
+        r1 = min(rows, rows - dr)
+        c0 = max(0, -dc)
+        c1 = min(cols, cols - dc)
+        if r0 >= r1 or c0 >= c1:
+            continue
+
+        src_view = subb_arr[r0:r1, c0:c1]
+        dst_view = subb_arr[r0 + dr:r1 + dr, c0 + dc:c1 + dc]
+        p_view = pntr_arr[r0:r1, c0:c1]
+        a_view = accum_arr[r0:r1, c0:c1]
+
+        cross = (p_view == bit) & (src_view > 0) & (dst_view > 0) & (src_view != dst_view)
+        if not np.any(cross):
+            continue
+
+        s_ids = src_view[cross]
+        d_ids = dst_view[cross]
+        acc_vals = a_view[cross]
+
+        # Keep highest-accumulation crossing cell per source basin
+        order = np.argsort(acc_vals)
+        for idx in order:
+            sb = int(s_ids[idx])
+            db = int(d_ids[idx])
+            av = float(acc_vals[idx])
+            if sb not in best_accum or av >= best_accum[sb]:
+                best_accum[sb] = av
+                next_basin[sb] = db
+
+    return next_basin
+
+
+def _merge_sliver_basins(by_id: dict, next_basin_map: dict, min_area_m2: float, is_geographic_crs: bool, metric_transformer):
+    """
+    Dissolve micro-catchments smaller than min_area_m2 into their downstream basin
+    (or largest shared-boundary neighbor), updating next_basin_map to preserve topology.
+    """
+    from shapely.ops import unary_union, transform
+
+    if min_area_m2 <= 0 or len(by_id) <= 1:
+        return by_id, next_basin_map
+
+    def _area_m2(geom):
+        if is_geographic_crs and metric_transformer is not None:
+            return float(transform(metric_transformer.transform, geom).area)
+        return float(geom.area)
+
+    geom_by_id = {bid: (unary_union(gs) if len(gs) > 1 else gs[0]) for bid, gs in by_id.items()}
+    area_by_id = {bid: _area_m2(g) for bid, g in geom_by_id.items()}
+    remapped = {}
+
+    def _resolve(bid):
+        seen = set()
+        cur = bid
+        while cur in remapped and cur not in seen:
+            seen.add(cur)
+            cur = remapped[cur]
+        return cur
+
+    # Process smallest basins first so chains merge cleanly downstream
+    small_ids = sorted([bid for bid, a in area_by_id.items() if a < min_area_m2], key=lambda b: area_by_id[b])
+    for bid in small_ids:
+        if bid not in geom_by_id or len(geom_by_id) <= 1:
+            continue
+        g = geom_by_id[bid]
+        target = None
+
+        # Prefer downstream basin if it exists and differs
+        nxt = next_basin_map.get(bid)
+        if nxt is not None:
+            nxt = _resolve(nxt)
+            if nxt != bid and nxt in geom_by_id:
+                target = nxt
+
+        # Fallback: neighbor with longest shared boundary
+        if target is None:
+            minx, miny, maxx, maxy = g.bounds
+            pad = max((maxx - minx), (maxy - miny), 1e-6) * 0.05
+            best_shared = -1.0
+            for cand_id, cand_g in geom_by_id.items():
+                if cand_id == bid:
+                    continue
+                cminx, cminy, cmaxx, cmaxy = cand_g.bounds
+                if cmaxx < minx - pad or cminx > maxx + pad or cmaxy < miny - pad or cminy > maxy + pad:
+                    continue
+                try:
+                    shared_len = g.boundary.intersection(cand_g.boundary).length
+                except Exception:
+                    shared_len = 0.0
+                if shared_len > best_shared:
+                    best_shared = shared_len
+                    target = cand_id
+
+        if target is not None and target in geom_by_id:
+            try:
+                merged = unary_union([geom_by_id[target], g])
+                geom_by_id[target] = merged
+                area_by_id[target] = _area_m2(merged)
+                del geom_by_id[bid]
+                del area_by_id[bid]
+                remapped[bid] = target
+            except Exception:
+                pass
+
+    # Update next_basin_map pointers after merges
+    updated_next = {}
+    for bid in geom_by_id:
+        nxt = next_basin_map.get(bid)
+        if nxt is not None:
+            nxt = _resolve(nxt)
+            if nxt != bid and nxt in geom_by_id:
+                updated_next[bid] = nxt
+
+    return {bid: [g] for bid, g in geom_by_id.items()}, updated_next
+
+
+def _compute_basin_stats(
+    subb_arr: np.ndarray,
+    dem_arr: np.ndarray,
+    mask_valid: np.ndarray,
+    accum_arr: np.ndarray,
+    strahler_arr: np.ndarray,
+    cell_size_m: float,
+    cell_area_m2: float
+) -> dict:
+    """Compute vectorized per-basin elevation, relief, slope, Strahler order, and upstream drainage area."""
+    stats = {}
+    valid = mask_valid & (subb_arr > 0)
+    if not np.any(valid):
+        return stats
+
+    bids = subb_arr[valid].astype(np.int64)
+    elevs = dem_arr[valid].astype(np.float64)
+    accums = accum_arr[valid].astype(np.float64)
+    orders = strahler_arr[valid].astype(np.int64) if strahler_arr is not None else np.zeros_like(bids)
+
+    # Local terrain slope in degrees
+    work_dem = np.where(mask_valid, dem_arr.astype(np.float64), np.nan)
+    gy, gx = np.gradient(work_dem, cell_size_m)
+    slope_deg = np.degrees(np.arctan(np.hypot(gx, gy)))
+    slopes = np.where(np.isnan(slope_deg[valid]), 0.0, slope_deg[valid])
+
+    max_id = int(np.max(bids))
+    counts = np.bincount(bids, minlength=max_id + 1)
+    sum_elev = np.bincount(bids, weights=elevs, minlength=max_id + 1)
+    sum_slope = np.bincount(bids, weights=slopes, minlength=max_id + 1)
+
+    min_elev = np.full(max_id + 1, np.inf, dtype=np.float64)
+    max_elev = np.full(max_id + 1, -np.inf, dtype=np.float64)
+    max_accum = np.zeros(max_id + 1, dtype=np.float64)
+    max_order = np.zeros(max_id + 1, dtype=np.int64)
+
+    np.minimum.at(min_elev, bids, elevs)
+    np.maximum.at(max_elev, bids, elevs)
+    np.maximum.at(max_accum, bids, accums)
+    np.maximum.at(max_order, bids, orders)
+
+    active_ids = np.where(counts > 0)[0]
+    for bid in active_ids:
+        cnt = float(counts[bid])
+        mn = float(min_elev[bid])
+        mx = float(max_elev[bid])
+        stats[int(bid)] = {
+            "MinElev_m": round(mn, 2),
+            "MaxElev_m": round(mx, 2),
+            "MeanElev_m": round(float(sum_elev[bid]) / cnt, 2),
+            "Relief_m": round(max(0.0, mx - mn), 2),
+            "MeanSlope_deg": round(float(sum_slope[bid]) / cnt, 1),
+            "UpstreamArea_ha": round((float(max_accum[bid]) * cell_area_m2) / 10000.0, 4),
+            "StrahlerOrder": int(max_order[bid])
+        }
+    return stats
+
+
+def _sample_dem_elev(dem_arr: np.ndarray, mask_valid: np.ndarray, gt, x: float, y: float):
+    """Sample elevation at map coordinate (x, y) using GeoTransform."""
+    if dem_arr is None or gt is None:
+        return None
+    px_w = float(gt[1])
+    px_h = float(gt[5])
+    if abs(px_w) < 1e-12 or abs(px_h) < 1e-12:
+        return None
+    col = int(round((x - float(gt[0])) / px_w))
+    row = int(round((y - float(gt[3])) / px_h))
+    rows, cols = dem_arr.shape
+    if 0 <= row < rows and 0 <= col < cols and mask_valid[row, col]:
+        return float(dem_arr[row, col])
+    return None
+
+
+def _round_geojson_coords(obj, decimals: int = 7):
+    """Recursively round GeoJSON coordinate arrays to keep files compact without losing precision."""
+    if isinstance(obj, list):
+        if obj and isinstance(obj[0], (int, float)):
+            return [round(float(v), decimals) for v in obj]
+        return [_round_geojson_coords(item, decimals) for item in obj]
+    return obj
+
+
 def _execute_whitebox_hydrology(
     dem_path: str,
     tif_path: str,
@@ -177,48 +463,132 @@ def _execute_whitebox_hydrology(
     smooth_streams: bool,
     generate_streams: bool,
     vectorize: bool,
-    output_format: str
+    output_format: str,
+    auto_fill: bool = True,
+    breach_depressions: bool = False,
+    smooth_surface: bool = False,
+    max_fill_depth: float = None,
+    threshold_area_ha: float = None,
+    min_basin_area_m2: float = None
 ):
     import whitebox_workflows as wbw
     from osgeo import gdal, osr, ogr
     from shapely.geometry import Polygon, mapping
     from shapely.ops import unary_union, transform
     from shapely import wkt as shp_wkt
-    import pyproj
 
     report_progress(10, f"Analyzing DEM elevation surface: {os.path.basename(dem_path)}...")
 
     tmp_dir = os.path.dirname(dem_path)
     pid = os.getpid()
     tmp_dem = os.path.join(tmp_dir, f"_wb_{pid}_dem.tif")
+    tmp_breach = os.path.join(tmp_dir, f"_wb_{pid}_breach.tif")
     tmp_fill = os.path.join(tmp_dir, f"_wb_{pid}_fill.tif")
     tmp_pntr = os.path.join(tmp_dir, f"_wb_{pid}_pntr.tif")
     tmp_accum = os.path.join(tmp_dir, f"_wb_{pid}_accum.tif")
     tmp_streams = os.path.join(tmp_dir, f"_wb_{pid}_streams.tif")
+    tmp_streams_pruned = os.path.join(tmp_dir, f"_wb_{pid}_streams_pruned.tif")
     tmp_strahler = os.path.join(tmp_dir, f"_wb_{pid}_strahler.tif")
     tmp_basins = os.path.join(tmp_dir, f"_wb_{pid}_basins.tif")
+    tmp_full_basins = os.path.join(tmp_dir, f"_wb_{pid}_full_basins.tif")
     raw_streams_geo = os.path.join(tmp_dir, f"_wb_{pid}_raw_streams.geojson")
     raw_basins_geo = os.path.join(tmp_dir, f"_wb_{pid}_raw_basins.geojson")
 
-    temp_files = [tmp_dem, tmp_fill, tmp_pntr, tmp_accum, tmp_streams, tmp_strahler, tmp_basins, raw_streams_geo, raw_basins_geo]
+    temp_files = [
+        tmp_dem, tmp_breach, tmp_fill, tmp_pntr, tmp_accum,
+        tmp_streams, tmp_streams_pruned, tmp_strahler, tmp_basins, tmp_full_basins,
+        raw_streams_geo, raw_basins_geo
+    ]
 
     try:
         ds_dem = gdal.Open(dem_path)
         gt = ds_dem.GetGeoTransform()
         srs_wkt = ds_dem.GetProjection()
+        if not srs_wkt:
+            ds_dem = None
+            raise ValueError("DEM has no CRS. Assign the correct one before running.")
 
-        # Step 1: Ensure uncompressed TIFF for Whitebox
+        cell_size_m, cell_area_m2, is_geographic_crs, transformer, inv_transformer, metric_transformer = _compute_cell_metrics(gt, srs_wkt)
+
+        # Step 1: Ensure uncompressed TIFF for Whitebox (optionally smooth surface)
         report_progress(15, "Reading DEM terrain surface...")
         gdal.Translate(tmp_dem, ds_dem, creationOptions=["COMPRESS=NONE"])
+        ds_dem = None
 
-        # Step 2: Fill Depressions with Garbrecht & Martz Flat Resolution
-        report_progress(25, "Resolving depressions & flats (Garbrecht & Martz)...")
-        wbw.run_tool("fill_depressions", {
-            "dem": tmp_dem,
-            "output": tmp_fill,
-            "fix_flats": True,
-            "flat_resolution": "garbrecht_martz"
-        })
+        if smooth_surface:
+            report_progress(20, "Smoothing DEM surface...")
+            from scipy import ndimage
+            sm_ds = gdal.Open(tmp_dem, gdal.GA_Update)
+            sm_band = sm_ds.GetRasterBand(1)
+            sm_arr = sm_band.ReadAsArray().astype(np.float32)
+            sm_nd = sm_band.GetNoDataValue()
+            valid_mask = (sm_arr != sm_nd) & (~np.isnan(sm_arr)) if sm_nd is not None else (~np.isnan(sm_arr))
+            if np.any(valid_mask):
+                fill_val = float(np.mean(sm_arr[valid_mask]))
+                work = np.where(valid_mask, sm_arr, fill_val)
+                smoothed = ndimage.gaussian_filter(work, sigma=0.8)
+                sm_arr[valid_mask] = smoothed[valid_mask]
+                sm_band.WriteArray(sm_arr)
+                sm_band.FlushCache()
+            sm_ds = None
+
+        # Step 2: Hydrologic Conditioning (Least-Cost Breaching + Garbrecht & Martz Flat Resolution)
+        if auto_fill:
+            src_for_fill = tmp_dem
+            if breach_depressions:
+                breach_dist = int(max(30, min(300, round(15.0 / cell_size_m))))
+                report_progress(23, f"Breaching micro-depressions (max {breach_dist} cells)...")
+                try:
+                    wbw.run_tool("breach_depressions_least_cost", {
+                        "dem": tmp_dem,
+                        "output": tmp_breach,
+                        "max_dist": breach_dist,
+                        "fill_deps": True,
+                        "minimize_dist": True
+                    })
+                    if os.path.exists(tmp_breach):
+                        src_for_fill = tmp_breach
+                except Exception as ex:
+                    print(f"Warning: least-cost breaching skipped ({ex}), falling back to fill_depressions.", file=sys.stderr)
+
+            report_progress(28, "Resolving remaining depressions & flats (Wang & Liu)...")
+            try:
+                wbw.run_tool("fill_depressions_wang_and_liu", {
+                    "dem": src_for_fill,
+                    "output": tmp_fill,
+                    "fix_flats": True
+                })
+            except Exception:
+                wbw.run_tool("fill_depressions", {
+                    "dem": src_for_fill,
+                    "output": tmp_fill,
+                    "fix_flats": True,
+                    "flat_resolution": "natural"
+                })
+            if max_fill_depth is not None and max_fill_depth > 0:
+                from scipy import ndimage
+                dem_ds_chk = gdal.Open(tmp_dem)
+                fill_ds_chk = gdal.Open(tmp_fill, gdal.GA_Update)
+                dem_arr_chk = dem_ds_chk.GetRasterBand(1).ReadAsArray().astype(np.float32)
+                fill_band_chk = fill_ds_chk.GetRasterBand(1)
+                fill_arr_chk = fill_band_chk.ReadAsArray().astype(np.float32)
+                dem_nd_chk = dem_ds_chk.GetRasterBand(1).GetNoDataValue()
+                valid_chk = (dem_arr_chk != dem_nd_chk) & (~np.isnan(dem_arr_chk)) if dem_nd_chk is not None else (~np.isnan(dem_arr_chk))
+                diff_chk = np.where(valid_chk, fill_arr_chk - dem_arr_chk, 0.0)
+                labeled_chk, n_comp_chk = ndimage.label(diff_chk > 1e-6)
+                if n_comp_chk > 0:
+                    max_depths = ndimage.maximum(diff_chk, labels=labeled_chk, index=np.arange(1, n_comp_chk + 1))
+                    too_deep_ids = np.where(max_depths > max_fill_depth)[0] + 1
+                    if too_deep_ids.size > 0:
+                        restore_mask = np.isin(labeled_chk, too_deep_ids)
+                        fill_arr_chk[restore_mask] = dem_arr_chk[restore_mask]
+                        fill_band_chk.WriteArray(fill_arr_chk)
+                        fill_band_chk.FlushCache()
+                dem_ds_chk = None
+                fill_ds_chk = None
+        else:
+            import shutil
+            shutil.copyfile(tmp_dem, tmp_fill)
 
         if mode == "fillsinks":
             gdal.Translate(tif_path, tmp_fill, creationOptions=["COMPRESS=LZW", "TILED=YES"])
@@ -245,79 +615,129 @@ def _execute_whitebox_hydrology(
             report_result(True, {"output_file": tif_path, "mode": mode})
             return
 
-        # Step 4: Extract Streams & Hierarchical Strahler Orders
-        eff_threshold = float(threshold)
-        report_progress(65, f"Extracting stream network (Threshold: {int(eff_threshold)} cells)...")
+        # Step 4: Extract Streams, Prune Short Spurs, & Hierarchical Strahler Orders
+        if threshold_area_ha is not None and threshold_area_ha > 0:
+            eff_threshold = max(20.0, (threshold_area_ha * 10000.0) / cell_area_m2)
+            thresh_desc = f"{threshold_area_ha:g} ha ({int(eff_threshold):,} cells)"
+        else:
+            eff_threshold = float(threshold)
+            thresh_desc = f"{int(eff_threshold):,} cells"
+
+        report_progress(65, f"Extracting stream network (Threshold: {thresh_desc})...")
         wbw.run_tool("extract_streams", {
             "flow_accum": tmp_accum,
             "output": tmp_streams,
             "threshold": eff_threshold
         })
 
+        active_streams = tmp_streams
+        if min_stream_len > 0:
+            eff_min_len = (min_stream_len / 111139.0) if is_geographic_crs else float(min_stream_len)
+            try:
+                report_progress(70, f"Pruning stream spurs shorter than {min_stream_len:g} m...")
+                wbw.run_tool("remove_short_streams", {
+                    "d8_pntr": tmp_pntr,
+                    "streams_raster": tmp_streams,
+                    "output": tmp_streams_pruned,
+                    "min_length": eff_min_len,
+                    "zero_background": True
+                })
+                if os.path.exists(tmp_streams_pruned):
+                    pruned_ds = gdal.Open(tmp_streams_pruned)
+                    pruned_arr = pruned_ds.GetRasterBand(1).ReadAsArray()
+                    pruned_nd = pruned_ds.GetRasterBand(1).GetNoDataValue()
+                    pruned_ds = None
+                    has_streams = np.any((pruned_arr > 0) & (pruned_arr != pruned_nd)) if pruned_nd is not None else np.any(pruned_arr > 0)
+                    if has_streams:
+                        active_streams = tmp_streams_pruned
+            except Exception as ex:
+                print(f"Warning: remove_short_streams skipped ({ex}).", file=sys.stderr)
+
         wbw.run_tool("strahler_stream_order", {
             "d8_pntr": tmp_pntr,
-            "streams": tmp_streams,
+            "streams": active_streams,
             "output": tmp_strahler
         })
 
-        # Step 5: Delineate Catchment Basins
+        # Step 5: Delineate Catchment Basins from Pruned Stream Network + Edge Basins
         report_progress(75, "Delineating catchment basins...")
         wbw.run_tool("subbasins", {
             "d8_pntr": tmp_pntr,
-            "streams": tmp_streams,
+            "streams": active_streams,
             "output": tmp_basins
         })
 
-        # Step 5b: Ensure 100% Zero-Gap Terrain Coverage (allocate unassigned hillslope/edge cells)
-        report_progress(78, "Resolving hillslope voids for 100% seamless zero-gap coverage...")
         try:
-            from scipy import ndimage
+            wbw.run_tool("basins", {
+                "d8_pntr": tmp_pntr,
+                "output": tmp_full_basins
+            })
+        except Exception as ex:
+            print(f"Warning: full edge basins skipped ({ex}).", file=sys.stderr)
+
+        # Step 5b: Mask DEM NoData pixels, fill edge-draining catchments, & compute topology/stats
+        next_basin_map = {}
+        basin_stats = {}
+        dem_arr = None
+        mask_valid = None
+        try:
             subb_ds = gdal.Open(tmp_basins, gdal.GA_Update)
             band = subb_ds.GetRasterBand(1)
-            subb_arr = band.ReadAsArray()
+            subb_arr = band.ReadAsArray().astype(np.int32)
             nodata_val = band.GetNoDataValue()
 
-            dem_arr = ds_dem.GetRasterBand(1).ReadAsArray()
-            dem_nodata = ds_dem.GetRasterBand(1).GetNoDataValue()
+            dem_chk_ds = gdal.Open(tmp_dem)
+            dem_arr = dem_chk_ds.GetRasterBand(1).ReadAsArray()
+            dem_nodata = dem_chk_ds.GetRasterBand(1).GetNoDataValue()
+            dem_chk_ds = None
+
             mask_valid = (dem_arr != dem_nodata) & (~np.isnan(dem_arr)) if dem_nodata is not None else (~np.isnan(dem_arr))
-
-            mask_assigned = (subb_arr > 0)
             if nodata_val is not None:
-                mask_assigned &= (subb_arr != nodata_val)
+                subb_arr[subb_arr == nodata_val] = 0
+            subb_arr[~mask_valid] = 0
 
-            unassigned_valid = ~mask_assigned & mask_valid
-            if np.count_nonzero(unassigned_valid) > 0 and np.count_nonzero(mask_assigned) > 0:
-                indices = ndimage.distance_transform_edt(~mask_assigned, return_distances=False, return_indices=True)
-                filled_subb = subb_arr[tuple(indices)]
-                filled_subb[~mask_valid] = 0
-                band.WriteArray(filled_subb)
-                band.SetNoDataValue(0)
-                band.FlushCache()
+            # Fill uncovered valid edge-draining pixels using full basins (offset to avoid ID collisions)
+            if os.path.exists(tmp_full_basins):
+                fb_ds = gdal.Open(tmp_full_basins)
+                fb_band = fb_ds.GetRasterBand(1)
+                fb_arr = fb_band.ReadAsArray().astype(np.int32)
+                fb_nd = fb_band.GetNoDataValue()
+                fb_ds = None
+                fb_valid = (fb_arr > 0) & (fb_arr != fb_nd) if fb_nd is not None else (fb_arr > 0)
+                uncovered = mask_valid & (subb_arr <= 0) & fb_valid
+                if np.any(uncovered):
+                    max_sub_id = int(np.max(subb_arr)) if np.any(subb_arr > 0) else 0
+                    subb_arr[uncovered] = fb_arr[uncovered] + max_sub_id
+
+            band.WriteArray(subb_arr)
+            band.SetNoDataValue(0)
+            band.FlushCache()
             subb_ds = None
+
+            if mode == "watershed":
+                pntr_ds = gdal.Open(tmp_pntr)
+                accum_ds = gdal.Open(tmp_accum)
+                pntr_arr = pntr_ds.GetRasterBand(1).ReadAsArray()
+                accum_arr = accum_ds.GetRasterBand(1).ReadAsArray()
+                pntr_ds = None
+                accum_ds = None
+
+                strahler_arr = None
+                if os.path.exists(tmp_strahler):
+                    st_ds = gdal.Open(tmp_strahler)
+                    strahler_arr = st_ds.GetRasterBand(1).ReadAsArray()
+                    st_ds = None
+
+                next_basin_map = _compute_downstream_basins(subb_arr, pntr_arr, accum_arr)
+                basin_stats = _compute_basin_stats(
+                    subb_arr, dem_arr, mask_valid, accum_arr, strahler_arr, cell_size_m, cell_area_m2
+                )
         except Exception as e:
-            print(f"Warning: zero-gap gap fill encountered: {e}", file=sys.stderr)
+            print(f"Warning: basin NoData masking / topology encountered: {e}", file=sys.stderr)
 
         # Save raster output if requested
         if output_format in ("raster", "both"):
             gdal.Translate(tif_path, tmp_basins if mode == "watershed" else tmp_strahler, creationOptions=["COMPRESS=LZW", "TILED=YES"])
-
-        # Setup coordinate transformer to WGS84 EPSG:4326 via pyproj
-        transformer = None
-        try:
-            pyproj.datadir.set_data_dir(QGIS_PROJ_DIR)
-            if srs_wkt:
-                src_srs = osr.SpatialReference(srs_wkt)
-                proj_cs = src_srs.GetAuthorityCode(None) or src_srs.GetAttrValue("AUTHORITY", 1)
-                crs_input = f"EPSG:{proj_cs}" if proj_cs else srs_wkt
-            else:
-                crs_input = "EPSG:32643"
-            transformer = pyproj.Transformer.from_crs(crs_input, "EPSG:4326", always_xy=True)
-        except Exception:
-            try:
-                pyproj.datadir.set_data_dir(QGIS_PROJ_DIR)
-                transformer = pyproj.Transformer.from_crs("EPSG:32643", "EPSG:4326", always_xy=True)
-            except Exception:
-                transformer = None
 
         # Step 6: Vectorize Streams to Lines
         stream_count = 0
@@ -376,9 +796,39 @@ def _execute_whitebox_hydrology(
                         else:
                             wgs_coords = coords
 
-                    order = int(feat.get("properties", {}).get("STRM_VAL", 1))
+                    if min_stream_len > 0 and length_m < min_stream_len:
+                        continue
+
+                    if smooth_streams and len(wgs_coords) >= 3:
+                        sm_coords = [wgs_coords[0]]
+                        for j in range(len(wgs_coords) - 1):
+                            p0 = wgs_coords[j]
+                            p1 = wgs_coords[j + 1]
+                            if j > 0:
+                                sm_coords.append([round(0.75 * p0[0] + 0.25 * p1[0], 7), round(0.75 * p0[1] + 0.25 * p1[1], 7)])
+                            if j < len(wgs_coords) - 2:
+                                sm_coords.append([round(0.25 * p0[0] + 0.75 * p1[0], 7), round(0.25 * p0[1] + 0.75 * p1[1], 7)])
+                        sm_coords.append(wgs_coords[-1])
+                        wgs_coords = sm_coords
+
+                    s_props = feat.get("properties") or {}
+                    order = int(s_props.get("STRM_VAL") or s_props.get("ORDER") or s_props.get("VALUE") or 1)
                     stroke_color = STREAM_PALETTE.get(order, "#001a99")
                     stroke_width = round(2.2 + min(4.0, (order - 1) * 0.8), 1)
+
+                    sx0, sy0 = coords[0][0], coords[0][1]
+                    sx1, sy1 = coords[-1][0], coords[-1][1]
+                    if is_already_wgs and not is_geographic_crs and inv_transformer is not None:
+                        try:
+                            sx0, sy0 = inv_transformer.transform(sx0, sy0)
+                            sx1, sy1 = inv_transformer.transform(sx1, sy1)
+                        except Exception:
+                            pass
+                    start_elev = _sample_dem_elev(dem_arr, mask_valid, gt, sx0, sy0)
+                    end_elev = _sample_dem_elev(dem_arr, mask_valid, gt, sx1, sy1)
+                    slope_pct = None
+                    if start_elev is not None and end_elev is not None and length_m > 0.1:
+                        slope_pct = round(abs(start_elev - end_elev) / length_m * 100.0, 2)
 
                     s_out_features.append({
                         "type": "Feature",
@@ -390,6 +840,9 @@ def _execute_whitebox_hydrology(
                             "StreamId": len(s_out_features) + 1,
                             "Order": order,
                             "Length_m": round(length_m, 1),
+                            "StartElev_m": round(start_elev, 2) if start_elev is not None else None,
+                            "EndElev_m": round(end_elev, 2) if end_elev is not None else None,
+                            "Slope_pct": slope_pct,
                             "color": stroke_color,
                             "strokeColor": stroke_color,
                             "strokeWidth": stroke_width
@@ -411,7 +864,7 @@ def _execute_whitebox_hydrology(
                 subb_ds = gdal.Open(tmp_basins)
                 band = subb_ds.GetRasterBand(1)
 
-                drv = ogr.GetDriverByName("MEM")
+                drv = ogr.GetDriverByName("MEM") or ogr.GetDriverByName("Memory")
                 out_ds = drv.CreateDataSource("mem")
                 srs = osr.SpatialReference()
                 if srs_wkt:
@@ -419,7 +872,8 @@ def _execute_whitebox_hydrology(
                 layer = out_ds.CreateLayer("basins", srs, ogr.wkbPolygon)
                 fd = ogr.FieldDefn("BasinId", ogr.OFTInteger)
                 layer.CreateField(fd)
-                gdal.Polygonize(band, None, layer, 0, [], callback=None)
+                gdal.Polygonize(band, band, layer, 0, ["8CONNECTED=8"], callback=None)
+                subb_ds = None
 
                 # Group polygons by BasinId
                 by_id = {}
@@ -428,7 +882,7 @@ def _execute_whitebox_hydrology(
                     if bid is None or bid <= 0:
                         continue
                     geom = f.GetGeometryRef()
-                    if geom and geom.GetArea() >= 0.5:
+                    if geom and not geom.IsEmpty():
                         wkt_geom = geom.ExportToWkt()
                         try:
                             sp = shp_wkt.loads(wkt_geom)
@@ -439,17 +893,40 @@ def _execute_whitebox_hydrology(
                         except Exception:
                             pass
 
+                # Dissolve micro-sliver basins (< min_basin_area_m2) into downstream/neighbor basins
+                eff_min_basin = min_basin_area_m2
+                if eff_min_basin is None:
+                    if threshold_area_ha is not None and threshold_area_ha > 0:
+                        eff_min_basin = max(25.0, 0.02 * eff_threshold * cell_area_m2)
+                    else:
+                        eff_min_basin = 0.0
+                if eff_min_basin > 0:
+                    report_progress(94, f"Merging sliver catchments (< {eff_min_basin:.0f} m2)...")
+                    by_id, next_basin_map = _merge_sliver_basins(
+                        by_id, next_basin_map, eff_min_basin, is_geographic_crs, metric_transformer
+                    )
+
+                simplify_tol = (cell_size_m / 111139.0) * 0.5 if is_geographic_crs else cell_size_m * 0.5
                 b_out_features = []
                 for bid, geoms in by_id.items():
                     try:
                         u = unary_union(geoms) if len(geoms) > 1 else geoms[0]
-                        area_m2 = float(u.area)
-                        if area_m2 < 0.5:
+                        if simplify_tol > 0:
+                            u_simp = u.simplify(simplify_tol, preserve_topology=True)
+                            if not u_simp.is_empty:
+                                u = u_simp
+
+                        if is_geographic_crs and metric_transformer is not None:
+                            u_metric = transform(metric_transformer.transform, u)
+                            area_m2 = float(u_metric.area)
+                            perim_m = float(u_metric.length)
+                        else:
+                            area_m2 = float(u.area)
+                            perim_m = float(u.length)
+                        if area_m2 <= 0.0:
                             continue
 
-                        perim_m = float(u.length)
-
-                        if transformer:
+                        if transformer and not is_geographic_crs:
                             try:
                                 u_wgs = transform(transformer.transform, u)
                             except Exception:
@@ -459,17 +936,33 @@ def _execute_whitebox_hydrology(
 
                         b_idx = len(b_out_features)
                         hex_color = HEX_PALETTE[b_idx % len(HEX_PALETTE)]
+                        next_bid = next_basin_map.get(int(bid))
+                        b_stat = basin_stats.get(int(bid), {})
+                        compactness = round(perim_m / (2.0 * float(np.sqrt(np.pi * area_m2))), 3) if area_m2 > 0 else None
+                        geom_dict = mapping(u_wgs)
+                        if "coordinates" in geom_dict:
+                            geom_dict["coordinates"] = _round_geojson_coords(geom_dict["coordinates"], 7)
 
                         b_out_features.append({
                             "type": "Feature",
-                            "geometry": mapping(u_wgs),
+                            "geometry": geom_dict,
                             "properties": {
-                                "BasinId": b_idx + 1,
-                                "Name": f"Catchment #{b_idx + 1}",
+                                "BasinId": int(bid),
+                                "StreamId": int(bid),
+                                "NextBasinId": int(next_bid) if next_bid is not None else None,
+                                "StrahlerOrder": b_stat.get("StrahlerOrder", 0),
+                                "Name": f"Catchment #{int(bid)}",
                                 "Area_ha": round(area_m2 / 10000.0, 3),
                                 "Area_km2": round(area_m2 / 1e6, 4),
                                 "Area_m2": round(area_m2, 1),
+                                "UpstreamArea_ha": b_stat.get("UpstreamArea_ha"),
                                 "Perimeter_m": round(perim_m, 1),
+                                "Compactness": compactness,
+                                "MinElev_m": b_stat.get("MinElev_m"),
+                                "MaxElev_m": b_stat.get("MaxElev_m"),
+                                "MeanElev_m": b_stat.get("MeanElev_m"),
+                                "Relief_m": b_stat.get("Relief_m"),
+                                "MeanSlope_deg": b_stat.get("MeanSlope_deg"),
                                 "color": hex_color,
                                 "fillColor": hex_color,
                                 "strokeColor": "#0f172a",
@@ -488,6 +981,7 @@ def _execute_whitebox_hydrology(
                 num_basins = len(b_out_features)
             except Exception as e:
                 print(f"ERROR in catchment basin vectorization: {e}", file=sys.stderr)
+                raise
 
         primary_out = geojson_path if (vectorize and output_format != "raster" and os.path.exists(geojson_path)) else tif_path
 
