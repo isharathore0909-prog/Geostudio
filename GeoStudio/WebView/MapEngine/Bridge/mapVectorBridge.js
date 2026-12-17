@@ -6,6 +6,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
   let originX = 0, originY = 0;
   let ptBuf = null;     // Float32Array [dx, dy, ...]
   let lineBuf = null;   // Float32Array [dx1, dy1, dx2, dy2, ...]
+  let polyBatches = []; // [{ color, items: [{ coords: Float32Array, minX, minY, maxX, maxY }] }]
   let featureTotal = 0;
 
   const canvas = document.createElement('canvas');
@@ -29,7 +30,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
         canvas.height = h;
       }
       ctx.clearRect(0, 0, w, h);
-      if ((!ptBuf || ptBuf.length === 0) && (!lineBuf || lineBuf.length === 0)) return canvas;
+      if ((!ptBuf || ptBuf.length === 0) && (!lineBuf || lineBuf.length === 0) && polyBatches.length === 0) return canvas;
 
       const dpr = frameState.pixelRatio || 1;
       const res = frameState.viewState.resolution;
@@ -44,16 +45,61 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
       const maxX = ext[2] - originX, maxY = ext[3] - originY;
 
       ctx.save();
-      ctx.globalAlpha = fastLayer.getOpacity();
+      const layerOpacity = fastLayer.getOpacity();
+      if (fastLayer.get('renderMode') === 'nosymbol') {
+        ctx.restore();
+        return canvas;
+      }
+      const isCustomStyled = !!fastLayer.get('customStyled');
+      const customFillColor = fastLayer.get('fillColor');
+      const customFillOpacity = fastLayer.get('fillOpacity');
+      const activeStrokeColor = fastLayer.get('strokeColor') || fastLayer.get('baseColor') || baseColor;
+      const activeStrokeWidth = fastLayer.get('strokeWidth') || 1.3;
 
-      // 1. Draw Lines / Polygon Outlines with viewport culling + step decimation
+      // 0. Draw Filled Polygons batched by color (64 fills instead of 13,000+) with viewport + sub-pixel culling
+      if (polyBatches.length > 0) {
+        const fillAlpha = (isCustomStyled && typeof customFillOpacity === 'number') ? customFillOpacity : 0.72;
+        ctx.globalAlpha = layerOpacity * fillAlpha;
+        const minSpanPx = 1.5 * dpr;
+        for (let bIdx = 0; bIdx < polyBatches.length; bIdx++) {
+          const batch = polyBatches[bIdx];
+          const items = batch.items;
+          ctx.fillStyle = (isCustomStyled && customFillColor) ? customFillColor : batch.color;
+          ctx.beginPath();
+          let hasPath = false;
+          for (let pIdx = 0; pIdx < items.length; pIdx++) {
+            const poly = items[pIdx];
+            if (poly.maxX < minX || poly.minX > maxX || poly.maxY < minY || poly.minY > maxY) continue;
+            if ((poly.maxX - poly.minX) * invResDpr < minSpanPx && (poly.maxY - poly.minY) * invResDpr < minSpanPx) continue;
+            const c = poly.coords;
+            if (c.length < 6) continue;
+            let lastPx = halfW + (c[0] + dxOrigin) * invResDpr;
+            let lastPy = halfH - (c[1] + dyOrigin) * invResDpr;
+            ctx.moveTo(lastPx, lastPy);
+            for (let k = 2; k < c.length; k += 2) {
+              const px = halfW + (c[k] + dxOrigin) * invResDpr;
+              const py = halfH - (c[k + 1] + dyOrigin) * invResDpr;
+              if (Math.abs(px - lastPx) + Math.abs(py - lastPy) < minSpanPx && k + 2 < c.length) continue;
+              ctx.lineTo(px, py);
+              lastPx = px;
+              lastPy = py;
+            }
+            ctx.closePath();
+            hasPath = true;
+          }
+          if (hasPath) ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = layerOpacity;
+
+      // 1. Draw Lines with viewport + sub-pixel culling (never break mid-array so layers never disappear)
       if (lineBuf && lineBuf.length > 0) {
-        ctx.strokeStyle = baseColor;
-        ctx.lineWidth = Math.max(1, 1.3 * dpr);
+        ctx.strokeStyle = activeStrokeColor;
+        ctx.lineWidth = Math.max(1, activeStrokeWidth * dpr);
         ctx.beginPath();
-        const totalSegs = lineBuf.length / 4;
-        const step = totalSegs > 80000 ? Math.ceil(totalSegs / 80000) : 1;
-        for (let i = 0; i < lineBuf.length; i += 4 * step) {
+        const minSegPx = 0.75 * dpr;
+        for (let i = 0; i < lineBuf.length; i += 4) {
           const x1 = lineBuf[i], y1 = lineBuf[i + 1], x2 = lineBuf[i + 2], y2 = lineBuf[i + 3];
           if ((x1 < minX && x2 < minX) || (x1 > maxX && x2 > maxX) ||
               (y1 < minY && y2 < minY) || (y1 > maxY && y2 > maxY)) continue;
@@ -61,6 +107,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
           const py1 = halfH - (y1 + dyOrigin) * invResDpr;
           const px2 = halfW + (x2 + dxOrigin) * invResDpr;
           const py2 = halfH - (y2 + dyOrigin) * invResDpr;
+          if (Math.abs(px2 - px1) + Math.abs(py2 - py1) < minSegPx) continue;
           ctx.moveTo(px1, py1);
           ctx.lineTo(px2, py2);
         }
@@ -74,7 +121,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
         const gh = Math.ceil(h / cell) + 1;
         const seen = new Uint8Array(gw * gh);
         const r = Math.max(2, 3 * dpr);
-        ctx.fillStyle = baseColor;
+        ctx.fillStyle = activeStrokeColor;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = Math.max(0.8, 1 * dpr);
         for (let i = 0; i < ptBuf.length; i += 2) {
@@ -143,6 +190,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
 
       const pts = [];
       const segs = [];
+      const polys = [];
       const pushRing = (ring) => {
         if (!ring || ring.length < 2) return;
         const step = ring.length > 60 ? Math.ceil(ring.length / 40) : 1;
@@ -153,10 +201,32 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
           prev = cur;
         }
       };
+      const pushPolyRing = (ring, fillColor) => {
+        if (!ring || ring.length < 3) return;
+        const step = ring.length > 120 ? Math.ceil(ring.length / 80) : 1;
+        const coords = [];
+        let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+        for (let k = 0; k < ring.length; k += step) {
+          const pt = ol.proj.fromLonLat([ring[k][0], ring[k][1]]);
+          const x = pt[0] - originX;
+          const y = pt[1] - originY;
+          coords.push(x, y);
+          if (x < pMinX) pMinX = x;
+          if (x > pMaxX) pMaxX = x;
+          if (y < pMinY) pMinY = y;
+          if (y > pMaxY) pMaxY = y;
+        }
+        if (coords.length >= 6) {
+          polys.push({ coords: new Float32Array(coords), minX: pMinX, minY: pMinY, maxX: pMaxX, maxY: pMaxY, color: fillColor });
+        }
+      };
 
       for (let i = 0; i < featureTotal; i++) {
-        const g = feats[i].geometry;
+        const feat = feats[i];
+        const g = feat.geometry;
         if (!g || !g.coordinates) continue;
+        const props = feat.properties || {};
+        const polyColor = props.fillColor || props.color || baseColor;
         if (g.type === 'Point') {
           const p = ol.proj.fromLonLat([g.coordinates[0], g.coordinates[1]]);
           pts.push(p[0] - originX, p[1] - originY);
@@ -170,16 +240,28 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
         } else if (g.type === 'MultiLineString') {
           for (let m = 0; m < g.coordinates.length; m++) pushRing(g.coordinates[m]);
         } else if (g.type === 'Polygon') {
-          if (g.coordinates[0]) pushRing(g.coordinates[0]);
+          if (g.coordinates[0]) {
+            pushPolyRing(g.coordinates[0], polyColor);
+          }
         } else if (g.type === 'MultiPolygon') {
           for (let m = 0; m < g.coordinates.length; m++) {
-            if (g.coordinates[m] && g.coordinates[m][0]) pushRing(g.coordinates[m][0]);
+            if (g.coordinates[m] && g.coordinates[m][0]) {
+              pushPolyRing(g.coordinates[m][0], polyColor);
+            }
           }
         }
       }
 
       if (pts.length > 0) ptBuf = new Float32Array(pts);
       if (segs.length > 0) lineBuf = new Float32Array(segs);
+      const batchMap = new Map();
+      for (let i = 0; i < polys.length; i++) {
+        const p = polys[i];
+        let arr = batchMap.get(p.color);
+        if (!arr) { arr = []; batchMap.set(p.color, arr); }
+        arr.push({ coords: p.coords, minX: p.minX, minY: p.minY, maxX: p.maxX, maxY: p.maxY });
+      }
+      polyBatches = Array.from(batchMap, ([color, items]) => ({ color, items }));
 
       const renderMs = Math.max(1, Math.round(performance.now() - layerStart));
       postToHost({ action: 'layerBenchmark', id: layerId, name: layerName, pointsCount: featureTotal, fileLoadMs: msg.fileLoadMs || 0, canvasRenderMs: renderMs, totalMs: (msg.fileLoadMs || 0) + renderMs, type: 'Vector' });

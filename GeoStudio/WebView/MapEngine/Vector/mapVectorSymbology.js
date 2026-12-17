@@ -9,7 +9,9 @@ function handleUpdateVectorLayerStyle(msg) {
 
   if (mode === 'nosymbol') {
     layer._styleFn = () => null;
-    layer.setStyle(() => null);
+    layer.set('customStyled', true);
+    if (typeof layer.setStyle === 'function') layer.setStyle(() => null);
+    if (typeof layer.changed === 'function') layer.changed();
     if (typeof map !== 'undefined' && map.render) map.render();
     return;
   }
@@ -35,6 +37,7 @@ function handleUpdateVectorLayerStyle(msg) {
   layer.set('pointRadius', pointRadius);
   layer.set('dashPattern', dashPattern);
   layer.set('markerShape', markerShape);
+  layer.set('customStyled', true);
 
   if (layer._vecPreRender) layer.un('prerender', layer._vecPreRender);
   if (layer._vecPostRender) layer.un('postrender', layer._vecPostRender);
@@ -193,7 +196,8 @@ function handleUpdateVectorLayerStyle(msg) {
     src.getFeatures().forEach(f => { delete f._cachedPointStyle; delete f._cachedLineStyle; delete f._cachedPolyStyle; });
   }
   layer._styleFn = updatedStyleFn;
-  layer.setStyle(updatedStyleFn);
+  if (typeof layer.setStyle === 'function') layer.setStyle(updatedStyleFn);
+  if (typeof layer.changed === 'function') layer.changed();
   if (!layer.getVisible()) {
     layer.setVisible(true);
     if (window.GeoStudioWebGLVector && typeof window.GeoStudioWebGLVector.setLayerVisibility === 'function') {

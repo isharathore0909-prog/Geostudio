@@ -34,6 +34,8 @@ namespace GeoStudio.UI.Dialogs.Common
         public string? AutoOutputSuffix { get; init; }
         public string? SourceFieldKey { get; init; }
         public string? InitialLayerPath { get; init; }
+        public string? Section { get; init; }
+        public bool IsAdvanced { get; init; }
         public Func<Dictionary<string, string?>, bool>? VisibleWhen { get; init; }
         public Func<Dictionary<string, string?>, bool>? EnabledWhen { get; init; }
         public Action<ToolFieldContext>? OnChanged { get; init; }
@@ -92,6 +94,7 @@ namespace GeoStudio.UI.Dialogs.Common
         public bool CloseOnSuccess { get; init; } = true;
         public bool ShowReportPanel { get; init; }
         public string? InitialReportText { get; init; }
+        public string? Description { get; init; }
         public List<ToolParamField> Fields { get; init; } = new();
         public Action<ToolFieldContext>? OnInit { get; init; }
         public Func<Dictionary<string, string?>, string?>? Validate { get; init; }

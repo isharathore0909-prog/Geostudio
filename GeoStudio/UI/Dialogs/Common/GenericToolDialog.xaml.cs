@@ -30,6 +30,15 @@ namespace GeoStudio.UI.Dialogs.Common
             ActionBar.ActionText = schema.ActionText;
             ActionBar.StatusText = $"Ready to run {schema.Title}.";
 
+            if (!string.IsNullOrWhiteSpace(schema.Description))
+            {
+                Width = Math.Max(schema.Width, 780);
+                HelpColumn.Width = new GridLength(250);
+                HelpPanel.Visibility = Visibility.Visible;
+                TxtHelpTitle.Text = schema.Title;
+                TxtHelpBody.Text = schema.Description;
+            }
+
             if (schema.ShowReportPanel)
             {
                 ReportCard.Visibility = Visibility.Visible;
@@ -74,6 +83,19 @@ namespace GeoStudio.UI.Dialogs.Common
         {
             var outputPickers = new List<(ToolParamField Field, OutputPathPicker Picker)>();
 
+            void AddFieldElement(ToolParamField field, FrameworkElement element)
+            {
+                if (field.IsAdvanced)
+                {
+                    AdvancedExpander.Visibility = Visibility.Visible;
+                    AdvancedFieldsPanel.Children.Add(element);
+                }
+                else
+                {
+                    FieldsPanel.Children.Add(element);
+                }
+            }
+
             foreach (var field in _schema.Fields)
             {
                 switch (field.Type)
@@ -94,7 +116,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         picker.SelectionChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = picker;
                         _containers[field.Key] = picker;
-                        FieldsPanel.Children.Add(picker);
+                        AddFieldElement(field, picker);
                         break;
                     }
                     case ToolParamType.InputFile:
@@ -111,7 +133,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         picker.PathChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = picker;
                         _containers[field.Key] = picker;
-                        FieldsPanel.Children.Add(picker);
+                        AddFieldElement(field, picker);
                         break;
                     }
                     case ToolParamType.OutputFile:
@@ -129,7 +151,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         }
                         _controls[field.Key] = picker;
                         _containers[field.Key] = picker;
-                        FieldsPanel.Children.Add(picker);
+                        AddFieldElement(field, picker);
                         outputPickers.Add((field, picker));
                         break;
                     }
@@ -192,7 +214,7 @@ namespace GeoStudio.UI.Dialogs.Common
 
                         _controls[field.Key] = tb;
                         _containers[field.Key] = container;
-                        FieldsPanel.Children.Add(container);
+                        AddFieldElement(field, container);
                         break;
                     }
                     case ToolParamType.Choice:
@@ -238,7 +260,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         combo.SelectionChanged += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = combo;
                         _containers[field.Key] = container;
-                        FieldsPanel.Children.Add(container);
+                        AddFieldElement(field, container);
                         break;
                     }
                     case ToolParamType.Bool:
@@ -254,7 +276,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         chk.Unchecked += (_, _) => HandleFieldChanged(field);
                         _controls[field.Key] = chk;
                         _containers[field.Key] = chk;
-                        FieldsPanel.Children.Add(chk);
+                        AddFieldElement(field, chk);
                         break;
                     }
                 }

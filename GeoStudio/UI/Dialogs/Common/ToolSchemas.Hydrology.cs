@@ -20,13 +20,10 @@ namespace GeoStudio.UI.Dialogs.Common
                 ["Sink-Filled Surface (Barnes Priority-Flood)"] = "fillsinks"
             };
 
-            var presetMap = new Dictionary<string, string>
+            var engineMap = new Dictionary<string, string>
             {
-                ["Standard (0.25 ha / 2,500 m² — medium channels)"] = "area:0.25",
-                ["Detailed (0.05 ha / 500 m² — minor gullies & rills)"] = "area:0.05",
-                ["Major Catchments (1.0 ha / 10,000 m² — principal basins)"] = "area:1.0",
-                ["Regional / Satellite DEM (10 ha — coarse terrain)"] = "area:10.0",
-                ["Custom Cell Threshold..."] = "custom"
+                ["GRASS"] = "grass",
+                ["Whitebox"] = "whitebox"
             };
 
             void UpdateOutputSuffix(ToolFieldContext ctx)
@@ -50,8 +47,8 @@ namespace GeoStudio.UI.Dialogs.Common
             {
                 Title = "Watershed & Basin Delineation",
                 TaskName = "watershed",
-                ActionText = "💧 Delineate Watershed",
-                RunningStatus = "Initializing hydrological modeling pipeline...",
+                ActionText = "Run",
+                RunningStatus = "Running hydrological modeling pipeline...",
                 LoadOutputToMap = false,
                 CloseOnSuccess = false,
                 OnInit = UpdateOutputSuffix,
@@ -69,44 +66,8 @@ namespace GeoStudio.UI.Dialogs.Common
                     },
                     new()
                     {
-                        Key = "preset",
-                        Label = "Stream Initiation Threshold (Drainage Area):",
-                        Type = ToolParamType.Choice,
-                        Choices = new[]
-                        {
-                            "Standard (0.25 ha / 2,500 m² — medium channels)",
-                            "Detailed (0.05 ha / 500 m² — minor gullies & rills)",
-                            "Major Catchments (1.0 ha / 10,000 m² — principal basins)",
-                            "Regional / Satellite DEM (10 ha — coarse terrain)",
-                            "Custom Cell Threshold..."
-                        },
-                        DefaultValue = "Standard (0.25 ha / 2,500 m² — medium channels)",
-                        OnChanged = ctx =>
-                        {
-                            string p = presetMap.GetValueOrDefault(ctx.GetValue("preset") ?? string.Empty, "area:0.25");
-                            string? suggestedLen = p switch
-                            {
-                                "area:0.05" => "10",
-                                "area:0.25" => "20",
-                                "area:1.0" => "35",
-                                "area:10.0" => "100",
-                                _ => null
-                            };
-                            if (suggestedLen != null) ctx.SetValue("min_stream_len", suggestedLen);
-                        }
-                    },
-                    new()
-                    {
-                        Key = "threshold",
-                        Label = "Custom Threshold (Cells):",
-                        Type = ToolParamType.Number,
-                        DefaultValue = "2000",
-                        EnabledWhen = v => presetMap.GetValueOrDefault(v.GetValueOrDefault("preset") ?? string.Empty, "area:0.25") == "custom"
-                    },
-                    new()
-                    {
                         Key = "mode_label",
-                        Label = "Delineation Mode & Output Format:",
+                        Label = "Output Type / Mode:",
                         Type = ToolParamType.Choice,
                         Choices = new[]
                         {
@@ -121,15 +82,35 @@ namespace GeoStudio.UI.Dialogs.Common
                         DefaultValue = "Both (Vector Catchment Polygons & Raster GeoTIFF)",
                         OnChanged = UpdateOutputSuffix
                     },
-                    new() { Key = "min_stream_len", Label = "Min Stream Length:", Type = ToolParamType.Number, DefaultValue = "20", UnitSuffix = "m" },
-                    new() { Key = "create_catchments", Label = "Create watershed areas showing drainage to streams", Type = ToolParamType.Bool, DefaultChecked = true },
-                    new() { Key = "generate_streams", Label = "Generate drainage stream network (vector lines)", Type = ToolParamType.Bool, DefaultChecked = true },
-                    new() { Key = "smooth_streams", Label = "Smooth streams to improve appearance", Type = ToolParamType.Bool, DefaultChecked = true },
-                    new() { Key = "breach_depressions", Label = "Breach road embankments (Least-Cost) before filling", Type = ToolParamType.Bool, DefaultChecked = false },
-                    new() { Key = "auto_fill", Label = "Fill remaining sinks & flats (Wang & Liu Priority-Flood)", Type = ToolParamType.Bool, DefaultChecked = true },
-                    new() { Key = "smooth_dsm", Label = "Apply Gaussian filter to eliminate DSM noise", Type = ToolParamType.Bool, DefaultChecked = false },
-                    new() { Key = "load_to_map", Label = "Add resulting layer to map canvas", Type = ToolParamType.Bool, DefaultChecked = true },
-                    new() { Key = "zoom_to", Label = "Zoom to delineated watershed extent", Type = ToolParamType.Bool, DefaultChecked = true },
+                    new()
+                    {
+                        Key = "threshold",
+                        Label = "Custom Threshold (Cells):",
+                        Type = ToolParamType.Number,
+                        DefaultValue = "2000"
+                    },
+                    new()
+                    {
+                        Key = "engine_label",
+                        Label = "Hydrology Engine:",
+                        Type = ToolParamType.Choice,
+                        IsAdvanced = true,
+                        Choices = new[]
+                        {
+                            "GRASS",
+                            "Whitebox"
+                        },
+                        DefaultValue = "GRASS"
+                    },
+                    new() { Key = "min_stream_len", Label = "Minimum Stream Length:", Type = ToolParamType.Number, DefaultValue = "20", UnitSuffix = "m", IsAdvanced = true },
+                    new() { Key = "create_catchments", Label = "Create catchment basin polygons", Type = ToolParamType.Bool, DefaultChecked = true, IsAdvanced = true },
+                    new() { Key = "generate_streams", Label = "Extract drainage stream network (vector lines)", Type = ToolParamType.Bool, DefaultChecked = true, IsAdvanced = true },
+                    new() { Key = "smooth_streams", Label = "Smooth stream geometry", Type = ToolParamType.Bool, DefaultChecked = true, IsAdvanced = true },
+                    new() { Key = "breach_depressions", Label = "Breach depressions before filling", Type = ToolParamType.Bool, DefaultChecked = false, IsAdvanced = true },
+                    new() { Key = "auto_fill", Label = "Fill remaining sinks & flats", Type = ToolParamType.Bool, DefaultChecked = true, IsAdvanced = true },
+                    new() { Key = "smooth_dsm", Label = "Apply Gaussian smoothing to DEM", Type = ToolParamType.Bool, DefaultChecked = false, IsAdvanced = true },
+                    new() { Key = "load_to_map", Label = "Open output file after running algorithm", Type = ToolParamType.Bool, DefaultChecked = true },
+                    new() { Key = "zoom_to", Label = "Zoom to delineated extent", Type = ToolParamType.Bool, DefaultChecked = true },
                     new()
                     {
                         Key = "output",
@@ -142,9 +123,8 @@ namespace GeoStudio.UI.Dialogs.Common
                 },
                 Validate = v =>
                 {
-                    string p = presetMap.GetValueOrDefault(v.GetValueOrDefault("preset") ?? string.Empty, "area:0.25");
-                    if (p == "custom" && (!int.TryParse(v.GetValueOrDefault("threshold"), out int th) || th <= 0))
-                        return "Please enter a valid positive stream accumulation threshold (e.g. 500, 2000, 10000).";
+                    if (!int.TryParse(v.GetValueOrDefault("threshold"), out int th) || th <= 0)
+                        return "Please enter a valid positive stream accumulation threshold (e.g. 500, 2000, 50000).";
                     return null;
                 },
                 BuildArgs = v =>
@@ -167,13 +147,11 @@ namespace GeoStudio.UI.Dialogs.Common
                     bool vectorize = modeTag != "watershed_raster" && modeTag != "flowdir" && modeTag != "flowaccum" && modeTag != "fillsinks";
                     double minLen = ParseDouble(v, "min_stream_len", 30.0);
 
-                    string presetVal = presetMap.GetValueOrDefault(v.GetValueOrDefault("preset") ?? string.Empty, "area:0.25");
-                    double? thresholdAreaHa = null;
-                    if (presetVal.StartsWith("area:") && double.TryParse(presetVal.Substring(5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsedArea))
-                        thresholdAreaHa = parsedArea;
+                    string engineTag = engineMap.GetValueOrDefault(v.GetValueOrDefault("engine_label") ?? string.Empty, "grass");
 
                     var optionsObj = new
                     {
+                        engine = engineTag,
                         auto_fill = IsTrue(v, "auto_fill"),
                         breach_depressions = IsTrue(v, "breach_depressions"),
                         smooth_surface = IsTrue(v, "smooth_dsm"),
@@ -182,7 +160,7 @@ namespace GeoStudio.UI.Dialogs.Common
                         generate_streams = IsTrue(v, "generate_streams"),
                         smooth_streams = IsTrue(v, "smooth_streams"),
                         min_stream_len = minLen,
-                        threshold_area_ha = thresholdAreaHa
+                        threshold_area_ha = (double?)null
                     };
                     return new ToolPipelineArgs(
                         Task: "watershed",

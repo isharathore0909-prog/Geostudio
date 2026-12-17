@@ -4,7 +4,7 @@
         xmlns:components="clr-namespace:GeoStudio.UI.Components"
         Style="{StaticResource DialogWindowStyle}"
         WindowStartupLocation="CenterOwner"
-        Width="560" MinWidth="460" MinHeight="240" MaxHeight="760"
+        Width="560" MinWidth="480" MinHeight="240" MaxHeight="760"
         SizeToContent="Height" ResizeMode="CanResizeWithGrip">
 
     <Grid Margin="14">
@@ -13,26 +13,67 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <Border Style="{StaticResource DialogCard}">
-                    <StackPanel x:Name="FieldsPanel"/>
-                </Border>
-                <Border x:Name="ReportCard" Style="{StaticResource DialogSubtlePanel}" Margin="0,8,0,0" Padding="10" Visibility="Collapsed">
-                    <TextBox x:Name="TxtReport"
-                             IsReadOnly="True"
-                             TextWrapping="Wrap"
-                             BorderThickness="0"
-                             Background="Transparent"
-                             Foreground="{DynamicResource TextSecondaryBrush}"
-                             FontSize="11.5"
-                             VerticalScrollBarVisibility="Auto"
-                             MaxHeight="150"/>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="HelpColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
 
-        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1" Margin="0,8,0,0"
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Style="{StaticResource DialogCard}">
+                        <StackPanel>
+                            <StackPanel x:Name="FieldsPanel"/>
+                            <Expander x:Name="AdvancedExpander"
+                                      Header="Advanced parameters"
+                                      IsExpanded="False"
+                                      Visibility="Collapsed"
+                                      Margin="0,6,0,0"
+                                      FontWeight="SemiBold"
+                                      Foreground="{DynamicResource TextPrimaryBrush}">
+                                <StackPanel x:Name="AdvancedFieldsPanel" Margin="0,8,0,0"/>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="ReportCard" Style="{StaticResource DialogSubtlePanel}" Margin="0,8,0,0" Padding="10" Visibility="Collapsed">
+                        <TextBox x:Name="TxtReport"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11.5"
+                                 VerticalScrollBarVisibility="Auto"
+                                 MaxHeight="150"/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border x:Name="HelpPanel"
+                    Grid.Column="1"
+                    Style="{StaticResource DialogSubtlePanel}"
+                    Margin="12,0,0,0"
+                    Padding="14"
+                    Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtHelpTitle"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,8"/>
+                        <TextBlock x:Name="TxtHelpBody"
+                                   FontSize="12"
+                                   LineHeight="18"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <components:ToolActionBar x:Name="ActionBar" Grid.Row="1" Margin="0,10,0,0"
                                   RunClick="ActionBar_RunClick"
                                   CancelClick="ActionBar_CancelClick"/>
     </Grid>
