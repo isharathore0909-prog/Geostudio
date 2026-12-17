@@ -45,7 +45,27 @@ namespace GeoStudio.UI.Dialogs.Hydrology
             FillCombo(CmbCatchmentLayer, vectorLayers);
             FillCombo(CmbLulcLayer, allLayers);
             FillCombo(CmbExistingLayer, vectorLayers);
+            FillCombo(CmbAquiferLayer, vectorLayers);
+            FillCombo(CmbCanalsLayer, vectorLayers);
             FillCombo(CmbKhasaraLayer, vectorLayers);
+
+            AutoSelectByKeyword(CmbSlopeLayer, "slope");
+            AutoSelectByKeyword(CmbDemLayer, "dem");
+            AutoSelectByKeyword(CmbStreamsLayer, "drainage", "stream");
+            AutoSelectByKeyword(CmbCatchmentLayer, "watershed", "catchment", "basin");
+            AutoSelectByKeyword(CmbLulcLayer, "lulc");
+        }
+
+        private static void AutoSelectByKeyword(ComboBox combo, params string[] keywords)
+        {
+            for (int i = 1; i < combo.Items.Count; i++)
+            {
+                if (combo.Items[i] is LayerOption opt && keywords.Any(k => opt.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                {
+                    combo.SelectedIndex = i;
+                    return;
+                }
+            }
         }
 
         private static void FillCombo(ComboBox combo, List<LayerItem> layers)
@@ -99,6 +119,12 @@ namespace GeoStudio.UI.Dialogs.Hydrology
         private void BtnBrowseKhasara_Click(object sender, RoutedEventArgs e) =>
             BrowseAndSelect(CmbKhasaraLayer, "Vector Layers (*.geojson;*.json;*.shp;*.gpkg)|*.geojson;*.json;*.shp;*.gpkg|All Files (*.*)|*.*");
 
+        private void BtnBrowseAquifer_Click(object sender, RoutedEventArgs e) =>
+            BrowseAndSelect(CmbAquiferLayer, "Vector Layers (*.geojson;*.json;*.shp;*.gpkg)|*.geojson;*.json;*.shp;*.gpkg|All Files (*.*)|*.*");
+
+        private void BtnBrowseCanals_Click(object sender, RoutedEventArgs e) =>
+            BrowseAndSelect(CmbCanalsLayer, "Vector Layers (*.geojson;*.json;*.shp;*.gpkg)|*.geojson;*.json;*.shp;*.gpkg|All Files (*.*)|*.*");
+
         private async void BtnRunRecommend_Click(object sender, RoutedEventArgs e)
         {
             string demPath = GetSelectedPath(CmbDemLayer);
@@ -107,6 +133,8 @@ namespace GeoStudio.UI.Dialogs.Hydrology
             string catchmentPath = GetSelectedPath(CmbCatchmentLayer);
             string lulcPath = GetSelectedPath(CmbLulcLayer);
             string existingPath = GetSelectedPath(CmbExistingLayer);
+            string aquiferPath = GetSelectedPath(CmbAquiferLayer);
+            string canalsPath = GetSelectedPath(CmbCanalsLayer);
             string khasaraPath = GetSelectedPath(CmbKhasaraLayer);
 
             if (string.IsNullOrWhiteSpace(demPath) &&
@@ -134,7 +162,10 @@ namespace GeoStudio.UI.Dialogs.Hydrology
                     CatchmentPath = catchmentPath,
                     LulcPath = lulcPath,
                     ExistingStructuresPath = string.IsNullOrWhiteSpace(existingPath) ? null : existingPath,
+                    AquiferPath = string.IsNullOrWhiteSpace(aquiferPath) ? null : aquiferPath,
+                    CanalsPath = string.IsNullOrWhiteSpace(canalsPath) ? null : canalsPath,
                     KhasaraPath = string.IsNullOrWhiteSpace(khasaraPath) ? null : khasaraPath,
+                    ActivityFilter = ChkWhsOnly.IsChecked == true ? "whs_only" : "all",
                     IsUavProject = ChkUavProject.IsChecked == true,
                     OutputGeoJsonPath = Path.Combine(outDir, "recommended_recharge_structures.geojson")
                 };

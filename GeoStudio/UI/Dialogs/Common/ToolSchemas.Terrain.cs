@@ -10,6 +10,75 @@ namespace GeoStudio.UI.Dialogs.Common
 {
     public static partial class ToolSchemas
     {
+        public static ToolSchema Slope(string? initialRasterPath = null, Action<string, bool>? onSlopeReady = null)
+        {
+            return new()
+            {
+                Title = "Slope Analysis",
+                TaskName = "terrain",
+                Mode = "slope",
+                ActionText = "⛰️ Compute Slope",
+                RunningStatus = "Computing slope raster...",
+                LoadOutputToMap = false,
+                Fields = new List<ToolParamField>
+                {
+                    new()
+                    {
+                        Key = "input",
+                        Label = "Source Elevation Surface (DEM / DSM):",
+                        Type = ToolParamType.Layer,
+                        Filter = RasterFilter,
+                        LayerFilter = IsRasterOrElevation,
+                        InitialLayerPath = initialRasterPath
+                    },
+                    new()
+                    {
+                        Key = "unit",
+                        Label = "Slope Format:",
+                        Type = ToolParamType.Choice,
+                        Choices = new[] { "Percent (%)", "Degrees (°)" },
+                        DefaultValue = "Percent (%)"
+                    },
+                    new()
+                    {
+                        Key = "output",
+                        Label = "Output Slope GeoTIFF (leave blank for temporary file):",
+                        Type = ToolParamType.OutputFile,
+                        Filter = "GeoTIFF (*.tif)|*.tif|All Files (*.*)|*.*",
+                        SourceFieldKey = "input",
+                        AutoOutputSuffix = "_slope.tif"
+                    },
+                    new() { Key = "zoom", Label = "Zoom map to slope layer when ready", Type = ToolParamType.Bool, DefaultChecked = false }
+                },
+                BuildArgs = v =>
+                {
+                    string input = v.GetValueOrDefault("input") ?? string.Empty;
+                    string unit = (v.GetValueOrDefault("unit") ?? "Percent (%)").Contains("Percent", StringComparison.OrdinalIgnoreCase) ? "percent" : "degree";
+                    string output = v.GetValueOrDefault("output") ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(output) && !string.IsNullOrEmpty(input))
+                    {
+                        string slopeDir = Path.Combine(Path.GetTempPath(), "GeoStudio", "Slope");
+                        Directory.CreateDirectory(slopeDir);
+                        output = Path.Combine(slopeDir, $"{Path.GetFileNameWithoutExtension(input)}_slope_{Guid.NewGuid().ToString("N")[..6]}.tif");
+                    }
+                    return new ToolPipelineArgs(
+                        Task: "terrain",
+                        InputFile: input,
+                        OutputFile: output,
+                        Mode: "slope",
+                        Param1: unit);
+                },
+                OnSuccessAsync = (res, v, _) =>
+                {
+                    if (!string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))
+                    {
+                        onSlopeReady?.Invoke(res.OutputFilePath, IsTrue(v, "zoom"));
+                    }
+                    return Task.CompletedTask;
+                }
+            };
+        }
+
         public static ToolSchema Contour(string? initialRasterPath = null, Action<string, string, bool, double>? onContourReady = null)
         {
             var colorMap = new Dictionary<string, string>

@@ -167,7 +167,10 @@ def task_terrain_analysis(args):
             "tpi": "TPI",
             "roughness": "roughness"
         }
-        gdal.DEMProcessing(out_path, dem_path, opt_map.get(mode, "hillshade"), computeEdges=True)
+        if mode == "slope" and str(args.param1 or "").strip().lower() == "percent":
+            gdal.DEMProcessing(out_path, dem_path, "slope", slopeFormat="percent", computeEdges=True)
+        else:
+            gdal.DEMProcessing(out_path, dem_path, opt_map.get(mode, "hillshade"), computeEdges=True)
     else:
         raise ValueError(f"Unknown terrain analysis mode: {mode}")
 

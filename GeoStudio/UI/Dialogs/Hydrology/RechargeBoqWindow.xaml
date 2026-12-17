@@ -41,6 +41,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="125"/>
@@ -78,12 +79,24 @@
                                 <ComboBox Grid.Row="2" Grid.Column="4" x:Name="CmbExistingLayer" DisplayMemberPath="Name" SelectedValuePath="FilePath" Height="28" Margin="0,0,6,6"/>
                                 <Button Grid.Row="2" Grid.Column="5" Content="Browse..." Height="28" Padding="10,0" Margin="0,0,0,6" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseExisting_Click"/>
 
-                                <!-- Row 3: Khasara, UAV toggle & Run -->
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Khasara Layer:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,8"/>
-                                <ComboBox Grid.Row="3" Grid.Column="1" x:Name="CmbKhasaraLayer" DisplayMemberPath="Name" SelectedValuePath="FilePath" Height="28" Margin="0,0,6,8"/>
-                                <Button Grid.Row="3" Grid.Column="2" Content="Browse..." Height="28" Padding="10,0" Margin="0,0,14,8" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseKhasara_Click"/>
+                                <!-- Row 3: Aquifer & Canals -->
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Aquifer Layer:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <ComboBox Grid.Row="3" Grid.Column="1" x:Name="CmbAquiferLayer" DisplayMemberPath="Name" SelectedValuePath="FilePath" Height="28" Margin="0,0,6,6"/>
+                                <Button Grid.Row="3" Grid.Column="2" Content="Browse..." Height="28" Padding="10,0" Margin="0,0,14,6" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseAquifer_Click"/>
 
-                                <CheckBox Grid.Row="3" Grid.Column="3" Grid.ColumnSpan="3" x:Name="ChkUavProject" Content="UAV Project Mode (Width = UAV &amp; UAV-only rules)" IsChecked="True" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,0,8"/>
+                                <TextBlock Grid.Row="3" Grid.Column="3" Text="Canals Layer:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <ComboBox Grid.Row="3" Grid.Column="4" x:Name="CmbCanalsLayer" DisplayMemberPath="Name" SelectedValuePath="FilePath" Height="28" Margin="0,0,6,6"/>
+                                <Button Grid.Row="3" Grid.Column="5" Content="Browse..." Height="28" Padding="10,0" Margin="0,0,0,6" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseCanals_Click"/>
+
+                                <!-- Row 4: Khasara, UAV toggle & Run -->
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Khasara Layer:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,8"/>
+                                <ComboBox Grid.Row="4" Grid.Column="1" x:Name="CmbKhasaraLayer" DisplayMemberPath="Name" SelectedValuePath="FilePath" Height="28" Margin="0,0,6,8"/>
+                                <Button Grid.Row="4" Grid.Column="2" Content="Browse..." Height="28" Padding="10,0" Margin="0,0,14,8" Style="{StaticResource DialogSecondaryButton}" Click="BtnBrowseKhasara_Click"/>
+
+                                <StackPanel Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <CheckBox x:Name="ChkUavProject" Content="UAV Project Mode" IsChecked="True" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,14,0"/>
+                                    <CheckBox x:Name="ChkWhsOnly" Content="WHS / Ponds Only" IsChecked="False" VerticalAlignment="Center" FontSize="11" Foreground="#334155"/>
+                                </StackPanel>
                             </Grid>
                             <Button x:Name="BtnRunRecommend" Content="⚡ Recommend" Style="{StaticResource DialogActionButton}" Height="30" MinWidth="130" Padding="16,0" HorizontalAlignment="Right" Margin="0,4,0,0" Click="BtnRunRecommend_Click"/>
                         </StackPanel>

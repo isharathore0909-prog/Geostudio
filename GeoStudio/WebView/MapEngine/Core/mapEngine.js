@@ -41,9 +41,6 @@ if (mapPopupElement) {
 }
 
 let webGlVectorLayer = null;
-if (typeof window.GeoStudioWebGLVector !== 'undefined' && typeof window.GeoStudioWebGLVector.createLayer === 'function') {
-  webGlVectorLayer = window.GeoStudioWebGLVector.createLayer();
-}
 
 let pointCloudOlLayer = null;
 if (typeof pcCanvas !== 'undefined' && pcCanvas) {

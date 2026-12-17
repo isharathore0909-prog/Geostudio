@@ -253,6 +253,10 @@ namespace GeoStudio.Python
                 rocky_strata_path = request.RockyStrataPath,
                 existing_structures_path = request.ExistingStructuresPath,
                 khasara_path = request.KhasaraPath,
+                aquifer_path = request.AquiferPath,
+                canals_path = request.CanalsPath,
+                filled_dem_path = request.FilledDemPath,
+                activity_filter = request.ActivityFilter,
                 is_uav_project = request.IsUavProject
             });
 

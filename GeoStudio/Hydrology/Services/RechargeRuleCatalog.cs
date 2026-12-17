@@ -72,7 +72,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireCatchmentArea = true, RequireElevationDifference = true, RequireRunOff = true, RequireLengthOfFlow = true, RequireFetchLength = true, SubmergenceAreaRule = "Y", StorageCapacityRule = "Y", StructureLengthRule = "Y", WidthRule = "UAV", HeightOrDepthRule = "1.5", RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT" }, AllowedStreamOrders = new[] { 4, 5, 6, 7 }, MinSlopePercent = 2.0, MaxSlopePercent = 3.0, MinCatchmentHa = 100.0,
-                SitingSummary = "Narrow point in main stream 4th order and above, catchment > 100 Ha, no existing structure within 50 m U/S & D/S, no turn, slope 2-3%."
+                SitingSummary = "Narrow point in main stream 4th order and above, catchment > 100 Ha, no existing structure within 50 m U/S & D/S, no turn, slope 2-3%, rocky foundation, good seasonal rainfall."
             },
             new RechargeRuleEntry
             {
@@ -96,7 +96,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireCatchmentArea = true, RequireElevationDifference = true, RequireRunOff = true, RequireLengthOfFlow = true, RequireFetchLength = true, SubmergenceAreaRule = "Y", StorageCapacityRule = "Y", StructureLengthRule = "Y", WidthRule = "UAV", HeightOrDepthRule = "1", RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT" }, AllowedStreamOrders = new[] { 3, 4 }, MinSlopePercent = 2.0, MaxSlopePercent = 3.0, MaxCatchmentHa = 100.0,
-                SitingSummary = "Narrow 3rd/4th order stream, catchment <= 100 Ha, no turn, no existing structure within 50 m U/S & D/S, slope 2-3%."
+                SitingSummary = "Narrow 3rd/4th order stream, catchment <= 100 Ha, no turn, no existing structure within 50 m U/S & D/S, slope 2-3%, preferably ~1000 mm rainfall."
             },
             new RechargeRuleEntry
             {
@@ -120,7 +120,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireCatchmentArea = true, RequireElevationDifference = true, RequireRunOff = true, RequireLengthOfFlow = true, RequireFetchLength = true, SubmergenceAreaRule = "Y", StorageCapacityRule = "Y", StructureLengthRule = "Y", WidthRule = "UAV", HeightOrDepthRule = "Y", RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "Non Arable" }, MaxSlopePercent = 3.0,
-                SitingSummary = "Non-arable plain area with gentle slope up to 3%."
+                SitingSummary = "Non-arable plain area / natural depression with gentle slope up to 3% (Nadi: W. Rajasthan, Johad: NE infiltration, Talai: SE depression)."
             },
             new RechargeRuleEntry
             {
@@ -185,7 +185,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = LineAndPointSpec(600.0, "Line & 01 Point for Max. Per 600 Mtr"),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, StructureLengthRule = "Y", RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT", "Existing Water Body" },
-                SitingSummary = "Existing water body / drain where fetch length > 50 m and nala width increases/shortens abruptly."
+                SitingSummary = "Existing water body / drain where fetch length > 50 m, nala width increases/shortens abruptly, erodable soil & high flow accumulation."
             },
             new RechargeRuleEntry
             {
@@ -193,7 +193,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, StructureLengthRule = "Y", RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT" }, MinSlopePercent = 0.0, MaxSlopePercent = 2.0,
-                SitingSummary = "In drain where silt is deposited, slope 0-2%."
+                SitingSummary = "In drain where silt is deposited, slope 0-2%, shallow unconfined aquifer (depth <= 10 m bgl, thickness > 5 m)."
             },
             new RechargeRuleEntry
             {
@@ -241,8 +241,8 @@ namespace GeoStudio.Hydrology.Services
                 SNo = 14, Category = "DLT", SubCategory = "Conservation-DLT", ActivityName = "Gabion Structure", ShortName = "",
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireKhasaraNo = true },
-                AllowedLandCategories = new[] { "DLT" }, AllowedStreamOrders = new[] { 1, 2 }, MinSlopePercent = 2.0, MaxSlopePercent = 5.0, MinCatchmentHa = 20.0, MaxCatchmentHa = 25.0,
-                SitingSummary = "1st or 2nd order stream, catchment ~20-25 Ha, slope 2-5%."
+                AllowedLandCategories = new[] { "DLT" }, AllowedStreamOrders = new[] { 1, 2 }, MinSlopePercent = 2.0, MaxSlopePercent = 5.0, MinCatchmentHa = 20.0, MaxCatchmentHa = 50.0,
+                SitingSummary = "1st or 2nd order stream, catchment ~20-50 Ha, slope 2-5%."
             },
             new RechargeRuleEntry
             {
@@ -250,7 +250,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT", "Other Department" },
-                SitingSummary = "Near hand pump and bore well."
+                SitingSummary = "Near hand pump and bore well; alluvial sand/gravel, sandstone, or weathered/fractured hard-rock aquifer."
             },
             new RechargeRuleEntry
             {
@@ -300,7 +300,7 @@ namespace GeoStudio.Hydrology.Services
                 Representation = PointSpec(),
                 Attributes = new AnnexureAttributeSpec { RequireLatitude = true, RequireLongitude = true, RequireElevationDifference = true, RequireKhasaraNo = true },
                 AllowedLandCategories = new[] { "DLT", "Non Arable" }, AllowedStreamOrders = new[] { 1, 2 }, MinSlopePercent = 6.0,
-                SitingSummary = "Valley portion of 1st/2nd order drains, > 6% slope, surface stone available; count = elevation difference * 7.75."
+                SitingSummary = "Valley portion of 1st/2nd order drains, > 6% slope, surface stone available; count = elevation difference * 0.75."
             }
         };
     }

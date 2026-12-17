@@ -1,4 +1,193 @@
 // IPC Bridge Handlers for Vector Datasets (Loading & GPU Toggle)
+function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIndex, layerStart) {
+  const initVis = msg.visible !== undefined ? !!msg.visible : true;
+  const initOpac = msg.opacity !== undefined ? parseFloat(msg.opacity) : 1.0;
+
+  let originX = 0, originY = 0;
+  let ptBuf = null;     // Float32Array [dx, dy, ...]
+  let lineBuf = null;   // Float32Array [dx1, dy1, dx2, dy2, ...]
+  let featureTotal = 0;
+
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'absolute';
+  canvas.style.left = '0';
+  canvas.style.top = '0';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.pointerEvents = 'none';
+  const ctx = canvas.getContext('2d');
+
+  const fastLayer = new ol.layer.Layer({
+    zIndex: layerZIndex,
+    visible: initVis,
+    opacity: initOpac,
+    render: function (frameState) {
+      const w = Math.max(1, Math.round(frameState.size[0] * frameState.pixelRatio));
+      const h = Math.max(1, Math.round(frameState.size[1] * frameState.pixelRatio));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.clearRect(0, 0, w, h);
+      if ((!ptBuf || ptBuf.length === 0) && (!lineBuf || lineBuf.length === 0)) return canvas;
+
+      const dpr = frameState.pixelRatio || 1;
+      const res = frameState.viewState.resolution;
+      const center = frameState.viewState.center;
+      const ext = frameState.extent;
+      const halfW = w * 0.5;
+      const halfH = h * 0.5;
+      const invResDpr = dpr / res;
+      const dxOrigin = originX - center[0];
+      const dyOrigin = originY - center[1];
+      const minX = ext[0] - originX, minY = ext[1] - originY;
+      const maxX = ext[2] - originX, maxY = ext[3] - originY;
+
+      ctx.save();
+      ctx.globalAlpha = fastLayer.getOpacity();
+
+      // 1. Draw Lines / Polygon Outlines with viewport culling + step decimation
+      if (lineBuf && lineBuf.length > 0) {
+        ctx.strokeStyle = baseColor;
+        ctx.lineWidth = Math.max(1, 1.3 * dpr);
+        ctx.beginPath();
+        const totalSegs = lineBuf.length / 4;
+        const step = totalSegs > 80000 ? Math.ceil(totalSegs / 80000) : 1;
+        for (let i = 0; i < lineBuf.length; i += 4 * step) {
+          const x1 = lineBuf[i], y1 = lineBuf[i + 1], x2 = lineBuf[i + 2], y2 = lineBuf[i + 3];
+          if ((x1 < minX && x2 < minX) || (x1 > maxX && x2 > maxX) ||
+              (y1 < minY && y2 < minY) || (y1 > maxY && y2 > maxY)) continue;
+          const px1 = halfW + (x1 + dxOrigin) * invResDpr;
+          const py1 = halfH - (y1 + dyOrigin) * invResDpr;
+          const px2 = halfW + (x2 + dxOrigin) * invResDpr;
+          const py2 = halfH - (y2 + dyOrigin) * invResDpr;
+          ctx.moveTo(px1, py1);
+          ctx.lineTo(px2, py2);
+        }
+        ctx.stroke();
+      }
+
+      // 2. Draw Points with viewport culling + 3px screen-grid occupancy
+      if (ptBuf && ptBuf.length > 0) {
+        const cell = Math.max(2, Math.round(3 * dpr));
+        const gw = Math.ceil(w / cell) + 1;
+        const gh = Math.ceil(h / cell) + 1;
+        const seen = new Uint8Array(gw * gh);
+        const r = Math.max(2, 3 * dpr);
+        ctx.fillStyle = baseColor;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(0.8, 1 * dpr);
+        for (let i = 0; i < ptBuf.length; i += 2) {
+          const x = ptBuf[i], y = ptBuf[i + 1];
+          if (x < minX || x > maxX || y < minY || y > maxY) continue;
+          const px = halfW + (x + dxOrigin) * invResDpr;
+          const py = halfH - (y + dyOrigin) * invResDpr;
+          const gx = (px / cell) | 0;
+          const gy = (py / cell) | 0;
+          if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
+          const idx = gy * gw + gx;
+          if (seen[idx]) continue;
+          seen[idx] = 1;
+          ctx.fillRect(px - r * 0.5, py - r * 0.5, r, r);
+        }
+      }
+
+      ctx.restore();
+      return canvas;
+    }
+  });
+
+  fastLayer.set('id', layerId);
+  fastLayer.set('name', layerName);
+  fastLayer.set('type', 'Vector');
+  fastLayer.set('isContour', !!msg.isContour);
+  fastLayer.set('baseColor', baseColor);
+  fastLayer.set('gpuAccelerated', true);
+  fastLayer.set('renderMode', 'fast-canvas');
+  map.addLayer(fastLayer);
+
+  if (msg.bounds) {
+    const minX = Math.min(msg.bounds[0], msg.bounds[2]);
+    const maxX = Math.max(msg.bounds[0], msg.bounds[2]);
+    const minY = Math.min(msg.bounds[1], msg.bounds[3]);
+    const maxY = Math.max(msg.bounds[1], msg.bounds[3]);
+    if (Math.abs(minX) <= 180 && Math.abs(maxX) <= 180 && Math.abs(minY) <= 90 && Math.abs(maxY) <= 90) {
+      const p1 = ol.proj.fromLonLat([minX, minY]);
+      const p2 = ol.proj.fromLonLat([maxX, maxY]);
+      mapView.fit([Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])], { padding: [50, 50, 50, 50], duration: 500 });
+    }
+  }
+
+  if (msg.url) {
+    fetch(msg.url).then(r => r.json()).then(geoJson => {
+      const feats = (geoJson && geoJson.features) ? geoJson.features : [];
+      featureTotal = feats.length;
+      if (featureTotal === 0) return;
+
+      // Compute origin from first valid coordinate
+      for (let i = 0; i < Math.min(featureTotal, 50); i++) {
+        const g = feats[i].geometry;
+        if (!g || !g.coordinates) continue;
+        let c = null;
+        if (g.type === 'Point') c = g.coordinates;
+        else if (g.type === 'LineString') c = g.coordinates[0];
+        else if (g.type === 'Polygon' && g.coordinates[0]) c = g.coordinates[0][0];
+        else if (g.type === 'MultiPolygon' && g.coordinates[0] && g.coordinates[0][0]) c = g.coordinates[0][0][0];
+        if (c && typeof c[0] === 'number') {
+          const p = ol.proj.fromLonLat([c[0], c[1]]);
+          originX = p[0];
+          originY = p[1];
+          break;
+        }
+      }
+
+      const pts = [];
+      const segs = [];
+      const pushRing = (ring) => {
+        if (!ring || ring.length < 2) return;
+        const step = ring.length > 60 ? Math.ceil(ring.length / 40) : 1;
+        let prev = ol.proj.fromLonLat([ring[0][0], ring[0][1]]);
+        for (let k = step; k < ring.length; k += step) {
+          const cur = ol.proj.fromLonLat([ring[k][0], ring[k][1]]);
+          segs.push(prev[0] - originX, prev[1] - originY, cur[0] - originX, cur[1] - originY);
+          prev = cur;
+        }
+      };
+
+      for (let i = 0; i < featureTotal; i++) {
+        const g = feats[i].geometry;
+        if (!g || !g.coordinates) continue;
+        if (g.type === 'Point') {
+          const p = ol.proj.fromLonLat([g.coordinates[0], g.coordinates[1]]);
+          pts.push(p[0] - originX, p[1] - originY);
+        } else if (g.type === 'MultiPoint') {
+          for (let m = 0; m < g.coordinates.length; m++) {
+            const p = ol.proj.fromLonLat([g.coordinates[m][0], g.coordinates[m][1]]);
+            pts.push(p[0] - originX, p[1] - originY);
+          }
+        } else if (g.type === 'LineString') {
+          pushRing(g.coordinates);
+        } else if (g.type === 'MultiLineString') {
+          for (let m = 0; m < g.coordinates.length; m++) pushRing(g.coordinates[m]);
+        } else if (g.type === 'Polygon') {
+          if (g.coordinates[0]) pushRing(g.coordinates[0]);
+        } else if (g.type === 'MultiPolygon') {
+          for (let m = 0; m < g.coordinates.length; m++) {
+            if (g.coordinates[m] && g.coordinates[m][0]) pushRing(g.coordinates[m][0]);
+          }
+        }
+      }
+
+      if (pts.length > 0) ptBuf = new Float32Array(pts);
+      if (segs.length > 0) lineBuf = new Float32Array(segs);
+
+      const renderMs = Math.max(1, Math.round(performance.now() - layerStart));
+      postToHost({ action: 'layerBenchmark', id: layerId, name: layerName, pointsCount: featureTotal, fileLoadMs: msg.fileLoadMs || 0, canvasRenderMs: renderMs, totalMs: (msg.fileLoadMs || 0) + renderMs, type: 'Vector' });
+      map.render();
+    }).catch(err => console.warn('[Fast Heavy Vector Error]', err));
+  }
+}
+
 function handleAddVectorLayer(msg) {
   if (!msg.id) return;
   const layerStart = performance.now();
@@ -7,7 +196,15 @@ function handleAddVectorLayer(msg) {
   const isContour = !!msg.isContour;
   const baseColor = msg.color || (isContour ? '#D97706' : '#10B981');
 
-  map.getLayers().getArray().filter(l => l.get('id') === layerId || l.get('id') === 'vector_' + layerId).forEach(l => map.removeLayer(l));
+  map.getLayers().getArray().filter(l => l.get('id') === layerId || l.get('id') === 'vector_' + layerId || l.get('id') === 'webgl_' + layerId).forEach(l => map.removeLayer(l));
+
+  const isHeavyDataset = (msg.fileSizeBytes && msg.fileSizeBytes > 15 * 1024 * 1024) || (msg.featureCount && msg.featureCount > 10000);
+  if (isHeavyDataset) {
+    const isPointHint = !!(msg.isPoint || (msg.name && msg.name.toLowerCase().includes('point')));
+    const zIdx = msg.zIndex !== undefined ? msg.zIndex : (isPointHint ? 30 : 14);
+    createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, zIdx, layerStart);
+    return;
+  }
 
   const vSource = new ol.source.Vector({
     url: msg.url,
@@ -172,18 +369,30 @@ function handleAddVectorLayer(msg) {
       }
 
       const isContourDataset = isContour || (feats && feats.length > 0 && feats[0].get('ELEV') !== undefined);
-      if (window.GeoStudioWebGLVector && feats.length > 500 && msg.url && !hasPointGeoms && !isContourDataset) {
-        fetch(msg.url).then(r => r.json()).then(geoJson => {
+      const isTooLargeForUiEarcut = (msg.fileSizeBytes && msg.fileSizeBytes > 25 * 1024 * 1024);
+      if (window.GeoStudioWebGLVector && !isTooLargeForUiEarcut && feats.length > 500 && feats.length <= 20000 && msg.url && !hasPointGeoms && !isContourDataset) {
+        fetch(msg.url).then(r => {
+          const contentLen = Number(r.headers && r.headers.get ? r.headers.get('content-length') : 0);
+          if (contentLen > 25 * 1024 * 1024) return null;
+          return r.json();
+        }).then(geoJson => {
+          if (!geoJson) return;
           const uploaded = window.GeoStudioWebGLVector.upload(layerId, geoJson, baseColor);
           if (uploaded) {
             window.GeoStudioWebGLVector.setLayerVisibility(layerId, vLayer.getVisible());
             window.GeoStudioWebGLVector.setLayerOpacity(layerId, vLayer.getOpacity());
+            if (typeof window.GeoStudioWebGLVector.createPaneLayer === 'function') {
+              const glPaneLayer = window.GeoStudioWebGLVector.createPaneLayer(() => new Set([layerId]));
+              glPaneLayer.set('id', 'webgl_' + layerId);
+              glPaneLayer.set('name', layerName);
+              glPaneLayer.set('type', 'Vector');
+              glPaneLayer.setVisible(vLayer.getVisible());
+              glPaneLayer.setOpacity(vLayer.getOpacity());
+              glPaneLayer.setZIndex(vLayer.getZIndex() || 12);
+              map.addLayer(glPaneLayer);
+            }
             if (typeof window._lastLayerOrder !== 'undefined' && Array.isArray(window._lastLayerOrder) && typeof handleSetLayerOrder === 'function') {
               handleSetLayerOrder({ order: window._lastLayerOrder });
-            } else if (typeof webGlVectorLayer !== 'undefined' && webGlVectorLayer) {
-              const vz = vLayer.getZIndex() || 12;
-              window.GeoStudioWebGLVector.setLayerZIndex(layerId, vz);
-              webGlVectorLayer.setZIndex(Math.max(webGlVectorLayer.getZIndex() || 0, vz));
             }
             vLayer.setVisible(false);
             map.render();

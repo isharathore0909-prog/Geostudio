@@ -104,8 +104,10 @@ function handleUpdateRasterWindow(msg) {
     hiresRasterLayer.set('id', 'raster_hires_layer');
     hiresRasterLayer.set('name', 'High-Res Dynamic Viewport');
     hiresRasterLayer.set('type', 'Raster');
+    hiresRasterLayer.set('ownerLayerId', activeId);
     map.addLayer(hiresRasterLayer);
   } else {
+    hiresRasterLayer.set('ownerLayerId', activeId);
     hiresRasterLayer.setZIndex(hiresZ);
     hiresRasterLayer.setOpacity(currentOpacity);
   }

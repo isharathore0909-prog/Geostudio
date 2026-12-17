@@ -78,6 +78,11 @@ namespace GeoStudio
                     });
                     TxtStatus.Text = $"Applied {shaderMode.ToUpperInvariant()} to {activeLayer.Name} in {calcMs}ms • Real-time elevation engine ready";
                 }
+
+                if (string.Equals(shaderMode, "slope", StringComparison.OrdinalIgnoreCase))
+                {
+                    await GenerateTemporarySlopeLayerAsync(filePath);
+                }
             }
             catch (Exception ex)
             {
@@ -86,6 +91,33 @@ namespace GeoStudio
             finally
             {
                 if (ProgressBarFileLoad != null) ProgressBarFileLoad.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async Task GenerateTemporarySlopeLayerAsync(string demFilePath)
+        {
+            string slopeDir = Path.Combine(Path.GetTempPath(), "GeoStudio", "Slope");
+            Directory.CreateDirectory(slopeDir);
+            string baseName = Path.GetFileNameWithoutExtension(demFilePath);
+            string tempSlopePath = Path.Combine(slopeDir, $"{baseName}_slope_{Guid.NewGuid().ToString("N")[..6]}.tif");
+
+            TxtStatus.Text = $"Generating temporary Slope GeoTIFF for {Path.GetFileName(demFilePath)}...";
+            var res = await PythonPipelineService.ExecuteTaskAsync(
+                task: "terrain",
+                inputFile: demFilePath,
+                outputFile: tempSlopePath,
+                mode: "slope",
+                param1: "percent",
+                onProgress: (pct, msg) => Dispatcher.Invoke(() => TxtStatus.Text = $"Slope ({pct}%): {msg}"));
+
+            if (res.Success && File.Exists(tempSlopePath))
+            {
+                await LoadRasterFile(tempSlopePath, zoomTo: false);
+                TxtStatus.Text = $"Temporary Slope layer created: {tempSlopePath}";
+            }
+            else
+            {
+                TxtStatus.Text = $"Slope shader applied (temp GeoTIFF generation skipped: {res.ErrorMessage})";
             }
         }
 
@@ -129,8 +161,23 @@ namespace GeoStudio
         internal void MenuHillshade_Click(object sender, RoutedEventArgs e) =>
             ApplyActiveShader("hillshade");
 
-        internal void MenuSlope_Click(object sender, RoutedEventArgs e) =>
-            ApplyActiveShader("slope");
+        internal void MenuSlope_Click(object sender, RoutedEventArgs e)
+        {
+            if (!TryGetElevationRasterLayers("Slope Analysis", "Please load a DEM / Elevation raster layer first.", out var rasterLayers))
+                return;
+
+            var activeRaster = (_activeRasterLayerId != null ? FindLayer(_activeRasterLayerId) : null)
+                ?? rasterLayers.LastOrDefault();
+
+            var win = new GeoStudio.UI.Dialogs.Common.GenericToolDialog(
+                this,
+                GeoStudio.UI.Dialogs.Common.ToolSchemas.Slope(activeRaster?.FilePath, async (slopeFilePath, zoomTo) =>
+                {
+                    await LoadRasterFile(slopeFilePath, zoomTo: zoomTo);
+                    TxtStatus.Text = $"Slope raster generated: {Path.GetFileName(slopeFilePath)}";
+                }));
+            win.ShowDialog();
+        }
 
         internal void MenuAspect_Click(object sender, RoutedEventArgs e) =>
             ApplyActiveShader("aspect");

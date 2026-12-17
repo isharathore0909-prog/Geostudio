@@ -173,13 +173,12 @@
       const geom = feat.geometry;
       if (!geom || !geom.coordinates) continue;
 
+      const type = geom.type;
       const props = feat.properties || {};
       const fillColorStr = props.fillColor || props.color || defaultColorHex || '#3b82f6';
       const strokeColorStr = props.strokeColor || (type.includes('Line') ? (props.color || defaultColorHex) : null) || '#0f172a';
       const [pr, pg, pb, pa] = parseHexColor(fillColorStr, 0.95);
       const [lr, lg, lb, la] = parseHexColor(strokeColorStr, 1.0);
-
-      const type = geom.type;
 
       if (type === 'Polygon') {
         triangulatePolygon(geom.coordinates, originX, originY, pr, pg, pb, pa, polyVerts, lr, lg, lb, la, lineVerts);
@@ -403,7 +402,7 @@
         }
         paneCtx.clearRect(0, 0, w, h);
         if (!allowedSet || allowedSet.size === 0) return paneCanvas;
-        const rendered = renderWebGLVectorLayers(frameState, allowedSet, true);
+        const rendered = renderWebGLVectorLayers(frameState, allowedSet, false);
         if (rendered) {
           paneCtx.drawImage(rendered, 0, 0, w, h);
         }

@@ -110,8 +110,10 @@ function handleToggleLayer(msg) {
       }
     }
   } else if (msg.id === 'vector_active' || msg.type === 'Vector') {
-    vectorLayer.setVisible(isVis);
-    map.getLayers().getArray().filter(l => l.get('id') === msg.id || l.get('id') === 'vector_' + msg.id).forEach(l => l.setVisible(isVis));
+    if (msg.id === 'vector_active' && typeof vectorLayer !== 'undefined' && vectorLayer) {
+      vectorLayer.setVisible(isVis);
+    }
+    map.getLayers().getArray().filter(l => l.get('id') === msg.id || l.get('id') === 'vector_' + msg.id || l.get('id') === 'webgl_' + msg.id).forEach(l => l.setVisible(isVis));
     if (window.GeoStudioWebGLVector) window.GeoStudioWebGLVector.setLayerVisibility(msg.id, isVis);
   } else {
     if (window.GeoStudioWebGLVector) window.GeoStudioWebGLVector.setLayerVisibility(msg.id, isVis);
@@ -131,10 +133,14 @@ function handleToggleLayer(msg) {
 
     map.getLayers().getArray().forEach(l => {
       const lid = l.get('id') || '';
-      if (lid === msg.id || lid === 'raster_img_' + msg.id) {
+      if (lid === msg.id || lid === 'raster_img_' + msg.id || lid === 'webgl_' + msg.id) {
         l.setVisible(isVis);
-      } else if (isRasterTarget && (lid === 'hires_viewport_layer' || lid === 'raster_hires_layer')) {
+      } else if ((lid === 'hires_viewport_layer' || lid === 'raster_hires_layer') &&
+                 ((activeRasterInfo && activeRasterInfo.id === msg.id) || l.get('ownerLayerId') === msg.id)) {
         l.setVisible(isVis);
+        if (!isVis && typeof l.setSource === 'function') {
+          l.setSource(null);
+        }
       }
     });
 
@@ -192,7 +198,8 @@ function handleSetLayerOpacity(msg) {
       if (lid === msg.id ||
           lid === 'raster_img_' + msg.id ||
           lid === 'vector_' + msg.id ||
-          (isRaster && (lid === 'hires_viewport_layer' || lid === 'raster_hires_layer' || lid.startsWith('raster_img_'))) ||
+          lid === 'webgl_' + msg.id ||
+          (isRaster && activeRasterInfo && activeRasterInfo.id === msg.id && (lid === 'hires_viewport_layer' || lid === 'raster_hires_layer')) ||
           (!msg.id && msg.type && lType === msg.type)) {
         l.setOpacity(clampedOpacity);
         if (typeof l.changed === 'function') l.changed();
@@ -222,7 +229,7 @@ function handleSetLayerOrder(msg) {
       const l = layers[j];
       if (!l || !l.get) continue;
       const lid = l.get('id') || '';
-      if (lid === id || lid === 'raster_img_' + id || lid === 'vector_' + id) {
+      if (lid === id || lid === 'raster_img_' + id || lid === 'vector_' + id || lid === 'webgl_' + id) {
         l.setZIndex(z);
       }
     }
@@ -234,12 +241,7 @@ function handleSetLayerOrder(msg) {
 
     if (window.GeoStudioWebGLVector && window.GeoStudioWebGLVector.hasLayer(id)) {
       window.GeoStudioWebGLVector.setLayerZIndex(id, z);
-      if (maxWebGlZ === null || z > maxWebGlZ) maxWebGlZ = z;
     }
-  }
-
-  if (maxWebGlZ !== null && typeof webGlVectorLayer !== 'undefined' && webGlVectorLayer) {
-    webGlVectorLayer.setZIndex(maxWebGlZ);
   }
 
   map.render();

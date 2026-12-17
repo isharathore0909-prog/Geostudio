@@ -185,9 +185,11 @@ function addRasterLayer(data) {
     hiresRasterLayer.set('id', 'raster_hires_layer');
     hiresRasterLayer.set('name', 'High-Res Dynamic Viewport');
     hiresRasterLayer.set('type', 'Raster');
+    hiresRasterLayer.set('ownerLayerId', data.id);
     hiresRasterLayer.setVisible(initVisible);
     map.addLayer(hiresRasterLayer);
   } else {
+    hiresRasterLayer.set('ownerLayerId', data.id);
     hiresRasterLayer.setZIndex(hiresZ);
     hiresRasterLayer.setOpacity(initOpacity);
     hiresRasterLayer.setVisible(initVisible);
