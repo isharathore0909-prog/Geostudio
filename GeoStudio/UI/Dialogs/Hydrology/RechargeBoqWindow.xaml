@@ -95,11 +95,165 @@
 
                                 <StackPanel Grid.Row="4" Grid.Column="3" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
                                     <CheckBox x:Name="ChkUavProject" Content="UAV Project Mode" IsChecked="True" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Margin="0,0,14,0"/>
-                                    <CheckBox x:Name="ChkWhsOnly" Content="WHS / Ponds Only" IsChecked="False" VerticalAlignment="Center" FontSize="11" Foreground="#334155"/>
+                                    <CheckBox x:Name="ChkWhsOnly" Content="WHS / Ponds Only" IsChecked="False" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Checked="RuleExplorer_CheckChanged" Unchecked="RuleExplorer_CheckChanged"/>
                                 </StackPanel>
                             </Grid>
                             <Button x:Name="BtnRunRecommend" Content="⚡ Recommend" Style="{StaticResource DialogActionButton}" Height="30" MinWidth="130" Padding="16,0" HorizontalAlignment="Right" Margin="0,4,0,0" Click="BtnRunRecommend_Click"/>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Rule Explorer: Interactive Sliders to Check Matching Recharge Structures -->
+                    <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Header -->
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock x:Name="TxtRuleMatchCount" DockPanel.Dock="Right" Text="0 structures match" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB" VerticalAlignment="Center"/>
+                                <TextBlock Text="Rule Explorer — Check Matching Recharge Structures" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <!-- Sliders & Land Category -->
+                            <Grid Grid.Row="1" Margin="0,0,0,10">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="72"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="115"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="82"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Catchment / Area (Ha) -->
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Catchment / Area:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <Slider Grid.Row="0" Grid.Column="1" x:Name="SldCatchmentHa" Minimum="0.5" Maximum="600" Value="50" SmallChange="0.5" LargeChange="10" VerticalAlignment="Center" Margin="0,0,8,6" ValueChanged="RuleExplorer_Changed"/>
+                                <TextBlock Grid.Row="0" Grid.Column="2" x:Name="TxtCatchmentVal" Text="50.0 Ha" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6"/>
+
+                                <!-- Slope (%) -->
+                                <TextBlock Grid.Row="0" Grid.Column="4" Text="Slope (%):" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <Slider Grid.Row="0" Grid.Column="5" x:Name="SldSlopePct" Minimum="0" Maximum="25" Value="2.5" SmallChange="0.1" LargeChange="1" VerticalAlignment="Center" Margin="0,0,8,6" ValueChanged="RuleExplorer_Changed"/>
+                                <TextBlock Grid.Row="0" Grid.Column="6" x:Name="TxtSlopeVal" Text="2.5 %" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6"/>
+
+                                <!-- Stream Order -->
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Stream Order:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <Slider Grid.Row="1" Grid.Column="1" x:Name="SldStreamOrder" Minimum="0" Maximum="5" Value="2" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="0,0,8,6" ValueChanged="RuleExplorer_Changed"/>
+                                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="TxtStreamOrderVal" Text="Order 2" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6"/>
+
+                                <!-- Flow Length (m) -->
+                                <TextBlock Grid.Row="1" Grid.Column="4" Text="Flow Length:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,6"/>
+                                <Slider Grid.Row="1" Grid.Column="5" x:Name="SldFlowLenM" Minimum="0" Maximum="1500" Value="500" IsSnapToTickEnabled="True" TickFrequency="50" VerticalAlignment="Center" Margin="0,0,8,6" ValueChanged="RuleExplorer_Changed"/>
+                                <TextBlock Grid.Row="1" Grid.Column="6" x:Name="TxtFlowLenVal" Text="500 m" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,6"/>
+
+                                <!-- Land Category (LULC) -->
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Land Category:" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,6,0"/>
+                                <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="CmbRuleLandCat" Height="26" SelectionChanged="RuleExplorer_SelectionChanged">
+                                    <ComboBoxItem Content="Non Arable" IsSelected="True"/>
+                                    <ComboBoxItem Content="Arable"/>
+                                    <ComboBoxItem Content="Forest"/>
+                                    <ComboBoxItem Content="Pasture"/>
+                                    <ComboBoxItem Content="Existing Water Body"/>
+                                    <ComboBoxItem Content="Junction"/>
+                                </ComboBox>
+                                <StackPanel Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <CheckBox x:Name="ChkShowMatchingOnly" Content="Matching Only" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,10,0" Checked="ChkShowMatchingOnly_Changed" Unchecked="ChkShowMatchingOnly_Changed" ToolTip="Hide structures that do not qualify"/>
+                                    <Button Content="Apply to All" Height="24" Padding="10,0" FontSize="10.5" Margin="0,0,6,0" Click="BtnApplyTopToAll_Click" ToolTip="Apply the top slider values to every structure below"/>
+                                    <Button Content="Reset Defaults" Height="24" Padding="10,0" FontSize="10.5" Click="BtnResetRuleDefaults_Click" ToolTip="Reset each structure to its qualifying default parameters"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Per-Structure Sliders & Live Rule Analysis -->
+                            <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Background="#F8FAFC">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="6" RequestBringIntoView="RuleExplorerScrollViewer_RequestBringIntoView">
+                                    <ItemsControl x:Name="ListStructureExplorers">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#FFFFFF" BorderBrush="{Binding CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+
+                                                        <!-- Structure Header & Match Status -->
+                                                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                                            <Border DockPanel.Dock="Right" Background="{Binding StatusBackground}" BorderBrush="{Binding StatusBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusForeground}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Source}" FontSize="10" FontWeight="SemiBold" Foreground="#1D4ED8"/>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                                <TextBlock Text="{Binding Category}" FontSize="10.5" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                                <TextBlock Text="{Binding Representation}" FontSize="10.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                                <TextBlock Text="{Binding RuleNote, StringFormat='Rule: {0}'}" FontSize="10.5" FontStyle="Italic" Foreground="#2563EB" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+
+                                                        <!-- Per-Structure Sliders -->
+                                                        <Grid Grid.Row="1">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="105"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="62"/>
+                                                                <ColumnDefinition Width="12"/>
+                                                                <ColumnDefinition Width="82"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="58"/>
+                                                                <ColumnDefinition Width="12"/>
+                                                                <ColumnDefinition Width="90"/>
+                                                                <ColumnDefinition Width="145"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <!-- Catchment / Area -->
+                                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Catchment / Area:" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,4,4"/>
+                                                            <Slider Grid.Row="0" Grid.Column="1" Minimum="0.5" Maximum="600" Value="{Binding CatchmentHa, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="0.5" LargeChange="10" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding CatchmentLabel}" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,4"/>
+
+                                                            <!-- Slope (%) -->
+                                                            <TextBlock Grid.Row="0" Grid.Column="4" Text="Slope (%):" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,4,4"/>
+                                                            <Slider Grid.Row="0" Grid.Column="5" Minimum="0" Maximum="25" Value="{Binding SlopePct, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SmallChange="0.1" LargeChange="1" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                            <TextBlock Grid.Row="0" Grid.Column="6" Text="{Binding SlopeLabel}" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,4"/>
+
+                                                            <!-- Land Category -->
+                                                            <TextBlock Grid.Row="0" Grid.Column="8" Text="Land Category:" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,4,4"/>
+                                                            <ComboBox Grid.Row="0" Grid.Column="9" Height="23" FontSize="10.5" ItemsSource="{Binding LandCategories}" SelectedItem="{Binding LandCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4"/>
+
+                                                            <!-- Stream Order -->
+                                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Stream Order:" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,4,0"/>
+                                                            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="5" Value="{Binding StreamOrder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding StreamOrderLabel}" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#0F172A"/>
+
+                                                            <!-- Flow Length -->
+                                                            <TextBlock Grid.Row="1" Grid.Column="4" Text="Flow Length:" VerticalAlignment="Center" FontSize="10.5" Foreground="#334155" Margin="0,0,4,0"/>
+                                                            <Slider Grid.Row="1" Grid.Column="5" Minimum="0" Maximum="1500" Value="{Binding FlowLenM, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsSnapToTickEnabled="True" TickFrequency="50" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                            <TextBlock Grid.Row="1" Grid.Column="6" Text="{Binding FlowLenLabel}" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="#0F172A"/>
+
+                                                            <!-- Failure / Analysis Hint -->
+                                                            <TextBlock Grid.Row="1" Grid.Column="8" Grid.ColumnSpan="2" Text="{Binding AnalysisHint}" VerticalAlignment="Center" FontSize="10" Foreground="{Binding HintForeground}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AnalysisHint}"/>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
                     </Border>
                 </Grid>
             </TabItem>

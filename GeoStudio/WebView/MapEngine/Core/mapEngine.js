@@ -180,26 +180,73 @@ map.on('moveend', function () {
   isNavigatingExtent = false;
 });
 
-function undoMapAction() {
-  if (typeof vectorSource !== 'undefined' && vectorSource.getFeatures().length > 0 && typeof activeTool !== 'undefined' && activeTool.startsWith('digitize')) {
-    const feats = vectorSource.getFeatures();
-    vectorSource.removeFeature(feats[feats.length - 1]);
-    postToHost({ action: 'statusMessage', message: `Undid digitized feature (${feats.length - 1} remaining)` });
-    return;
-  }
+// Map Edit History (Undo / Redo)
+const editUndoStack = [];
+const editRedoStack = [];
 
+function pushEditAction(action) {
+  if (!action) return;
+  editUndoStack.push(action);
+  if (editUndoStack.length > 100) editUndoStack.shift();
+  editRedoStack.length = 0;
+}
+
+function applyEditAction(action, isUndo) {
+  if (!action) return;
+  if (action.type === 'add') {
+    if (isUndo) {
+      if (action.source && action.source.hasFeature(action.feature)) {
+        action.source.removeFeature(action.feature);
+      }
+      if (typeof selectionSource !== 'undefined') selectionSource.removeFeature(action.feature);
+    } else {
+      if (action.source && !action.source.hasFeature(action.feature)) {
+        action.source.addFeature(action.feature);
+      }
+    }
+    postToHost({ action: 'statusMessage', message: isUndo ? 'Undid digitized feature' : 'Redid digitized feature' });
+  } else if (action.type === 'delete') {
+    (action.items || []).forEach(item => {
+      if (!item.source || !item.feature) return;
+      if (isUndo) {
+        if (!item.source.hasFeature(item.feature)) item.source.addFeature(item.feature);
+      } else {
+        if (item.source.hasFeature(item.feature)) item.source.removeFeature(item.feature);
+        if (typeof selectionSource !== 'undefined') selectionSource.removeFeature(item.feature);
+      }
+    });
+    postToHost({ action: 'statusMessage', message: isUndo ? 'Restored deleted feature(s)' : 'Re-deleted feature(s)' });
+  } else if (action.type === 'modify') {
+    (action.changes || []).forEach(ch => {
+      const geom = isUndo ? ch.beforeGeom : ch.afterGeom;
+      if (ch.feature && geom) {
+        ch.feature.setGeometry(geom.clone());
+      }
+    });
+    postToHost({ action: 'statusMessage', message: isUndo ? 'Undid vertex edit' : 'Redid vertex edit' });
+  }
+}
+
+function undoExtentAction() {
   if (extentUndoStack.length > 0) {
     isNavigatingExtent = true;
+    const curCenter = mapView.getCenter().slice();
+    const curZoom = mapView.getZoom();
     extentRedoStack.push({
-      center: mapView.getCenter().slice(),
-      zoom: mapView.getZoom()
+      center: curCenter,
+      zoom: curZoom
     });
     const target = extentUndoStack.pop();
-    lastRecordedExtent = target;
+    lastRecordedExtent = {
+      center: target.center.slice(),
+      zoom: target.zoom
+    };
     mapView.animate({
       center: target.center,
       zoom: target.zoom,
       duration: 350
+    }, () => {
+      isNavigatingExtent = false;
     });
     const cLonLat = ol.proj.toLonLat(target.center);
     postToHost({
@@ -211,19 +258,26 @@ function undoMapAction() {
   }
 }
 
-function redoMapAction() {
+function redoExtentAction() {
   if (extentRedoStack.length > 0) {
     isNavigatingExtent = true;
+    const curCenter = mapView.getCenter().slice();
+    const curZoom = mapView.getZoom();
     extentUndoStack.push({
-      center: mapView.getCenter().slice(),
-      zoom: mapView.getZoom()
+      center: curCenter,
+      zoom: curZoom
     });
     const target = extentRedoStack.pop();
-    lastRecordedExtent = target;
+    lastRecordedExtent = {
+      center: target.center.slice(),
+      zoom: target.zoom
+    };
     mapView.animate({
       center: target.center,
       zoom: target.zoom,
       duration: 350
+    }, () => {
+      isNavigatingExtent = false;
     });
     const cLonLat = ol.proj.toLonLat(target.center);
     postToHost({
@@ -233,6 +287,37 @@ function redoMapAction() {
   } else {
     postToHost({ action: 'statusMessage', message: 'No forward map extent in history' });
   }
+}
+
+function undoMapAction() {
+  if (typeof drawInteraction !== 'undefined' && drawInteraction && typeof drawInteraction.removeLastPoint === 'function' && typeof isDrawingSketch !== 'undefined' && isDrawingSketch) {
+    if (typeof handleUndoVertex === 'function') {
+      handleUndoVertex();
+    } else {
+      drawInteraction.removeLastPoint();
+    }
+    return;
+  }
+
+  if (editUndoStack.length > 0) {
+    const action = editUndoStack.pop();
+    applyEditAction(action, true);
+    editRedoStack.push(action);
+    return;
+  }
+
+  undoExtentAction();
+}
+
+function redoMapAction() {
+  if (editRedoStack.length > 0) {
+    const action = editRedoStack.pop();
+    applyEditAction(action, false);
+    editUndoStack.push(action);
+    return;
+  }
+
+  redoExtentAction();
 }
 
 if (typeof initTelemetryHandlers === 'function') {

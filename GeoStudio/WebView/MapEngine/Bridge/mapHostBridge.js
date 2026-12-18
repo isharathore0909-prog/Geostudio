@@ -1,4 +1,34 @@
 // Host IPC Bridge: Receives messages from WPF C# and dispatches to map components
+function isUserVectorLayer(l, includeIdFallback) {
+  if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer) return false;
+  if (l instanceof ol.layer.Vector) return true;
+  if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
+  if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
+  return !!(l.get && (l.get('type') === 'Vector' || (includeIdFallback && l.get('id'))));
+}
+
+function matchesAttributeFilter(props, key, op, rawVal) {
+  if (!props) return false;
+  let val = props[key];
+  if (val === undefined || val === null) {
+    const lowerKey = key.toLowerCase();
+    const matchedKey = Object.keys(props).find(k => k.toLowerCase() === lowerKey);
+    if (matchedKey) val = props[matchedKey];
+  }
+  if (val === undefined || val === null) return false;
+
+  const sVal = String(val).trim().toLowerCase();
+  const sRaw = rawVal.toLowerCase();
+  if (op === '=') return sVal === sRaw;
+  if (op === '!=') return sVal !== sRaw;
+  if (op === 'contains') return sVal.includes(sRaw);
+  if (op === '>') return Number(val) > Number(rawVal);
+  if (op === '<') return Number(val) < Number(rawVal);
+  if (op === '>=') return Number(val) >= Number(rawVal);
+  if (op === '<=') return Number(val) <= Number(rawVal);
+  return false;
+}
+
 function handleHostMessage(msg) {
   if (!msg) return;
   if (typeof msg === 'string') {
@@ -22,12 +52,18 @@ function handleHostMessage(msg) {
       break;
     }
     case 'undo':
-    case 'previousExtent':
       if (typeof undoMapAction === 'function') undoMapAction();
       break;
     case 'redo':
-    case 'nextExtent':
       if (typeof redoMapAction === 'function') redoMapAction();
+      break;
+    case 'previousExtent':
+      if (typeof undoExtentAction === 'function') undoExtentAction();
+      else if (typeof undoMapAction === 'function') undoMapAction();
+      break;
+    case 'nextExtent':
+      if (typeof redoExtentAction === 'function') redoExtentAction();
+      else if (typeof redoMapAction === 'function') redoMapAction();
       break;
     case 'zoomFull':
       mapView.animate({ center: ol.proj.fromLonLat([76.515, 24.762]), zoom: 6, duration: 400 });
@@ -285,68 +321,56 @@ function handleHostMessage(msg) {
     case 'selectByAttribute':
       if (typeof selectionSource !== 'undefined') {
         selectionSource.clear();
-        let matched = 0;
         const key = (msg.key || '').trim();
         const op = msg.op || '=';
         const rawVal = (msg.value !== undefined && msg.value !== null) ? String(msg.value).trim() : '';
         const targetLayerId = msg.layerId;
-        const isVectorLayer = (l) => {
-          if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer) return false;
-          if (l instanceof ol.layer.Vector) return true;
-          if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
-          if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
-          return !!(l.get && (l.get('type') === 'Vector' || l.get('id')));
-        };
-        const vectorLayers = map.getLayers().getArray().filter(l => 
-          isVectorLayer(l) &&
+        const vectorLayers = map.getLayers().getArray().filter(l =>
+          isUserVectorLayer(l, true) &&
           (!targetLayerId || l.get('id') === targetLayerId || l.get('id') === 'vector_' + targetLayerId)
         );
+        const matchedFeatures = [];
+        let geoJsonFormat = null;
+
         vectorLayers.forEach(l => {
           const src = l.getSource();
           if (src && src.getFeatures) {
             src.getFeatures().forEach(f => {
-              let val = f.get(key);
-              if (val === undefined || val === null) {
-                const props = f.getProperties();
-                const matchedKey = Object.keys(props).find(k => k.toLowerCase() === key.toLowerCase());
-                if (matchedKey) val = props[matchedKey];
-              }
-              if (val !== undefined && val !== null) {
-                let isMatch = false;
-                const sVal = String(val).trim().toLowerCase();
-                const sRaw = rawVal.toLowerCase();
-                if (op === '=' && sVal === sRaw) isMatch = true;
-                else if (op === '!=' && sVal !== sRaw) isMatch = true;
-                else if (op === 'contains' && sVal.includes(sRaw)) isMatch = true;
-                else if (op === '>' && Number(val) > Number(rawVal)) isMatch = true;
-                else if (op === '<' && Number(val) < Number(rawVal)) isMatch = true;
-                else if (op === '>=' && Number(val) >= Number(rawVal)) isMatch = true;
-                else if (op === '<=' && Number(val) <= Number(rawVal)) isMatch = true;
-
-                if (isMatch) {
-                  selectionSource.addFeature(f.clone());
-                  matched++;
-                }
+              if (matchesAttributeFilter(f.getProperties(), key, op, rawVal)) {
+                matchedFeatures.push(f.clone());
               }
             });
+          } else if (l.get) {
+            const rawFeats = l.get('rawGeoJsonFeatures');
+            if (Array.isArray(rawFeats) && rawFeats.length > 0) {
+              if (!geoJsonFormat) geoJsonFormat = new ol.format.GeoJSON();
+              const viewProj = mapView.getProjection();
+              for (let i = 0; i < rawFeats.length; i++) {
+                const feat = rawFeats[i];
+                if (feat && matchesAttributeFilter(feat.properties, key, op, rawVal)) {
+                  try {
+                    const olFeat = geoJsonFormat.readFeature(feat, {
+                      dataProjection: 'EPSG:4326',
+                      featureProjection: viewProj
+                    });
+                    if (olFeat) matchedFeatures.push(olFeat);
+                  } catch (e) { }
+                }
+              }
+            }
           }
         });
-        if (matched > 0) {
+
+        if (matchedFeatures.length > 0) {
+          selectionSource.addFeatures(matchedFeatures);
           mapView.fit(selectionSource.getExtent(), { padding: [60, 60, 60, 60], duration: 500 });
         }
-        postToHost({ action: 'selectByAttributeResult', count: matched, key: key, value: rawVal });
+        postToHost({ action: 'selectByAttributeResult', count: matchedFeatures.length, key: key, value: rawVal });
       }
       break;
     case 'getVectorFeatures':
       const featList = [];
-      const isVec = (l) => {
-        if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer) return false;
-        if (l instanceof ol.layer.Vector) return true;
-        if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
-        if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
-        return !!(l.get && l.get('type') === 'Vector');
-      };
-      const vLayers = map.getLayers().getArray().filter(isVec);
+      const vLayers = map.getLayers().getArray().filter(l => isUserVectorLayer(l, false));
       vLayers.forEach(l => {
         const src = l.getSource();
         const lName = (l.get && (l.get('name') || (l.get('properties') && l.get('properties').name))) || 'Vector Layer';
@@ -358,6 +382,16 @@ function handleHostMessage(msg) {
             p['_layer'] = lName;
             featList.push(p);
           });
+        } else if (l.get) {
+          const rawFeats = l.get('rawGeoJsonFeatures');
+          if (Array.isArray(rawFeats)) {
+            rawFeats.forEach((feat, idx) => {
+              const p = Object.assign({}, (feat && feat.properties) || {});
+              p['_id'] = idx + 1;
+              p['_layer'] = lName;
+              featList.push(p);
+            });
+          }
         }
       });
       postToHost({ action: 'vectorFeaturesData', features: featList });

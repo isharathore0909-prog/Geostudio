@@ -124,8 +124,8 @@ namespace GeoStudio
             TxtStatus.Text = "Map Layout Designer opened";
         }
 
-        internal void BtnUndo_Click(object sender, RoutedEventArgs e) => BtnPreviousExtent_Click(sender, e);
-        internal void BtnRedo_Click(object sender, RoutedEventArgs e) => BtnNextExtent_Click(sender, e);
+        internal void BtnUndo_Click(object sender, RoutedEventArgs e) => PostMessageToMap(new { action = "undo" });
+        internal void BtnRedo_Click(object sender, RoutedEventArgs e) => PostMessageToMap(new { action = "redo" });
         internal void MenuExit_Click(object sender, RoutedEventArgs e) => Close();
         #endregion
 

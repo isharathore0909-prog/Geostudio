@@ -1,6 +1,7 @@
 // Measurement, Digitizing and Interactive Map Tools
 let activeTool = 'pan';
 let drawInteraction = null;
+let isDrawingSketch = false;
 let modifyInteraction = null;
 let snapInteraction = null;
 let isEditingActive = false;
@@ -35,6 +36,7 @@ function getInteractiveVectorLayers() {
 
 function setTool(tool) {
   activeTool = tool;
+  isDrawingSketch = false;
   if (drawInteraction) {
     map.removeInteraction(drawInteraction);
     drawInteraction = null;
@@ -230,8 +232,28 @@ function setTool(tool) {
         if (!editableFeatures.getArray().includes(f)) editableFeatures.push(f);
       });
     }
+    let modifySnapshots = new Map();
     modifyInteraction = new ol.interaction.Modify({ features: editableFeatures });
+    modifyInteraction.on('modifystart', function (evt) {
+      modifySnapshots.clear();
+      evt.features.forEach(f => {
+        const g = f.getGeometry();
+        if (g) modifySnapshots.set(f, g.clone());
+      });
+    });
     modifyInteraction.on('modifyend', function (evt) {
+      const changes = [];
+      evt.features.forEach(f => {
+        const beforeGeom = modifySnapshots.get(f);
+        const afterGeom = f.getGeometry();
+        if (beforeGeom && afterGeom) {
+          changes.push({ feature: f, beforeGeom: beforeGeom, afterGeom: afterGeom.clone() });
+        }
+      });
+      modifySnapshots.clear();
+      if (changes.length > 0 && typeof pushEditAction === 'function') {
+        pushEditAction({ type: 'modify', changes: changes });
+      }
       postToHost({ action: 'statusMessage', message: `Reshaped ${evt.features.getLength()} feature vertex geometry` });
     });
     map.addInteraction(modifyInteraction);
@@ -313,6 +335,11 @@ function setTool(tool) {
       });
     });
     map.addInteraction(drawInteraction);
+  }
+  if (drawInteraction) {
+    drawInteraction.on('drawstart', function () { isDrawingSketch = true; });
+    drawInteraction.on('drawend', function () { isDrawingSketch = false; });
+    drawInteraction.on('drawabort', function () { isDrawingSketch = false; });
   }
 }
 
@@ -626,7 +653,10 @@ function setupMeasureEvents(draw, type) {
 }
 
 function setupDigitizeEvents(draw, type) {
-  draw.on('drawend', function () {
+  draw.on('drawend', function (evt) {
+    if (evt && evt.feature && typeof pushEditAction === 'function') {
+      pushEditAction({ type: 'add', source: vectorSource, feature: evt.feature });
+    }
     postToHost({
       action: 'digitizedFeature',
       type: type,
@@ -687,16 +717,23 @@ function handleUndoVertex() {
 
 function handleDeleteSelectedFeature() {
   let deleted = false;
+  const deletedItems = [];
   if (typeof selectionSource !== 'undefined' && selectionSource.getFeatures().length > 0) {
     const selFeats = selectionSource.getFeatures();
     selFeats.forEach(sf => {
       const vMatch = vectorSource.getFeatures().find(f => f === sf || (f.getId() && f.getId() === sf.getId()));
-      if (vMatch) vectorSource.removeFeature(vMatch);
+      if (vMatch) {
+        vectorSource.removeFeature(vMatch);
+        deletedItems.push({ source: vectorSource, feature: vMatch });
+      }
       getInteractiveVectorLayers().forEach(vl => {
         const src = vl.getSource();
         if (src && src.removeFeature) {
           const match = src.getFeatures().find(f => f === sf || (f.getId() && f.getId() === sf.getId()));
-          if (match) src.removeFeature(match);
+          if (match) {
+            src.removeFeature(match);
+            deletedItems.push({ source: src, feature: match });
+          }
         }
       });
     });
@@ -704,9 +741,29 @@ function handleDeleteSelectedFeature() {
     deleted = true;
   } else if (typeof vectorSource !== 'undefined' && vectorSource.getFeatures().length > 0) {
     const feats = vectorSource.getFeatures();
-    vectorSource.removeFeature(feats[feats.length - 1]);
+    const removed = feats[feats.length - 1];
+    vectorSource.removeFeature(removed);
+    deletedItems.push({ source: vectorSource, feature: removed });
     deleted = true;
+  }
+  if (deletedItems.length > 0 && typeof pushEditAction === 'function') {
+    pushEditAction({ type: 'delete', items: deletedItems });
   }
   if (mapPopupOverlay) mapPopupOverlay.setPosition(undefined);
   postToHost({ action: 'statusMessage', message: deleted ? 'Deleted feature(s)' : 'No feature selected to delete' });
 }
+
+document.addEventListener('keydown', function (e) {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) return;
+
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    if (!e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (typeof undoMapAction === 'function') undoMapAction();
+    } else if (e.key === 'y' || e.key === 'Y' || (e.shiftKey && (e.key === 'z' || e.key === 'Z'))) {
+      e.preventDefault();
+      if (typeof redoMapAction === 'function') redoMapAction();
+    }
+  }
+});

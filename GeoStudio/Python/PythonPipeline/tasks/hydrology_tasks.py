@@ -483,6 +483,83 @@ def _round_geojson_coords(obj, decimals: int = 7):
     return obj
 
 
+def _mask_outer_flat_background(dem_path: str, min_pixels: int = 16):
+    """Mask outer/NoData-adjacent flat background collars (0.0 or constant border fill) as NoData."""
+    from osgeo import gdal
+    from scipy import ndimage
+    ds = gdal.Open(dem_path, gdal.GA_Update)
+    if ds is None:
+        return
+    try:
+        band = ds.GetRasterBand(1)
+        arr = band.ReadAsArray().astype(np.float32)
+        nd = band.GetNoDataValue()
+
+        valid_mask = (~np.isnan(arr)) & (~np.isinf(arr)) & (np.abs(arr) < 1e20)
+        if nd is not None and not np.isnan(nd):
+            nd_f = np.float32(nd)
+            valid_mask &= ~np.isclose(arr, nd_f, rtol=1e-5, atol=1e-5)
+
+        if not np.any(valid_mask):
+            return
+
+        h, w = arr.shape
+        edge_mask = np.zeros((h, w), dtype=bool)
+        edge_mask[0, :] = True
+        edge_mask[-1, :] = True
+        edge_mask[:, 0] = True
+        edge_mask[:, -1] = True
+
+        # Candidate constant background values: 0.0 plus dominant border value (if >=20% of valid border)
+        candidates = [0.0]
+        edge_vals = arr[edge_mask & valid_mask]
+        if edge_vals.size > 0:
+            rounded = np.round(edge_vals.astype(np.float64), 3)
+            uniq, cnts = np.unique(rounded, return_counts=True)
+            top_idx = int(np.argmax(cnts))
+            if cnts[top_idx] >= max(8, int(0.20 * edge_vals.size)):
+                top_val = float(uniq[top_idx])
+                if abs(top_val) >= 1e-3:
+                    candidates.append(top_val)
+
+        border_or_nd = edge_mask.copy()
+        if np.any(~valid_mask):
+            border_or_nd |= ndimage.binary_dilation(~valid_mask)
+
+        total_bg_mask = np.zeros((h, w), dtype=bool)
+        for bg_val in candidates:
+            flat_mask = valid_mask & (np.abs(arr - np.float32(bg_val)) < 1e-3)
+            if not np.any(flat_mask) or not np.any(valid_mask & (~flat_mask)):
+                continue
+            labeled, n_comp = ndimage.label(flat_mask)
+            if n_comp == 0:
+                continue
+            touch_ids = np.unique(labeled[border_or_nd & (labeled > 0)])
+            if touch_ids.size == 0:
+                continue
+            counts = np.bincount(labeled.ravel())
+            bg_ids = touch_ids[counts[touch_ids] >= min_pixels]
+            if bg_ids.size > 0:
+                total_bg_mask |= np.isin(labeled, bg_ids)
+
+        if not np.any(total_bg_mask):
+            return
+
+        if nd is not None and not np.isnan(nd) and abs(float(nd)) < 1e20:
+            out_nd = float(nd)
+        else:
+            remain = valid_mask & (~total_bg_mask)
+            min_valid = float(np.min(arr[remain])) if np.any(remain) else 0.0
+            out_nd = -9999.0 if min_valid > -9999.0 else (min_valid - 1000.0)
+            band.SetNoDataValue(out_nd)
+
+        arr[total_bg_mask] = np.float32(out_nd)
+        band.WriteArray(arr)
+        band.FlushCache()
+    finally:
+        ds = None
+
+
 def _execute_whitebox_hydrology(
     dem_path: str,
     tif_path: str,
@@ -541,10 +618,11 @@ def _execute_whitebox_hydrology(
 
         cell_size_m, cell_area_m2, is_geographic_crs, transformer, inv_transformer, metric_transformer = _compute_cell_metrics(gt, srs_wkt)
 
-        # Step 1: Ensure uncompressed TIFF for Whitebox (optionally smooth surface)
+        # Step 1: Ensure uncompressed Float32 TIFF for Whitebox & mask outer 0.0 collars
         report_progress(15, "Reading DEM terrain surface...")
-        gdal.Translate(tmp_dem, ds_dem, creationOptions=["COMPRESS=NONE"])
+        gdal.Translate(tmp_dem, ds_dem, outputType=gdal.GDT_Float32, creationOptions=["COMPRESS=NONE"])
         ds_dem = None
+        _mask_outer_flat_background(tmp_dem)
 
         if smooth_surface:
             report_progress(20, "Smoothing DEM surface...")
@@ -770,10 +848,22 @@ def _execute_whitebox_hydrology(
         if output_format in ("raster", "both"):
             gdal.Translate(tif_path, tmp_basins if mode == "watershed" else tmp_strahler, creationOptions=["COMPRESS=LZW", "TILED=YES"])
 
-        # Step 6: Vectorize Streams to Lines
+        # Step 6: Vectorize Streams to Lines (masking out any NoData/background pixels first)
         stream_count = 0
         if generate_streams or mode == "stream_network":
             report_progress(82, "Vectorizing dendritic stream network...")
+            if mask_valid is not None and os.path.exists(tmp_strahler):
+                try:
+                    st_upd = gdal.Open(tmp_strahler, gdal.GA_Update)
+                    if st_upd is not None:
+                        st_band = st_upd.GetRasterBand(1)
+                        st_data = st_band.ReadAsArray()
+                        st_data[~mask_valid] = 0
+                        st_band.WriteArray(st_data)
+                        st_band.FlushCache()
+                        st_upd = None
+                except Exception:
+                    pass
             wbw.run_tool("raster_streams_to_vector", {
                 "d8_pntr": tmp_pntr,
                 "streams_raster": tmp_strahler,
@@ -789,7 +879,20 @@ def _execute_whitebox_hydrology(
                     geom = feat.get("geometry")
                     if not geom or geom.get("type") != "LineString":
                         continue
-                    coords = geom.get("coordinates", [])
+                    coords = feat.get("geometry", {}).get("coordinates", [])
+                    if mask_valid is not None and len(coords) >= 2:
+                        mh, mw = mask_valid.shape
+                        inv_det = (gt[1] * gt[5] - gt[2] * gt[4])
+                        if abs(inv_det) > 1e-18:
+                            kept = []
+                            for pt in coords:
+                                dx = pt[0] - gt[0]
+                                dy = pt[1] - gt[3]
+                                c_idx = int(round((gt[5] * dx - gt[2] * dy) / inv_det))
+                                r_idx = int(round((-gt[4] * dx + gt[1] * dy) / inv_det))
+                                if 0 <= r_idx < mh and 0 <= c_idx < mw and mask_valid[r_idx, c_idx]:
+                                    kept.append(pt)
+                            coords = kept
                     if len(coords) < 2:
                         continue
 
@@ -1258,7 +1361,15 @@ def _execute_grass_hydrology(
     gdal.UseExceptions()
     report_progress(8, "Initializing GRASS GIS 8.4 hydrological engine...")
 
-    ds = gdal.Open(dem_path)
+    tmp_dir = tempfile.mkdtemp(prefix="geostudio_grass_")
+    proj_dir = os.path.join(tmp_dir, "project")
+    work_dem = os.path.join(tmp_dir, "dem_work.tif")
+
+    # Translate to Float32 and mask outer flat/0.0 background collars before GRASS import
+    gdal.Translate(work_dem, dem_path, outputType=gdal.GDT_Float32, creationOptions=["COMPRESS=NONE"])
+    _mask_outer_flat_background(work_dem)
+
+    ds = gdal.Open(work_dem)
     gt = ds.GetGeoTransform()
     srs_wkt = ds.GetProjection()
     dem_band = ds.GetRasterBand(1)
@@ -1267,8 +1378,8 @@ def _execute_grass_hydrology(
     ds = None
 
     mask_valid = (~np.isnan(dem_arr)) & (np.abs(dem_arr) < 1e20)
-    if dem_nd is not None:
-        mask_valid &= (dem_arr != dem_nd)
+    if dem_nd is not None and not np.isnan(dem_nd):
+        mask_valid &= ~np.isclose(dem_arr, float(dem_nd), rtol=1e-5, atol=1e-5)
 
     cell_size_m, cell_area_m2, is_geographic_crs, transformer, inv_transformer, metric_transformer = _compute_cell_metrics(gt, srs_wkt)
 
@@ -1279,9 +1390,6 @@ def _execute_grass_hydrology(
         eff_threshold = max(1, int(threshold))
         thresh_desc = f"{eff_threshold:,} cells"
 
-    tmp_dir = tempfile.mkdtemp(prefix="geostudio_grass_")
-    proj_dir = os.path.join(tmp_dir, "project")
-    work_dem = os.path.join(tmp_dir, "dem_work.tif")
     tmp_basins_tif = os.path.join(tmp_dir, "basins.tif")
     tmp_accum_tif = os.path.join(tmp_dir, "accum.tif")
     tmp_fdir_tif = os.path.join(tmp_dir, "fdir.tif")
@@ -1332,7 +1440,7 @@ def _execute_grass_hydrology(
             out_ds.FlushCache()
             out_ds = None
         else:
-            gdal.Translate(work_dem, dem_path, creationOptions=["COMPRESS=LZW"])
+            pass
 
         import grass.script as gs
 
@@ -1554,6 +1662,28 @@ def _execute_grass_hydrology(
 
                 p_sample = coords[0]
                 feat_wgs = abs(p_sample[0]) <= 180.0 and abs(p_sample[1]) <= 90.0
+
+                if mask_valid is not None:
+                    mh, mw = mask_valid.shape
+                    inv_det = (gt[1] * gt[5] - gt[2] * gt[4])
+                    if abs(inv_det) > 1e-18:
+                        kept = []
+                        for pt in coords:
+                            px, py = pt[0], pt[1]
+                            if feat_wgs and not is_geographic_crs and inv_transformer is not None:
+                                try:
+                                    px, py = inv_transformer.transform(px, py)
+                                except Exception:
+                                    pass
+                            dx = px - gt[0]
+                            dy = py - gt[3]
+                            c_idx = int(round((gt[5] * dx - gt[2] * dy) / inv_det))
+                            r_idx = int(round((-gt[4] * dx + gt[1] * dy) / inv_det))
+                            if 0 <= r_idx < mh and 0 <= c_idx < mw and mask_valid[r_idx, c_idx]:
+                                kept.append(pt)
+                        coords = kept
+                        if len(coords) < 2:
+                            continue
                 length_m = 0.0
                 if feat_wgs:
                     lat_rad = np.radians(p_sample[1])

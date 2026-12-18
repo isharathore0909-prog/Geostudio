@@ -8,7 +8,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using GeoStudio.Models;
+using GeoStudio.Raster;
 using GeoStudio.UI.Services;
+using OSGeo.GDAL;
+using OSGeo.OGR;
 
 namespace GeoStudio.UI.Dialogs
 {
@@ -113,12 +116,33 @@ namespace GeoStudio.UI.Dialogs
 
         private static List<IDictionary<string, object>> LoadRecordsFromVectorLayer(LayerItem layer)
         {
-            var records = new List<IDictionary<string, object>>();
-            if (string.IsNullOrEmpty(layer.FilePath) || !File.Exists(layer.FilePath)) return records;
+            if (!string.IsNullOrEmpty(layer.GeoJsonCachePath) && File.Exists(layer.GeoJsonCachePath))
+            {
+                var cached = LoadRecordsFromGeoJson(layer.GeoJsonCachePath, layer.Name);
+                if (cached.Count > 0) return cached;
+            }
 
+            if (string.IsNullOrEmpty(layer.FilePath) || !File.Exists(layer.FilePath))
+            {
+                return new List<IDictionary<string, object>>();
+            }
+
+            string ext = Path.GetExtension(layer.FilePath);
+            if (ext.Equals(".geojson", StringComparison.OrdinalIgnoreCase) ||
+                ext.Equals(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                return LoadRecordsFromGeoJson(layer.FilePath, layer.Name);
+            }
+
+            return LoadRecordsFromOgrVector(layer.FilePath, layer.Name);
+        }
+
+        private static List<IDictionary<string, object>> LoadRecordsFromGeoJson(string geoJsonPath, string layerName)
+        {
+            var records = new List<IDictionary<string, object>>();
             try
             {
-                using var fs = File.OpenRead(layer.FilePath);
+                using var fs = File.OpenRead(geoJsonPath);
                 using var doc = JsonDocument.Parse(fs);
                 if (doc.RootElement.TryGetProperty("features", out var feats) && feats.ValueKind == JsonValueKind.Array)
                 {
@@ -127,7 +151,7 @@ namespace GeoStudio.UI.Dialogs
                     {
                         var row = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
                         row["FID"] = fid++;
-                        row["Layer"] = layer.Name;
+                        row["Layer"] = layerName;
 
                         if (feat.TryGetProperty("geometry", out var geom) && geom.TryGetProperty("type", out var geomType))
                         {
@@ -156,7 +180,62 @@ namespace GeoStudio.UI.Dialogs
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to load vector records from {layer.FilePath}: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Failed to load vector records from {geoJsonPath}: {ex.Message}");
+            }
+
+            return records;
+        }
+
+        private static List<IDictionary<string, object>> LoadRecordsFromOgrVector(string filePath, string layerName)
+        {
+            var records = new List<IDictionary<string, object>>();
+            try
+            {
+                GdalRasterService.Initialize();
+                using var ds = Gdal.OpenEx(filePath, 4, null, null, null);
+                if (ds == null || ds.GetLayerCount() == 0) return records;
+
+                using var ogrLayer = ds.GetLayer(0);
+                if (ogrLayer == null) return records;
+
+                ogrLayer.ResetReading();
+                using var layerDefn = ogrLayer.GetLayerDefn();
+                int fieldCount = layerDefn.GetFieldCount();
+                string[] fieldNames = new string[fieldCount];
+                for (int i = 0; i < fieldCount; i++)
+                {
+                    using var fDefn = layerDefn.GetFieldDefn(i);
+                    fieldNames[i] = fDefn.GetName();
+                }
+
+                int fid = 1;
+                Feature? feat;
+                while ((feat = ogrLayer.GetNextFeature()) != null)
+                {
+                    using (feat)
+                    {
+                        var row = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                        row["FID"] = fid++;
+                        row["Layer"] = layerName;
+
+                        var geom = feat.GetGeometryRef();
+                        if (geom != null)
+                        {
+                            row["Geometry"] = geom.GetGeometryName() ?? "Feature";
+                        }
+
+                        for (int i = 0; i < fieldCount; i++)
+                        {
+                            row[fieldNames[i]] = feat.IsFieldSetAndNotNull(i) ? feat.GetFieldAsString(i) : "";
+                        }
+
+                        records.Add(row);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to load OGR vector records from {filePath}: {ex.Message}");
             }
 
             return records;
@@ -291,5 +370,18 @@ namespace GeoStudio.UI.Dialogs
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            // Detach Owner before Win32 destroys the child HWND so the main window isn't minimized or pushed behind other apps.
+            Owner = null;
+            base.OnClosing(e);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+            WindowHelper.RestoreAndFocusMainWindow();
+        }
     }
 }
