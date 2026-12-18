@@ -190,6 +190,11 @@ namespace GeoStudio
             return (name, _currentProjectPath, Layers.Count, crs, _isProjectDirty);
         }
 
+        private void CrsStatus_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            OpenSetProjectCrsDialog();
+        }
+
         internal void BtnToggleRibbon_Click(object sender, RoutedEventArgs e)
         {
             if (RibbonContentBorder != null)

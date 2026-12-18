@@ -68,6 +68,8 @@ namespace GeoStudio.Services
                     FilePath = layer.FilePath,
                     IsVisible = layer.IsVisible,
                     Opacity = layer.Opacity,
+                    Crs = layer.Crs,
+                    CrsName = layer.CrsName,
                     ColorHex = layer.ColorHex,
                     FillColorHex = layer.FillColorHex,
                     StrokeWidth = layer.StrokeWidth,

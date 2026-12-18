@@ -294,5 +294,77 @@ namespace GeoStudio
             var dlg = new UI.Dialogs.Raster.LayerSymbologyWindow(this, layer);
             dlg.ShowDialog();
         }
+
+        internal void OpenSetLayerCrsDialog(LayerItem? layer)
+        {
+            if (layer == null) return;
+            var dlg = new UI.Dialogs.Layers.SetLayerCrsWindow(layer.Name, layer.Crs)
+            {
+                Owner = this
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                SetLayerCrs(layer, dlg.SelectedCrs, dlg.SelectedCrsName, dlg.SelectedWkt);
+            }
+        }
+
+        internal void SetLayerCrs(LayerItem layer, string crs, string? crsName = null, string? crsWkt = null)
+        {
+            if (layer == null) return;
+
+            string normalized = string.IsNullOrWhiteSpace(crs)
+                ? string.Empty
+                : GeoStudio.Services.CrsService.NormalizeAuthorityId(crs);
+
+            string resolvedName = !string.IsNullOrWhiteSpace(crsName)
+                ? crsName
+                : (string.IsNullOrEmpty(normalized) ? "Unknown CRS" : GeoStudio.Services.CrsService.ResolveCrsName(normalized));
+
+            layer.Crs = string.IsNullOrEmpty(normalized) ? "Unknown" : normalized;
+            layer.CrsName = resolvedName;
+            layer.CrsWkt = crsWkt;
+
+            if (!string.IsNullOrEmpty(normalized))
+            {
+                GeoStudio.Services.CrsService.AddRecentCrs(normalized, resolvedName);
+            }
+
+            MarkProjectDirty();
+            TxtStatus.Text = $"Layer '{layer.Name}' CRS set to {layer.CrsDisplay}";
+        }
+
+        internal void SetProjectCrsFromLayer(LayerItem? layer)
+        {
+            if (layer == null) return;
+            string crs = string.IsNullOrWhiteSpace(layer.Crs) ? "EPSG:4326" : layer.Crs;
+            SetProjectCrs(crs, layer.CrsName);
+        }
+
+        internal void OpenSetProjectCrsDialog()
+        {
+            string current = TxtCrs?.Text?.Replace("CRS:", "").Trim() ?? "EPSG:4326";
+            var dlg = new UI.Dialogs.Layers.SetLayerCrsWindow(null, current, isProjectCrs: true)
+            {
+                Owner = this
+            };
+            if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedCrs))
+            {
+                SetProjectCrs(dlg.SelectedCrs, dlg.SelectedCrsName);
+            }
+        }
+
+        internal void SetProjectCrs(string crs, string? crsName = null)
+        {
+            string normalized = GeoStudio.Services.CrsService.NormalizeAuthorityId(crs);
+            if (TxtCrs != null)
+            {
+                TxtCrs.Text = $"CRS: {normalized}";
+            }
+            GeoStudio.Services.CrsService.AddRecentCrs(normalized, crsName);
+            MarkProjectDirty();
+            TxtStatus.Text = string.IsNullOrWhiteSpace(crsName)
+                ? $"Project CRS set to {normalized}"
+                : $"Project CRS set to {normalized} ({crsName})";
+        }
     }
 }

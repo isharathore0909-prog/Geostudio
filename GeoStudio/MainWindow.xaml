@@ -206,7 +206,7 @@
                     <TextBlock x:Name="TxtScale" Text="Scale: 1:1" FontSize="10" Foreground="#475569" FontWeight="SemiBold"/>
                 </Border>
 
-                <Border Grid.Column="3" Background="#F1F5F9" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Click to switch CRS">
+                <Border Grid.Column="3" Background="#F1F5F9" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Click to switch CRS" MouseLeftButtonDown="CrsStatus_MouseLeftButtonDown">
                     <TextBlock x:Name="TxtCrs" Text="CRS: EPSG:4326" FontSize="10" Foreground="#2563EB" FontWeight="SemiBold"/>
                 </Border>
 

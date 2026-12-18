@@ -93,6 +93,19 @@ namespace GeoStudio.Raster
                 {
                     using var srcSrs = new SpatialReference(projWkt);
                     srcSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);
+
+                    string authName = srcSrs.GetAuthorityName(null) ?? srcSrs.GetAuthorityName("PROJCS") ?? srcSrs.GetAuthorityName("GEOGCS") ?? "EPSG";
+                    string authCode = srcSrs.GetAuthorityCode(null) ?? srcSrs.GetAuthorityCode("PROJCS") ?? srcSrs.GetAuthorityCode("GEOGCS") ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(authCode))
+                    {
+                        meta.SourceCrs = $"{authName}:{authCode}";
+                    }
+                    string srsName = srcSrs.GetName();
+                    if (!string.IsNullOrWhiteSpace(srsName))
+                    {
+                        meta.SourceCrsName = srsName;
+                    }
+
                     using var dstSrs = new SpatialReference("");
                     dstSrs.ImportFromEPSG(4326);
                     dstSrs.SetAxisMappingStrategy(AxisMappingStrategy.OAMS_TRADITIONAL_GIS_ORDER);

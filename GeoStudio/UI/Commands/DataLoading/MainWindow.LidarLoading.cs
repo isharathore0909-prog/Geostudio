@@ -70,7 +70,10 @@ namespace GeoStudio
                     FeatureCount = (int)sampleResult.TotalPoints,
                     Details = $"LiDAR | {sampleResult.TotalPoints:N0} Points | Elev: {sampleResult.MinZ:F1}m-{sampleResult.MaxZ:F1}m{(sampleResult.HasRgb ? " | RGB True Color" : "")}",
                     BoundingBox = sampleResult.Bounds,
-                    ColorHex = "#8B5CF6"
+                    ColorHex = "#8B5CF6",
+                    Crs = header.EpsgCode > 0 ? $"EPSG:{header.EpsgCode}" : "EPSG:4326",
+                    CrsName = header.EpsgCode > 0 ? GeoStudio.Services.CrsService.ResolveCrsName($"EPSG:{header.EpsgCode}") : "WGS 84",
+                    CrsWkt = header.CrsWkt
                 };
 
                 try

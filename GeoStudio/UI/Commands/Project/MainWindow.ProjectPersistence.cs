@@ -186,6 +186,13 @@ namespace GeoStudio
             restored.IsVisible = dto.IsVisible;
             restored.Opacity = dto.Opacity;
             restored.UseGpuAcceleration = dto.UseGpuAcceleration;
+            if (!string.IsNullOrWhiteSpace(dto.Crs))
+            {
+                restored.Crs = dto.Crs;
+                restored.CrsName = string.IsNullOrWhiteSpace(dto.CrsName)
+                    ? GeoStudio.Services.CrsService.ResolveCrsName(dto.Crs)
+                    : dto.CrsName;
+            }
 
             if (dto.Type == LayerType.Vector)
             {

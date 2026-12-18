@@ -33,8 +33,8 @@
                                 <ComboBoxItem Content="EPSG:32644 - WGS 84 / UTM zone 44N"/>
                                 <ComboBoxItem Content="EPSG:32642 - WGS 84 / UTM zone 42N"/>
                             </ComboBox>
-                            <Button Grid.Column="1" Content="🌐" Height="24" Margin="4,0,0,0" ToolTip="Coordinate Reference System" 
-                                    Style="{StaticResource QgisStandardButton}" Padding="0"/>
+                            <Button Grid.Column="1" Content="🌐" Height="24" Margin="4,0,0,0" ToolTip="Select Coordinate Reference System" 
+                                    Style="{StaticResource QgisStandardButton}" Padding="0" Click="BtnSelectCrs_Click"/>
                         </Grid>
 
                         <TextBlock Text="Changing this option does not modify the original data source or perform any reprojection of the raster layer. Rather, it can be used to override the layer's CRS within this project if it could not be detected or has been incorrectly detected." 

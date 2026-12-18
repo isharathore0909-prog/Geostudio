@@ -51,6 +51,9 @@ namespace GeoStudio.Models
         private bool _isLulcTreeExpanded = true;
         private VectorSymbologyConfig _vectorSymbology = new();
         private RasterSymbologyConfig _rasterSymbology = new();
+        private string _crs = "EPSG:4326";
+        private string _crsName = "WGS 84";
+        private string? _crsWkt;
 
         public System.Collections.ObjectModel.ObservableCollection<GeoStudio.PointCloud.LidarClassItemViewModel> LidarClasses
         {
@@ -191,6 +194,44 @@ namespace GeoStudio.Models
             get => _rasterSymbology;
             set { _rasterSymbology = value ?? new(); OnPropertyChanged(); }
         }
+
+        public string Crs
+        {
+            get => string.IsNullOrWhiteSpace(_crs) ? "EPSG:4326" : _crs;
+            set
+            {
+                string norm = string.IsNullOrWhiteSpace(value) ? "EPSG:4326" : value.Trim();
+                if (_crs != norm)
+                {
+                    _crs = norm;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(CrsDisplay));
+                }
+            }
+        }
+
+        public string CrsName
+        {
+            get => _crsName;
+            set
+            {
+                string next = value ?? string.Empty;
+                if (_crsName != next)
+                {
+                    _crsName = next;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(CrsDisplay));
+                }
+            }
+        }
+
+        public string? CrsWkt
+        {
+            get => _crsWkt;
+            set { _crsWkt = value; OnPropertyChanged(); }
+        }
+
+        public string CrsDisplay => string.IsNullOrWhiteSpace(_crsName) ? Crs : $"{Crs} - {_crsName}";
 
         public double[]? BoundingBox
         {

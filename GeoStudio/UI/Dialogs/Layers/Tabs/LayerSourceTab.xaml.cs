@@ -25,7 +25,14 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
             TxtSourceLayerName.Text = layer.Name ?? "";
             TxtSourcePath.Text = layer.FilePath ?? "";
 
-            DetectCrs(layer.FilePath);
+            if (!string.IsNullOrWhiteSpace(layer.Crs))
+            {
+                SetDetectedCrs(layer.CrsDisplay);
+            }
+            else
+            {
+                DetectCrs(layer.FilePath);
+            }
         }
 
         public void ApplyChanges(LayerItem layer, MainWindow? main)
@@ -37,6 +44,26 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
                 if (main?.TxtStatus != null)
                 {
                     main.TxtStatus.Text = $"Renamed layer to: {layer.Name}";
+                }
+            }
+
+            if (ComboCrs.SelectedItem is ComboBoxItem selectedItem && selectedItem.Content is string crsText)
+            {
+                string authId = GeoStudio.Services.CrsService.NormalizeAuthorityId(crsText);
+                if (!string.Equals(authId, layer.Crs, StringComparison.OrdinalIgnoreCase))
+                {
+                    string namePart = crsText.Contains(" - ", StringComparison.Ordinal)
+                        ? crsText[(crsText.IndexOf(" - ", StringComparison.Ordinal) + 3)..].Trim()
+                        : string.Empty;
+                    if (main != null)
+                    {
+                        main.SetLayerCrs(layer, authId, namePart);
+                    }
+                    else
+                    {
+                        layer.Crs = authId;
+                        layer.CrsName = namePart;
+                    }
                 }
             }
         }
@@ -79,6 +106,22 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
             var newItem = new ComboBoxItem { Content = crsDisplay, IsSelected = true };
             ComboCrs.Items.Insert(0, newItem);
             ComboCrs.SelectedIndex = 0;
+        }
+
+        private void BtnSelectCrs_Click(object sender, RoutedEventArgs e)
+        {
+            string current = (ComboCrs.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? _layer?.Crs ?? "EPSG:4326";
+            var dlg = new GeoStudio.UI.Dialogs.Layers.SetLayerCrsWindow(_layer?.Name, current)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedCrs))
+            {
+                string display = string.IsNullOrWhiteSpace(dlg.SelectedCrsName)
+                    ? dlg.SelectedCrs
+                    : $"{dlg.SelectedCrs} - {dlg.SelectedCrsName}";
+                SetDetectedCrs(display);
+            }
         }
 
         private void BtnBrowseSource_Click(object sender, RoutedEventArgs e) =>

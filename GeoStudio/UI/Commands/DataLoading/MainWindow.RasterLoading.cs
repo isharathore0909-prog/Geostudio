@@ -183,7 +183,9 @@ namespace GeoStudio
                         MinElevation = meta.MinElevation,
                         MaxElevation = meta.MaxElevation,
                         ShaderMode = _activeRasterShaderMode,
-                        Palette = _activeRasterPalette
+                        Palette = _activeRasterPalette,
+                        Crs = meta.SourceCrs,
+                        CrsName = meta.SourceCrsName
                     };
 
                     _activeRasterLayerId = layer.Id;

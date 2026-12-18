@@ -75,6 +75,8 @@ namespace GeoStudio
             int featureCount = 0;
             double[]? bounds = null;
             bool detectedPointGeom = false;
+            string detectedCrs = "EPSG:4326";
+            string detectedCrsName = "WGS 84";
             var attributeFields = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
@@ -186,6 +188,20 @@ namespace GeoStudio
                                 ogrLayer.GetExtent(env, 1);
 
                                 SpatialReference srs = ogrLayer.GetSpatialRef();
+                                if (srs != null)
+                                {
+                                    string authName = srs.GetAuthorityName(null) ?? srs.GetAuthorityName("PROJCS") ?? srs.GetAuthorityName("GEOGCS") ?? "EPSG";
+                                    string authCode = srs.GetAuthorityCode(null) ?? srs.GetAuthorityCode("PROJCS") ?? srs.GetAuthorityCode("GEOGCS") ?? string.Empty;
+                                    if (!string.IsNullOrWhiteSpace(authCode))
+                                    {
+                                        detectedCrs = $"{authName}:{authCode}";
+                                    }
+                                    string srsName = srs.GetName();
+                                    if (!string.IsNullOrWhiteSpace(srsName))
+                                    {
+                                        detectedCrsName = srsName;
+                                    }
+                                }
                                 using var wgs84 = new SpatialReference("");
                                 wgs84.ImportFromEPSG(4326);
 
@@ -298,6 +314,8 @@ namespace GeoStudio
                 FillOpacity = 0.28,
                 FeatureCount = featureCount,
                 BoundingBox = bounds,
+                Crs = detectedCrs,
+                CrsName = detectedCrsName,
                 AttributeFields = System.Linq.Enumerable.ToList(attributeFields),
                 GeoJsonCachePath = cacheFilePath,
                 LoadTimeText = readText,

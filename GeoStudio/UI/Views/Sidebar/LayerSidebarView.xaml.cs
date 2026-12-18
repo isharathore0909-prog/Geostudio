@@ -158,6 +158,97 @@ namespace GeoStudio.UI.Views.Sidebar
             }
         }
 
+        private void LayerItemContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (sender is not ContextMenu cm) return;
+
+            LayerItem? layer = cm.DataContext as LayerItem
+                ?? (cm.PlacementTarget as FrameworkElement)?.DataContext as LayerItem;
+            if (layer == null) return;
+
+            foreach (var obj in cm.Items)
+            {
+                if (obj is MenuItem mi && mi.Header?.ToString()?.Contains("Layer CRS", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    PopulateLayerCrsSubmenu(mi, layer);
+                    break;
+                }
+            }
+        }
+
+        private void LayerCrsMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem crsMenu) return;
+            LayerItem? layer = crsMenu.Tag as LayerItem ?? crsMenu.DataContext as LayerItem;
+            if (layer != null)
+            {
+                PopulateLayerCrsSubmenu(crsMenu, layer);
+            }
+        }
+
+        private void PopulateLayerCrsSubmenu(MenuItem crsMenu, LayerItem layer)
+        {
+            crsMenu.Items.Clear();
+
+            crsMenu.Items.Add(new MenuItem
+            {
+                Header = layer.CrsDisplay,
+                IsEnabled = false
+            });
+
+            var setProjectItem = new MenuItem
+            {
+                Header = "Set Project CRS from Layer"
+            };
+            setProjectItem.Click += (_, _) => Main?.SetProjectCrsFromLayer(layer);
+            crsMenu.Items.Add(setProjectItem);
+
+            var recentCrs = GeoStudio.Services.CrsService.GetRecentCrsList();
+            if (recentCrs.Count > 0)
+            {
+                crsMenu.Items.Add(new Separator());
+                int added = 0;
+                foreach (var entry in recentCrs)
+                {
+                    if (added >= 5) break;
+                    var quickItem = new MenuItem
+                    {
+                        Header = $"Set to {entry.AuthorityId}",
+                        ToolTip = entry.DisplayLabel
+                    };
+                    var captured = entry;
+                    quickItem.Click += (_, _) => Main?.SetLayerCrs(layer, captured.AuthorityId, captured.Name);
+                    crsMenu.Items.Add(quickItem);
+                    added++;
+                }
+            }
+
+            crsMenu.Items.Add(new Separator());
+
+            var setLayerCrsItem = new MenuItem
+            {
+                Header = "Set Layer CRS..."
+            };
+            setLayerCrsItem.Click += (_, _) => Main?.OpenSetLayerCrsDialog(layer);
+            crsMenu.Items.Add(setLayerCrsItem);
+        }
+
+        private void MenuSetProjectCrsFromLayer_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is LayerItem layer)
+            {
+                Main?.SetProjectCrsFromLayer(layer);
+            }
+        }
+
+        private void MenuSetLayerCrs_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is LayerItem layer)
+            {
+                Main?.OpenSetLayerCrsDialog(layer);
+            }
+        }
+
         private static T? FindVisualParent<T>(DependencyObject? child) where T : DependencyObject
         {
             while (child != null)
