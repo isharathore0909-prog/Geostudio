@@ -50,6 +50,7 @@ namespace GeoStudio.Models
         private System.Collections.ObjectModel.ObservableCollection<GeoStudio.Raster.Services.RasterClassItem> _lulcClasses = new();
         private bool _isLulcTreeExpanded = true;
         private VectorSymbologyConfig _vectorSymbology = new();
+        private VectorLabelConfig _labelConfig = new();
         private RasterSymbologyConfig _rasterSymbology = new();
         private string _crs = "EPSG:4326";
         private string _crsName = "WGS 84";
@@ -187,6 +188,12 @@ namespace GeoStudio.Models
         {
             get => _vectorSymbology;
             set { _vectorSymbology = value ?? new(); OnPropertyChanged(); }
+        }
+
+        public VectorLabelConfig LabelConfig
+        {
+            get => _labelConfig;
+            set { _labelConfig = value ?? new(); OnPropertyChanged(); }
         }
 
         public RasterSymbologyConfig RasterSymbology

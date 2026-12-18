@@ -278,6 +278,9 @@ function handleHostMessage(msg) {
     case 'updateVectorLayerStyle':
       if (typeof handleUpdateVectorLayerStyle === 'function') handleUpdateVectorLayerStyle(msg);
       break;
+    case 'updateVectorLayerLabels':
+      if (typeof handleUpdateVectorLayerLabels === 'function') handleUpdateVectorLayerLabels(msg);
+      break;
     case 'toggleLayerGpu':
       if (typeof handleToggleLayerGpu === 'function') handleToggleLayerGpu(msg);
       break;

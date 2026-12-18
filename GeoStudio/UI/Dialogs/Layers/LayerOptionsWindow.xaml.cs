@@ -13,11 +13,13 @@ namespace GeoStudio.UI.Dialogs.Layers
         private readonly double _originalOpacity;
         private readonly bool _originalVisibility;
         private readonly bool _originalGpu;
+        private readonly VectorLabelConfig? _originalLabelConfig;
 
         // Modular Child Tab UserControls
         private readonly LayerInfoTab _infoTab;
         private readonly LayerSourceTab _sourceTab;
         private readonly LayerSymbologyTab _symbologyTab;
+        private readonly LayerLabelsTab _labelsTab;
         private readonly LayerTransparencyTab _transparencyTab;
         private readonly LayerHistogramTab _histogramTab;
         private readonly LayerRenderingTab _renderingTab;
@@ -31,6 +33,7 @@ namespace GeoStudio.UI.Dialogs.Layers
             _originalOpacity = layer?.Opacity ?? 1.0;
             _originalVisibility = layer?.IsVisible ?? true;
             _originalGpu = layer?.UseGpuAcceleration ?? true;
+            _originalLabelConfig = layer?.LabelConfig?.Clone();
 
             InitializeComponent();
             Owner = main;
@@ -39,6 +42,7 @@ namespace GeoStudio.UI.Dialogs.Layers
             _infoTab = new LayerInfoTab();
             _sourceTab = new LayerSourceTab();
             _symbologyTab = new LayerSymbologyTab();
+            _labelsTab = new LayerLabelsTab();
             _transparencyTab = new LayerTransparencyTab();
             _histogramTab = new LayerHistogramTab();
             _renderingTab = new LayerRenderingTab();
@@ -49,6 +53,15 @@ namespace GeoStudio.UI.Dialogs.Layers
                 _infoTab.BindLayer(_layer);
                 _sourceTab.BindLayer(_layer);
                 _symbologyTab.BindLayer(main, _layer);
+                if (_layer.Type == LayerType.Vector)
+                {
+                    _labelsTab.BindLayer(main, _layer);
+                    if (TabLabelsItem != null) TabLabelsItem.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    if (TabLabelsItem != null) TabLabelsItem.Visibility = Visibility.Collapsed;
+                }
                 _transparencyTab.BindLayer(main, _layer);
                 _histogramTab.BindLayer(_layer);
                 _renderingTab.BindLayer(main, _layer, () => Close());
@@ -75,6 +88,7 @@ namespace GeoStudio.UI.Dialogs.Layers
                 "Information" => _infoTab,
                 "Source" => _sourceTab,
                 "Symbology" => _symbologyTab,
+                "Labels" => _labelsTab,
                 "Transparency" => _transparencyTab,
                 "Histogram" => _histogramTab,
                 "Rendering" => _renderingTab,
@@ -104,6 +118,7 @@ namespace GeoStudio.UI.Dialogs.Layers
                 _transparencyTab?.ApplyChanges(_layer, _main);
                 _renderingTab?.ApplyChanges(_layer, _main);
                 _symbologyTab?.ApplyChanges(_layer, _main);
+                _labelsTab?.ApplyChanges(_layer, _main);
             }
             catch (Exception ex)
             {
@@ -124,6 +139,11 @@ namespace GeoStudio.UI.Dialogs.Layers
                 _layer.Opacity = _originalOpacity;
                 _layer.IsVisible = _originalVisibility;
                 _layer.UseGpuAcceleration = _originalGpu;
+                if (_originalLabelConfig != null && _layer.Type == LayerType.Vector)
+                {
+                    _layer.LabelConfig = _originalLabelConfig.Clone();
+                    LayerLabelsTab.PostLabelConfigToMap(_main, _layer);
+                }
 
                 _main?.PostMessageToMap(new
                 {

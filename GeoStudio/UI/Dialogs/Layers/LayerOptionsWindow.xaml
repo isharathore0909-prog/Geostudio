@@ -47,6 +47,12 @@
                                 <TextBlock Text="Symbology" FontSize="11" VerticalAlignment="Center"/>
                             </StackPanel>
                         </ListBoxItem>
+                        <ListBoxItem x:Name="TabLabelsItem" Tag="Labels">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="🏷️" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Labels" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
                         <ListBoxItem Tag="Transparency">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="🏁" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center"/>

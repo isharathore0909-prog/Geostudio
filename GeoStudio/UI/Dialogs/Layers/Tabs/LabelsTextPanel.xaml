@@ -1,0 +1,184 @@
+<UserControl x:Class="GeoStudio.UI.Dialogs.Layers.Tabs.LabelsTextPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent" Foreground="#1E293B" FontFamily="Segoe UI" FontSize="11.5">
+    <Grid>
+        <!-- 1. TEXT -->
+        <StackPanel x:Name="SubPanelText" Visibility="Visible">
+            <TextBlock Text="Text" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,8"/>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Font" Style="{StaticResource QgisParamLabel}"/>
+                <ComboBox x:Name="ComboFontFamily" Grid.Column="1" Style="{StaticResource QgisComboBox}" SelectionChanged="Setting_SelectionChanged"/>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Style" Style="{StaticResource QgisParamLabel}"/>
+                <ComboBox x:Name="ComboFontStyle" Grid.Column="1" Style="{StaticResource QgisComboBox}" SelectionChanged="ComboFontStyle_SelectionChanged">
+                    <ComboBoxItem Content="Regular" Tag="Regular"/>
+                    <ComboBoxItem Content="Bold" Tag="Bold"/>
+                    <ComboBoxItem Content="Italic" Tag="Italic"/>
+                    <ComboBoxItem Content="Bold Italic" Tag="Bold Italic"/>
+                </ComboBox>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <ToggleButton x:Name="TglUnderline" Width="24" Height="22" Margin="0,0,4,0" Click="StyleToggle_Click" ToolTip="Underline">
+                        <TextBlock Text="U" TextDecorations="Underline" FontSize="11"/>
+                    </ToggleButton>
+                    <ToggleButton x:Name="TglStrikeout" Width="24" Height="22" Margin="0,0,14,0" Click="StyleToggle_Click" ToolTip="Strikethrough">
+                        <TextBlock Text="S" TextDecorations="Strikethrough" FontSize="11"/>
+                    </ToggleButton>
+                    <ToggleButton x:Name="TglBold" Width="24" Height="22" Margin="0,0,4,0" Click="StyleToggle_Click" ToolTip="Bold">
+                        <TextBlock Text="B" FontWeight="Bold" FontSize="11"/>
+                    </ToggleButton>
+                    <ToggleButton x:Name="TglItalic" Width="24" Height="22" Click="StyleToggle_Click" ToolTip="Italic">
+                        <TextBlock Text="I" FontStyle="Italic" FontFamily="Georgia" FontSize="11"/>
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="90"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Size" Style="{StaticResource QgisParamLabel}"/>
+                <TextBox x:Name="TxtFontSize" Grid.Column="1" Text="10.0" Style="{StaticResource QgisTextBox}" Margin="0,0,6,0" TextChanged="Setting_TextChanged"/>
+                <ComboBox x:Name="ComboSizeUnit" Grid.Column="2" Style="{StaticResource QgisComboBox}" SelectionChanged="Setting_SelectionChanged">
+                    <ComboBoxItem Content="Points" Tag="Points"/>
+                    <ComboBoxItem Content="Pixels" Tag="Pixels"/>
+                    <ComboBoxItem Content="Map Units" Tag="Map Units"/>
+                </ComboBox>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Color" Style="{StaticResource QgisParamLabel}"/>
+                <Button Grid.Column="1" Height="24" Padding="2" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="1"
+                        HorizontalContentAlignment="Stretch" Click="BtnTextColor_Click">
+                    <Border x:Name="SwatchTextColor" Background="#1E293B" CornerRadius="1"/>
+                </Button>
+            </Grid>
+
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="48"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Opacity" Style="{StaticResource QgisParamLabel}"/>
+                <Slider x:Name="SliderTextOpacity" Grid.Column="1" Minimum="0" Maximum="100" Value="100"
+                        VerticalAlignment="Center" Margin="0,0,8,0" ValueChanged="SliderTextOpacity_ValueChanged"/>
+                <TextBox x:Name="TxtTextOpacity" Grid.Column="2" Text="100%" IsReadOnly="True" Style="{StaticResource QgisTextBox}" TextAlignment="Right"/>
+            </Grid>
+
+            <CheckBox x:Name="ChkAllowHtml" Content="Allow HTML formatting" FontSize="11" Checked="Setting_Checked" Unchecked="Setting_Checked"/>
+        </StackPanel>
+
+        <!-- 2. FORMATTING -->
+        <StackPanel x:Name="SubPanelFormatting" Visibility="Collapsed">
+            <TextBlock Text="Formatting" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,8"/>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="95"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Case" Style="{StaticResource QgisParamLabel}"/>
+                <ComboBox x:Name="ComboCaseTransform" Grid.Column="1" Style="{StaticResource QgisComboBox}" SelectionChanged="Setting_SelectionChanged">
+                    <ComboBoxItem Content="No Change" Tag="None"/>
+                    <ComboBoxItem Content="UPPERCASE" Tag="Uppercase"/>
+                    <ComboBoxItem Content="lowercase" Tag="Lowercase"/>
+                    <ComboBoxItem Content="Title Case" Tag="Title Case"/>
+                </ComboBox>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="95"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Alignment" Style="{StaticResource QgisParamLabel}"/>
+                <ComboBox x:Name="ComboAlignment" Grid.Column="1" Style="{StaticResource QgisComboBox}" SelectionChanged="Setting_SelectionChanged">
+                    <ComboBoxItem Content="Center" Tag="Center"/>
+                    <ComboBoxItem Content="Left" Tag="Left"/>
+                    <ComboBoxItem Content="Right" Tag="Right"/>
+                </ComboBox>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="95"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Wrap on char" Style="{StaticResource QgisParamLabel}"/>
+                <TextBox x:Name="TxtWrapOnChar" Grid.Column="1" Style="{StaticResource QgisTextBox}" TextChanged="Setting_TextChanged"/>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="95"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Max line chars" Style="{StaticResource QgisParamLabel}"/>
+                <TextBox x:Name="TxtMaxLineLength" Grid.Column="1" Text="0" Style="{StaticResource QgisTextBox}" TextChanged="Setting_TextChanged"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- 3. BUFFER -->
+        <StackPanel x:Name="SubPanelBuffer" Visibility="Collapsed">
+            <CheckBox x:Name="ChkBufferEnabled" Content="Draw text buffer" FontWeight="SemiBold" Margin="0,0,0,10" Checked="Setting_Checked" Unchecked="Setting_Checked"/>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Size (px)" Style="{StaticResource QgisParamLabel}"/>
+                <TextBox x:Name="TxtBufferSize" Grid.Column="1" Text="2.0" Style="{StaticResource QgisTextBox}" TextChanged="Setting_TextChanged"/>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Color" Style="{StaticResource QgisParamLabel}"/>
+                <Button Grid.Column="1" Height="24" Padding="2" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="1"
+                        HorizontalContentAlignment="Stretch" Click="BtnBufferColor_Click">
+                    <Border x:Name="SwatchBufferColor" Background="#FFFFFF" CornerRadius="1"/>
+                </Button>
+            </Grid>
+
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="68"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="48"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Opacity" Style="{StaticResource QgisParamLabel}"/>
+                <Slider x:Name="SliderBufferOpacity" Grid.Column="1" Minimum="0" Maximum="100" Value="100"
+                        VerticalAlignment="Center" Margin="0,0,8,0" ValueChanged="SliderBufferOpacity_ValueChanged"/>
+                <TextBox x:Name="TxtBufferOpacity" Grid.Column="2" Text="100%" IsReadOnly="True" Style="{StaticResource QgisTextBox}" TextAlignment="Right"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>
