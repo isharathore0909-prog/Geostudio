@@ -33,6 +33,9 @@ namespace GeoStudio.PointCloud
             info.LegacyPointCount = reader.ReadUInt32();
             info.TotalPointCount = info.LegacyPointCount;
 
+            if (info.HeaderSize < 227 || info.OffsetToPointData < info.HeaderSize || info.OffsetToPointData > fileInfo.Length)
+                throw new InvalidDataException("LAS header is incomplete or corrupted (invalid header/point data offset).");
+
             fs.Seek(131, SeekOrigin.Begin);
             info.ScaleX = reader.ReadDouble();
             info.ScaleY = reader.ReadDouble();
@@ -92,10 +95,14 @@ namespace GeoStudio.PointCloud
                                 if (offset + 8 > keyBytes.Length) break;
                                 ushort keyId = BitConverter.ToUInt16(keyBytes, offset);
                                 ushort val = BitConverter.ToUInt16(keyBytes, offset + 6);
-                                if ((keyId == 3072 || keyId == 2048) && val > 0)
+                                if (keyId == 3072 && val > 0)
                                 {
                                     info.EpsgCode = val;
                                     break;
+                                }
+                                if (keyId == 2048 && val > 0 && (!info.EpsgCode.HasValue || info.EpsgCode == 0))
+                                {
+                                    info.EpsgCode = val;
                                 }
                             }
                         }

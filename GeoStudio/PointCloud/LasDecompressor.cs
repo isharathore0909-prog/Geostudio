@@ -37,17 +37,26 @@ namespace GeoStudio.PointCloud
             string tmpDir = Path.Combine(Path.GetTempPath(), "GeoStudio", "LasCache");
             Directory.CreateDirectory(tmpDir);
             string baseName = Path.GetFileNameWithoutExtension(filePath);
-            string tmpLas = Path.Combine(tmpDir, $"{baseName}_{new FileInfo(filePath).Length}.las");
+            long inputLen = new FileInfo(filePath).Length;
+            string tmpLas = Path.Combine(tmpDir, $"{baseName}_{inputLen}.las");
 
-            if (File.Exists(tmpLas) && new FileInfo(tmpLas).Length > 1024)
+            if (File.Exists(tmpLas))
             {
-                return tmpLas;
+                if (IsValidLasCacheFile(tmpLas))
+                {
+                    return tmpLas;
+                }
+
+                try { File.Delete(tmpLas); } catch { }
             }
+
+            string partLas = Path.Combine(tmpDir, $"{baseName}_{inputLen}.partial.las");
+            try { if (File.Exists(partLas)) File.Delete(partLas); } catch { }
 
             var psi = new System.Diagnostics.ProcessStartInfo
             {
                 FileName = pdalExe,
-                Arguments = $"translate \"{filePath}\" \"{tmpLas}\"",
+                Arguments = $"translate \"{filePath}\" \"{partLas}\"",
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -62,18 +71,91 @@ namespace GeoStudio.PointCloud
                 psi.EnvironmentVariables["PROJ_DATA"] = projDir;
             }
 
-            using var proc = System.Diagnostics.Process.Start(psi);
-            if (proc != null)
-            {
-                proc.WaitForExit(60000);
-            }
+            using var proc = System.Diagnostics.Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start PDAL process for LAZ decompression.");
 
-            if (File.Exists(tmpLas) && new FileInfo(tmpLas).Length > 1024)
+            var stderr = new System.Text.StringBuilder();
+            proc.OutputDataReceived += (_, _) => { };
+            proc.ErrorDataReceived += (_, e) =>
             {
+                if (!string.IsNullOrEmpty(e.Data) && stderr.Length < 4096)
+                    stderr.AppendLine(e.Data);
+            };
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
+
+            long estOutBytes = Math.Max(1, inputLen * 3L);
+            while (!proc.WaitForExit(1000))
+            {
+                try
+                {
+                    if (File.Exists(partLas))
+                    {
+                        long curBytes = new FileInfo(partLas).Length;
+                        int pct = 15 + (int)Math.Clamp((curBytes * 70.0) / estOutBytes, 0, 70);
+                        progress?.Invoke(pct, "Decompressing LAZ with high-speed PDAL engine...");
+                    }
+                }
+                catch { }
+            }
+            proc.WaitForExit();
+
+            if (proc.ExitCode == 0 && IsValidLasCacheFile(partLas))
+            {
+                File.Move(partLas, tmpLas, overwrite: true);
+                progress?.Invoke(90, "Decompressed LAZ successfully.");
                 return tmpLas;
             }
 
-            throw new InvalidOperationException("Failed to decompress LAZ point cloud with PDAL.");
+            try { if (File.Exists(partLas)) File.Delete(partLas); } catch { }
+            string errDetail = stderr.ToString().Trim();
+            throw new InvalidOperationException(
+                string.IsNullOrEmpty(errDetail)
+                    ? $"Failed to decompress LAZ point cloud with PDAL (exit code {proc.ExitCode})."
+                    : $"Failed to decompress LAZ point cloud with PDAL: {errDetail}");
+        }
+
+        private static bool IsValidLasCacheFile(string path)
+        {
+            try
+            {
+                var fi = new FileInfo(path);
+                if (!fi.Exists || fi.Length < 227) return false;
+
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var br = new BinaryReader(fs);
+                var sig = br.ReadBytes(4);
+                if (sig.Length < 4 || sig[0] != 'L' || sig[1] != 'A' || sig[2] != 'S' || sig[3] != 'F')
+                    return false;
+
+                fs.Seek(94, SeekOrigin.Begin);
+                ushort headerSize = br.ReadUInt16();
+                uint offsetToPointData = br.ReadUInt32();
+                fs.Seek(105, SeekOrigin.Begin);
+                ushort recLen = br.ReadUInt16();
+
+                if (headerSize < 227 || offsetToPointData < headerSize || offsetToPointData > fi.Length || recLen < 20)
+                    return false;
+
+                fs.Seek(179, SeekOrigin.Begin);
+                double maxX = br.ReadDouble();
+                double minX = br.ReadDouble();
+                double maxY = br.ReadDouble();
+                double minY = br.ReadDouble();
+
+                if (!double.IsFinite(minX) || !double.IsFinite(maxX) || !double.IsFinite(minY) || !double.IsFinite(maxY))
+                    return false;
+                if (Math.Abs(minX) > 1e100 || Math.Abs(maxX) > 1e100 || Math.Abs(minY) > 1e100 || Math.Abs(maxY) > 1e100)
+                    return false;
+                if (minX > maxX || minY > maxY)
+                    return false;
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

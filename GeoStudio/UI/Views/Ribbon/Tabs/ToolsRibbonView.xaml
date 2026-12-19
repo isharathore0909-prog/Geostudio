@@ -40,19 +40,6 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Ground" Tag="/Resources/Icons/classify_ground.png" ToolTip="Classify Ground Points" Click="BtnLidarClassifyGround_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Vegetation" Tag="/Resources/Icons/classify_veg.png" ToolTip="Classify Vegetation Points" Click="BtnLidarClassifyVeg_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Buildings" Tag="/Resources/Icons/classify_buildings.png" ToolTip="Classify Building Footprints (Geometric)" Click="BtnLidarClassifyBuildings_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Bldg Polys" Tag="/Resources/Icons/classify_buildings.png" ToolTip="Classify Buildings from Vector Polygons (Whitebox)" Click="BtnLidarClassifyBuildingsVector_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Filter &amp; Export" Tag="/Resources/Icons/classify_ground.png" ToolTip="Interactive Classification Visibility Filter &amp; Export (.LAS)" Click="BtnLidarFilterClasses_Click"/>
-                </StackPanel>
-                <TextBlock Text="Classification" Style="{StaticResource RustGisGroupLabel}"/>
-            </StackPanel>
-
-            <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
-
-            <StackPanel Orientation="Vertical">
-                <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="LiDAR DTM" Tag="/Resources/Icons/elevation.png" ToolTip="Generate DTM from Point Cloud" Click="MenuLidarDtm_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="CHM Canopy" Tag="/Resources/Icons/classify_veg.png" ToolTip="Generate Canopy Height Model" Click="MenuLidarChm_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Tree Tops" Tag="/Resources/Icons/classify_veg.png" ToolTip="Individual Tree Detection &amp; Heights (Whitebox)" Click="BtnLidarDetectTrees_Click"/>

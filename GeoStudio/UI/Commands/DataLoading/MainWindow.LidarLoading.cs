@@ -11,6 +11,8 @@ namespace GeoStudio
 {
     public partial class MainWindow
     {
+        private System.Threading.CancellationTokenSource? _lazRefineCts;
+
         internal async void BtnAddLidar_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog
@@ -28,6 +30,9 @@ namespace GeoStudio
         public async System.Threading.Tasks.Task LoadLidarFile(string filePath, string? existingLayerId = null)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return;
+            _lazRefineCts?.Cancel();
+            _lazRefineCts = new System.Threading.CancellationTokenSource();
+            var refineCt = _lazRefineCts.Token;
             try
             {
                 DuckDbPointCloudService.Clear();
@@ -42,8 +47,24 @@ namespace GeoStudio
 
                 TxtStatus.Text = "Loading point cloud...";
 
-                string actualPath = await System.Threading.Tasks.Task.Run(() =>
-                    LasPointCloudService.EnsureUncompressedLas(filePath, (pct, msg) =>
+                bool isLaz = string.Equals(Path.GetExtension(filePath), ".laz", StringComparison.OrdinalIgnoreCase);
+                string actualPath = (isLaz && LasZipReader.IsAvailable)
+                    ? filePath
+                    : await System.Threading.Tasks.Task.Run(() =>
+                        LasPointCloudService.EnsureUncompressedLas(filePath, (pct, msg) =>
+                        {
+                            Dispatcher.InvokeAsync(() =>
+                            {
+                                if (ProgressBarFileLoad != null) ProgressBarFileLoad.Value = pct;
+                                if (TxtBenchmarkBreakdown != null) TxtBenchmarkBreakdown.Text = $"{msg}: {pct}%";
+                            });
+                        }));
+
+                var header = LasPointCloudService.InspectLasHeader(actualPath);
+                var crs = new LasCrsInfo(header.CrsWkt, header.EpsgCode, header.IsProjected);
+
+                var sampleResult = await System.Threading.Tasks.Task.Run(() =>
+                    LasSampleReader.Read(actualPath, crs, targetPoints: 800_000, progress: (pct, msg) =>
                     {
                         Dispatcher.InvokeAsync(() =>
                         {
@@ -51,12 +72,6 @@ namespace GeoStudio
                             if (TxtBenchmarkBreakdown != null) TxtBenchmarkBreakdown.Text = $"{msg}: {pct}%";
                         });
                     }));
-
-                var header = LasPointCloudService.InspectLasHeader(actualPath);
-                var crs = new LasCrsInfo(header.CrsWkt, header.EpsgCode, header.IsProjected);
-
-                var sampleResult = await System.Threading.Tasks.Task.Run(() =>
-                    LasSampleReader.Read(actualPath, crs, targetPoints: 800_000));
 
                 long readMs = sw.ElapsedMilliseconds;
 
@@ -136,17 +151,77 @@ namespace GeoStudio
                     ComboLidarColorBy.SelectedIndex = sampleResult.HasRgb ? 0 : 1;
                 }
 
-                _ = System.Threading.Tasks.Task.Run(() =>
+                if (isLaz && LasZipReader.IsAvailable && sampleResult.TotalPoints > 1_600_000)
                 {
-                    try
+                    if (TxtBenchmarkStatus != null) TxtBenchmarkStatus.Text = "Live Preview Active (Refining Full Cloud...)";
+                    _ = System.Threading.Tasks.Task.Run(() =>
                     {
-                        DuckDbPointCloudService.IngestLasFile(actualPath, null, maxPointsToIngest: 1_000_000);
-                    }
-                    catch (Exception ex)
+                        try
+                        {
+                            var swRefine = Stopwatch.StartNew();
+                            var refined = LasSampleReader.ReadLazUniformFull(
+                                actualPath, crs, targetPoints: 800_000,
+                                progress: (pct, msg) =>
+                                {
+                                    if (refineCt.IsCancellationRequested) return;
+                                    Dispatcher.InvokeAsync(() =>
+                                    {
+                                        if (refineCt.IsCancellationRequested) return;
+                                        if (TxtBenchmarkStatus != null) TxtBenchmarkStatus.Text = msg;
+                                    });
+                                },
+                                ct: refineCt);
+                            if (refineCt.IsCancellationRequested) return;
+
+                            Dispatcher.InvokeAsync(() =>
+                            {
+                                if (refineCt.IsCancellationRequested) return;
+                                _activePointCloudBatch = refined.Batch;
+                                _lidarClassifiedWithSmrf = refined.Batch.c != null && System.Linq.Enumerable.Any(refined.Batch.c, c => c >= 3 && c <= 5);
+                                PostMessageToMap(new
+                                {
+                                    action = "loadPointCloud",
+                                    id = layer.Id,
+                                    name = layer.Name,
+                                    batch = refined.Batch,
+                                    minZ = refined.MinZ,
+                                    maxZ = refined.MaxZ,
+                                    pointSize = 1.5,
+                                    colorMode = refined.HasRgb ? "rgb_elev" : "elevation",
+                                    fileLoadMs = swRefine.ElapsedMilliseconds,
+                                    fileHasRgb = refined.HasRgb,
+                                    totalPoints = refined.TotalPoints
+                                });
+                                if (TxtBenchmarkBreakdown != null) TxtBenchmarkBreakdown.Text = $"Uniformly sampled {refined.Batch.count:N0} pts ({refined.TotalPoints:N0} total)";
+                                if (TxtBenchmarkStatus != null) TxtBenchmarkStatus.Text = "Live GPU Point Cloud Active";
+                                TxtStatus.Text = $"Loaded {Path.GetFileName(filePath)}: {refined.Batch.count:N0} uniform points ({refined.TotalPoints:N0} total) in {swRefine.ElapsedMilliseconds} ms";
+                            });
+                        }
+                        catch (OperationCanceledException) { }
+                        catch (Exception ex)
+                        {
+                            Dispatcher.InvokeAsync(() =>
+                            {
+                                if (TxtBenchmarkStatus != null) TxtBenchmarkStatus.Text = "Live Preview Active (Refinement failed)";
+                                TxtStatus.Text = $"Point cloud refinement note: {ex.Message}";
+                            });
+                        }
+                    }, refineCt);
+                }
+                else if (!isLaz)
+                {
+                    _ = System.Threading.Tasks.Task.Run(() =>
                     {
-                        System.Diagnostics.Debug.WriteLine($"DuckDB background ingest note: {ex.Message}");
-                    }
-                });
+                        try
+                        {
+                            DuckDbPointCloudService.IngestLasFile(actualPath, null, maxPointsToIngest: 1_000_000);
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"DuckDB background ingest note: {ex.Message}");
+                        }
+                    });
+                }
             }
             catch (Exception ex)
             {
