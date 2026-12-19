@@ -245,6 +245,17 @@ function handleHostMessage(msg) {
     case 'clearClipMask':
       if (typeof clipMaskSource !== 'undefined') clipMaskSource.clear();
       break;
+    case 'showClipMask':
+      if (typeof clipMaskSource !== 'undefined' && msg.geojson) {
+        clipMaskSource.clear();
+        const format = new ol.format.GeoJSON();
+        const features = format.readFeatures(msg.geojson, {
+          dataProjection: 'EPSG:4326',
+          featureProjection: map.getView().getProjection()
+        });
+        clipMaskSource.addFeatures(features);
+      }
+      break;
     case 'undoVertex':
       if (typeof handleUndoVertex === 'function') handleUndoVertex();
       break;

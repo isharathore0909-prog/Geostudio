@@ -40,6 +40,7 @@ TASK_MODULE_MAP = {
     "band_math": ("raster_tasks", "task_band_math"),
     "raster_pca": ("raster_tasks", "task_raster_pca"),
     "clip_raster": ("raster_tasks", "task_clip_raster"),
+    "detect_raster_boundary": ("raster_tasks", "task_detect_raster_boundary"),
     "raster_stats": ("raster_tasks", "task_raster_stats"),
     "landsat_lst": ("landsat_tasks", "task_landsat_lst"),
     "split_window_lst": ("landsat_tasks", "task_landsat_lst"),

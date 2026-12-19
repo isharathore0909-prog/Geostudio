@@ -221,6 +221,160 @@ def task_clip_raster(args):
     report_result(True, {"output_file": out_file})
 
 
+def _strip_interior_rings(geom):
+    """Returns a Polygon or MultiPolygon containing only exterior rings (no interior holes)."""
+    from osgeo import ogr
+    gtype = ogr.GT_Flatten(geom.GetGeometryType())
+    if gtype == ogr.wkbPolygon:
+        ext = geom.GetGeometryRef(0)
+        if ext is None:
+            return None
+        poly = ogr.Geometry(ogr.wkbPolygon)
+        poly.AddGeometry(ext.Clone())
+        return poly
+    if gtype in (ogr.wkbMultiPolygon, ogr.wkbGeometryCollection):
+        polys = []
+        for i in range(geom.GetGeometryCount()):
+            sub = _strip_interior_rings(geom.GetGeometryRef(i))
+            if sub is not None:
+                if ogr.GT_Flatten(sub.GetGeometryType()) == ogr.wkbMultiPolygon:
+                    for j in range(sub.GetGeometryCount()):
+                        polys.append(sub.GetGeometryRef(j).Clone())
+                else:
+                    polys.append(sub)
+        if not polys:
+            return None
+        if len(polys) == 1:
+            return polys[0]
+        mp = ogr.Geometry(ogr.wkbMultiPolygon)
+        for p in polys:
+            mp.AddGeometry(p)
+        return mp
+    return None
+
+
+def _collect_polygons(geom, out_list):
+    """Recursively collects 2D valid Polygon geometries from any OGR geometry."""
+    from osgeo import ogr
+    if geom is None or geom.IsEmpty():
+        return
+    gtype = ogr.GT_Flatten(geom.GetGeometryType())
+    if gtype == ogr.wkbPolygon:
+        g = geom.Clone()
+        g.FlattenTo2D()
+        if not g.IsValid():
+            g = g.Buffer(0)
+        if g is not None and not g.IsEmpty():
+            out_list.append(g)
+    elif gtype in (ogr.wkbMultiPolygon, ogr.wkbGeometryCollection):
+        for i in range(geom.GetGeometryCount()):
+            _collect_polygons(geom.GetGeometryRef(i), out_list)
+
+
+def task_detect_raster_boundary(args):
+    """Extracts the dissolved outer boundary of the given clipping mask vector file as EPSG:4326 GeoJSON."""
+    import json
+    from osgeo import ogr, osr
+    ogr.UseExceptions()
+
+    in_file = args.input
+    if not in_file or not os.path.exists(in_file):
+        raise ValueError(f"Clipping mask vector file not found: {in_file}")
+
+    out_file = args.output
+    if not out_file:
+        base, _ = os.path.splitext(in_file)
+        out_file = f"{base}_outer_boundary.geojson"
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_file)), exist_ok=True)
+    report_progress(15, "Reading clipping mask vector...")
+
+    ds = ogr.Open(in_file)
+    if ds is None:
+        raise ValueError(f"Unable to open vector mask file: {in_file}")
+
+    layer = ds.GetLayer(0)
+    if layer is None:
+        raise ValueError(f"No vector layer found in: {in_file}")
+
+    src_srs = layer.GetSpatialRef()
+    if src_srs is None:
+        src_srs = osr.SpatialReference()
+        src_srs.ImportFromEPSG(4326)
+    else:
+        src_srs = src_srs.Clone()
+    src_srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+
+    polygons = []
+    other_geoms = []
+    for feat in layer:
+        geom = feat.GetGeometryRef()
+        if geom is None or geom.IsEmpty():
+            continue
+        prev_count = len(polygons)
+        _collect_polygons(geom, polygons)
+        if len(polygons) == prev_count:
+            g = geom.Clone()
+            g.FlattenTo2D()
+            other_geoms.append(g)
+    ds = None
+
+    report_progress(50, "Dissolving features to outer boundary...")
+    combined = None
+    if polygons:
+        multi = ogr.Geometry(ogr.wkbMultiPolygon)
+        for p in polygons:
+            multi.AddGeometry(p)
+        combined = multi.UnionCascaded()
+        if combined is None or combined.IsEmpty():
+            combined = polygons[0]
+            for p in polygons[1:]:
+                combined = combined.Union(p)
+        outer = _strip_interior_rings(combined)
+        if outer is not None and not outer.IsEmpty():
+            combined = outer
+    elif other_geoms:
+        coll = ogr.Geometry(ogr.wkbGeometryCollection)
+        for g in other_geoms:
+            coll.AddGeometry(g)
+        polygonized = coll.Polygonize()
+        if polygonized is not None and not polygonized.IsEmpty():
+            outer = _strip_interior_rings(polygonized)
+            combined = outer if outer is not None and not outer.IsEmpty() else polygonized
+        else:
+            combined = coll.ConvexHull()
+    else:
+        raise ValueError("No valid geometries found in the selected clipping mask file.")
+
+    if combined is None or combined.IsEmpty():
+        raise ValueError("Failed to extract outer boundary from the clipping mask file.")
+
+    report_progress(80, "Converting outer boundary to GeoJSON...")
+    dst_srs = osr.SpatialReference()
+    dst_srs.ImportFromEPSG(4326)
+    dst_srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+
+    if not src_srs.IsSame(dst_srs):
+        transform = osr.CoordinateTransformation(src_srs, dst_srs)
+        combined.Transform(transform)
+
+    geojson_obj = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"source": "outer_boundary"},
+                "geometry": json.loads(combined.ExportToJson())
+            }
+        ]
+    }
+    with open(out_file, "w", encoding="utf-8") as f:
+        json.dump(geojson_obj, f)
+
+    report_progress(100, "Outer boundary detected")
+    report_result(True, {"output_file": out_file})
+
+
 def task_raster_stats(args):
     """Computes Min, Max, Mean, StdDev, and 256-bin histogram for a raster band."""
     report_progress(10, "Opening raster dataset...")

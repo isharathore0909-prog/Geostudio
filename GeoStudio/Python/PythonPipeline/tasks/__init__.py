@@ -20,6 +20,7 @@ _EXPORTS = {
     "HEX_PALETTE": (".hydrology_tasks", "HEX_PALETTE"),
     "task_satellite_index": (".raster_tasks", "task_satellite_index"),
     "task_clip_raster": (".raster_tasks", "task_clip_raster"),
+    "task_detect_raster_boundary": (".raster_tasks", "task_detect_raster_boundary"),
     "task_raster_stats": (".raster_tasks", "task_raster_stats"),
     "task_viewshed": (".raster_tasks", "task_viewshed"),
     "task_landsat_lst": (".landsat_tasks", "task_landsat_lst"),
