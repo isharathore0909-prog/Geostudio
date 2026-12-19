@@ -384,12 +384,14 @@ map.on('singleclick', function (evt) {
   // 1. IDENTIFY TOOL
   if (activeTool === 'identify') {
     let identifiedFeature = null;
+    let identifiedLayerId = '';
     let identifiedLayerName = 'Vector Layer';
 
     map.forEachFeatureAtPixel(evt.pixel, function (feature, layer) {
       if (feature && layer !== selectionLayer && layer !== markerLayer && layer !== measureLayer && layer !== profileLayer) {
         identifiedFeature = feature;
         if (layer && layer.get) {
+          identifiedLayerId = layer.get('id') || '';
           identifiedLayerName = layer.get('name') || (layer.get('properties') && layer.get('properties').name) || 'Vector Feature';
         }
         return true;
@@ -405,6 +407,7 @@ map.on('singleclick', function (evt) {
           const feats = src.getFeaturesAtCoordinate(evt.coordinate);
           if (feats && feats.length > 0) {
             identifiedFeature = feats[0];
+            identifiedLayerId = (vl.get && vl.get('id')) || '';
             identifiedLayerName = (vl.get && (vl.get('name') || (vl.get('properties') && vl.get('properties').name))) || 'Vector Feature';
             break;
           }
@@ -430,7 +433,9 @@ map.on('singleclick', function (evt) {
         html += '</table>';
 
         selectionSource.clear();
-        selectionSource.addFeature(identifiedFeature.clone());
+        const idClone = identifiedFeature.clone();
+        if (identifiedLayerId) idClone.set('_sourceLayerId', identifiedLayerId);
+        selectionSource.addFeature(idClone);
       } else {
         html += `<div class="popup-title">📍 Surface Inspection</div>`;
         html += '<table class="popup-table">';
@@ -497,9 +502,11 @@ map.on('singleclick', function (evt) {
   // 3. FEATURE SELECTION TOOL
   else if (activeTool === 'select') {
     let pickedFeature = null;
+    let pickedLayerId = '';
     map.forEachFeatureAtPixel(evt.pixel, function (f, layer) {
       if (f && layer !== selectionLayer && layer !== markerLayer && layer !== measureLayer && layer !== profileLayer) {
         pickedFeature = f;
+        if (layer && layer.get) pickedLayerId = layer.get('id') || '';
         return true;
       }
     }, { hitTolerance: 8 });
@@ -512,6 +519,7 @@ map.on('singleclick', function (evt) {
           const feats = src.getFeaturesAtCoordinate(evt.coordinate);
           if (feats && feats.length > 0) {
             pickedFeature = feats[0];
+            pickedLayerId = (vl.get && vl.get('id')) || '';
             break;
           }
         }
@@ -520,7 +528,9 @@ map.on('singleclick', function (evt) {
 
     selectionSource.clear();
     if (pickedFeature) {
-      selectionSource.addFeature(pickedFeature.clone());
+      const selClone = pickedFeature.clone();
+      if (pickedLayerId) selClone.set('_sourceLayerId', pickedLayerId);
+      selectionSource.addFeature(selClone);
       const props = Object.assign({}, pickedFeature.getProperties());
       delete props.geometry;
       postToHost({

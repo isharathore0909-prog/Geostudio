@@ -61,6 +61,12 @@
                             <Separator/>
                             <MenuItem Header="Set Layer CRS..." Click="MenuSetLayerCrs_Click" Tag="{Binding}"/>
                         </MenuItem>
+                        <MenuItem Header="📤 Export" Tag="{Binding}" SubmenuOpened="LayerExportMenu_SubmenuOpened">
+                            <MenuItem Header="Save Features As..." Click="MenuSaveFeaturesAs_Click" Tag="{Binding}"/>
+                            <MenuItem Header="Save Selected Features As..." Click="MenuSaveSelectedFeaturesAs_Click" Tag="{Binding}" IsEnabled="False"/>
+                            <Separator/>
+                            <MenuItem Header="Save as Layer Definition File..." Click="MenuSaveLayerDefinition_Click" Tag="{Binding}"/>
+                        </MenuItem>
                         <MenuItem Header="⚡ GPU Acceleration" IsCheckable="True" IsChecked="{Binding UseGpuAcceleration}" Click="MenuToggleGpu_Click" Tag="{Binding Id}"/>
                         <MenuItem Header="Filter &amp; Export Classes..." Click="BtnMenuLidarExport_Click" Tag="{Binding}" Visibility="{Binding IsClassificationActive, Converter={StaticResource BoolToVis}}"/>
                         <Separator/>

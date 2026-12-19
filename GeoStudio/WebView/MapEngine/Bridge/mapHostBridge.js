@@ -337,10 +337,13 @@ function handleHostMessage(msg) {
 
         vectorLayers.forEach(l => {
           const src = l.getSource();
+          const lid = l.get ? (l.get('id') || '') : '';
           if (src && src.getFeatures) {
             src.getFeatures().forEach(f => {
               if (matchesAttributeFilter(f.getProperties(), key, op, rawVal)) {
-                matchedFeatures.push(f.clone());
+                const cloned = f.clone();
+                cloned.set('_sourceLayerId', lid);
+                matchedFeatures.push(cloned);
               }
             });
           } else if (l.get) {
@@ -356,7 +359,10 @@ function handleHostMessage(msg) {
                       dataProjection: 'EPSG:4326',
                       featureProjection: viewProj
                     });
-                    if (olFeat) matchedFeatures.push(olFeat);
+                    if (olFeat) {
+                      olFeat.set('_sourceLayerId', lid);
+                      matchedFeatures.push(olFeat);
+                    }
                   } catch (e) { }
                 }
               }

@@ -168,10 +168,17 @@ namespace GeoStudio.UI.Views.Sidebar
 
             foreach (var obj in cm.Items)
             {
-                if (obj is MenuItem mi && mi.Header?.ToString()?.Contains("Layer CRS", StringComparison.OrdinalIgnoreCase) == true)
+                if (obj is MenuItem mi)
                 {
-                    PopulateLayerCrsSubmenu(mi, layer);
-                    break;
+                    string header = mi.Header?.ToString() ?? string.Empty;
+                    if (header.Contains("Layer CRS", StringComparison.OrdinalIgnoreCase))
+                    {
+                        PopulateLayerCrsSubmenu(mi, layer);
+                    }
+                    else if (header.Contains("Export", StringComparison.OrdinalIgnoreCase) && !header.Contains("Classes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _ = UpdateExportSubmenuStateAsync(mi, layer);
+                    }
                 }
             }
         }
@@ -246,6 +253,69 @@ namespace GeoStudio.UI.Views.Sidebar
             if ((sender as FrameworkElement)?.Tag is LayerItem layer)
             {
                 Main?.OpenSetLayerCrsDialog(layer);
+            }
+        }
+
+        private void LayerExportMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem exportMenu) return;
+            LayerItem? layer = exportMenu.Tag as LayerItem ?? exportMenu.DataContext as LayerItem;
+            if (layer != null)
+            {
+                _ = UpdateExportSubmenuStateAsync(exportMenu, layer);
+            }
+        }
+
+        private async System.Threading.Tasks.Task UpdateExportSubmenuStateAsync(MenuItem exportMenu, LayerItem layer)
+        {
+            bool isVector = layer.Type == LayerType.Vector;
+            bool isRaster = layer.Type == LayerType.Raster || layer.Type == LayerType.Elevation;
+            bool hasSelected = isVector && Main != null && await Main.HasSelectedFeaturesAsync(layer);
+
+            foreach (var obj in exportMenu.Items)
+            {
+                if (obj is not MenuItem item) continue;
+                string h = item.Header?.ToString() ?? string.Empty;
+                if (h.Equals("Save Features As...", StringComparison.OrdinalIgnoreCase) ||
+                    h.Equals("Save As...", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Header = isRaster ? "Save As..." : "Save Features As...";
+                    item.IsEnabled = isVector || isRaster;
+                }
+                else if (h.Equals("Save Selected Features As...", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Visibility = isVector ? Visibility.Visible : Visibility.Collapsed;
+                    item.IsEnabled = isVector && hasSelected;
+                }
+            }
+        }
+
+        private void MenuSaveFeaturesAs_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is not LayerItem layer) return;
+            if (layer.Type == LayerType.Vector)
+            {
+                Main?.OpenSaveVectorLayerDialog(layer, saveOnlySelected: false);
+            }
+            else if (layer.Type == LayerType.Raster || layer.Type == LayerType.Elevation)
+            {
+                Main?.OpenSaveRasterLayerDialog(layer);
+            }
+        }
+
+        private void MenuSaveSelectedFeaturesAs_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is LayerItem layer)
+            {
+                Main?.OpenSaveVectorLayerDialog(layer, saveOnlySelected: true);
+            }
+        }
+
+        private void MenuSaveLayerDefinition_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.Tag is LayerItem layer)
+            {
+                Main?.SaveLayerDefinitionFile(layer);
             }
         }
 
