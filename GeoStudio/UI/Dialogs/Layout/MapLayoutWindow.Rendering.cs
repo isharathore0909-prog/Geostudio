@@ -78,7 +78,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 Tag = model,
                 Visibility = model.IsVisible ? Visibility.Visible : Visibility.Collapsed,
-                ClipToBounds = true
+                ClipToBounds = false
             };
 
             var border = new Border
@@ -106,10 +106,6 @@ namespace GeoStudio.UI.Dialogs.Layout
             _mapSnapshotImage.Visibility = _isMapActivated ? Visibility.Collapsed : Visibility.Visible;
             _mapInnerGrid.Children.Add(_mapSnapshotImage);
 
-            _mapGridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
-            _mapGridOverlay.IsHitTestVisible = false;
-            _mapInnerGrid.Children.Add(_mapGridOverlay);
-
             _mapOverlayCatcher = new Border
             {
                 Background = Brushes.Transparent,
@@ -121,6 +117,11 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             border.Child = _mapInnerGrid;
             _mapFrameContainer.Children.Add(border);
+
+            _mapGridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
+            _mapGridOverlay.IsHitTestVisible = false;
+            _mapFrameContainer.Children.Add(_mapGridOverlay);
+
             return _mapFrameContainer;
         }
 
@@ -255,17 +256,14 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void RefreshMapGridOverlay(LayoutElementModel model)
         {
-            if (_mapInnerGrid == null) return;
+            if (_mapFrameContainer == null) return;
             if (_mapGridOverlay != null)
             {
-                _mapInnerGrid.Children.Remove(_mapGridOverlay);
+                _mapFrameContainer.Children.Remove(_mapGridOverlay);
             }
             _mapGridOverlay = MapLayoutElementRenderer.BuildMapGridOverlay(model, _mapCenter, _mapResolution);
             _mapGridOverlay.IsHitTestVisible = false;
-
-            int insertIdx = _mapOverlayCatcher != null ? _mapInnerGrid.Children.IndexOf(_mapOverlayCatcher) : _mapInnerGrid.Children.Count;
-            if (insertIdx < 0) insertIdx = _mapInnerGrid.Children.Count;
-            _mapInnerGrid.Children.Insert(insertIdx, _mapGridOverlay);
+            _mapFrameContainer.Children.Add(_mapGridOverlay);
         }
 
         private async Task ScheduleMapSnapshotCaptureAsync(int delayMs = 250)

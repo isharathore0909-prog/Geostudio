@@ -87,7 +87,37 @@
                         <TextBlock Text="Grid Interval (° or m)" Style="{StaticResource PropLabel}"/>
                         <TextBox x:Name="PropGridInterval" Style="{StaticResource PropBox}" Margin="0,0,0,6" LostFocus="PropMapFrame_Changed"/>
                         <CheckBox x:Name="PropShowGridLines" Content="Show Gridlines" FontSize="11.5" Margin="0,2" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
-                        <CheckBox x:Name="PropShowGridLabels" Content="Show Coordinate Labels" FontSize="11.5" Margin="0,2,0,8" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                        <CheckBox x:Name="PropShowGridLabels" Content="Show Coordinate Labels" FontSize="11.5" Margin="0,2,0,6" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+
+                        <TextBlock Text="Label Placement" Style="{StaticResource PropLabel}"/>
+                        <ComboBox x:Name="PropGridLabelPos" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropMapFrame_Changed">
+                            <ComboBoxItem Content="Outside Frame"/>
+                            <ComboBoxItem Content="Inside Frame"/>
+                        </ComboBox>
+
+                        <TextBlock Text="Label Orientation" Style="{StaticResource PropLabel}"/>
+                        <ComboBox x:Name="PropGridLabelOrient" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropMapFrame_Changed">
+                            <ComboBoxItem Content="Horizontal"/>
+                            <ComboBoxItem Content="Vertical (Left &amp; Right)"/>
+                            <ComboBoxItem Content="Vertical (Top &amp; Bottom)"/>
+                            <ComboBoxItem Content="Vertical (All)"/>
+                        </ComboBox>
+
+                        <TextBlock Text="Label Edges" Style="{StaticResource PropLabel}"/>
+                        <Grid Margin="0,2,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <CheckBox x:Name="PropGridLabelTop" Grid.Row="0" Grid.Column="0" Content="Top" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                            <CheckBox x:Name="PropGridLabelBottom" Grid.Row="0" Grid.Column="1" Content="Bottom" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                            <CheckBox x:Name="PropGridLabelLeft" Grid.Row="1" Grid.Column="0" Content="Left" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                            <CheckBox x:Name="PropGridLabelRight" Grid.Row="1" Grid.Column="1" Content="Right" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                        </Grid>
                     </StackPanel>
 
                     <!-- Text & Dynamic Text Properties -->

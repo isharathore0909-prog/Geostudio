@@ -50,6 +50,12 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropGridInterval.Text = selected.GridInterval.ToString("0.####");
                 PropShowGridLines.IsChecked = selected.ShowGridLines;
                 PropShowGridLabels.IsChecked = selected.ShowGridLabels;
+                PropGridLabelPos.SelectedIndex = (int)selected.GridLabelPosition;
+                PropGridLabelOrient.SelectedIndex = (int)selected.GridLabelOrientation;
+                PropGridLabelTop.IsChecked = selected.GridLabelTop;
+                PropGridLabelBottom.IsChecked = selected.GridLabelBottom;
+                PropGridLabelLeft.IsChecked = selected.GridLabelLeft;
+                PropGridLabelRight.IsChecked = selected.GridLabelRight;
 
                 PropText.Text = selected.Text;
                 PropFontSize.Text = selected.FontSize.ToString("0.#");
@@ -191,6 +197,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0) _selectedElement.GridInterval = interval;
             _selectedElement.ShowGridLines = PropShowGridLines.IsChecked == true;
             _selectedElement.ShowGridLabels = PropShowGridLabels.IsChecked == true;
+            _selectedElement.GridLabelPosition = (GridLabelPosition)Math.Max(0, PropGridLabelPos.SelectedIndex);
+            _selectedElement.GridLabelOrientation = (GridLabelOrientation)Math.Max(0, PropGridLabelOrient.SelectedIndex);
+            _selectedElement.GridLabelTop = PropGridLabelTop.IsChecked == true;
+            _selectedElement.GridLabelBottom = PropGridLabelBottom.IsChecked == true;
+            _selectedElement.GridLabelLeft = PropGridLabelLeft.IsChecked == true;
+            _selectedElement.GridLabelRight = PropGridLabelRight.IsChecked == true;
             MapGridChanged?.Invoke(_selectedElement);
         }
 

@@ -10,7 +10,7 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         public static Canvas BuildMapGridOverlay(LayoutElementModel model, double[]? mapCenter, double? mapResolution)
         {
-            var gridCanvas = new Canvas { ClipToBounds = true };
+            var gridCanvas = new Canvas { ClipToBounds = false };
             if (model.GridStyle == MapGridStyle.None) return gridCanvas;
 
             double w = model.WidthMm * MmToPx;
@@ -18,7 +18,9 @@ namespace GeoStudio.UI.Dialogs.Layout
             const int divisions = 4;
             var lineBrush = new SolidColorBrush(Color.FromArgb(110, 30, 41, 59));
             var labelBrush = ColorBrush(15, 23, 42);
-            var labelBg = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
+            var labelBg = model.GridLabelPosition == GridLabelPosition.Inside
+                ? new SolidColorBrush(Color.FromArgb(200, 255, 255, 255))
+                : Brushes.Transparent;
             var dash = model.GridStyle == MapGridStyle.Graticule ? new DoubleCollection { 4, 3 } : null;
 
             double res = mapResolution ?? 150.0;
@@ -90,12 +92,20 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (model.ShowGridLines)
                 canvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-            if (model.ShowGridLabels)
+            if (!model.ShowGridLabels) return;
+
+            bool isOutside = model.GridLabelPosition == GridLabelPosition.Outside;
+            bool isVertical = model.GridLabelOrientation is GridLabelOrientation.Vertical or GridLabelOrientation.VerticalTopBottom;
+
+            if (model.GridLabelTop)
             {
-                var lbl = new TextBlock { Text = label, FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                Canvas.SetLeft(lbl, xPx - 18);
-                Canvas.SetTop(lbl, 2);
-                canvas.Children.Add(lbl);
+                AddTick(canvas, xPx, 0, xPx, isOutside ? -3.5 : 3.5, labelBrush);
+                AddEdgeLabel(canvas, label, labelBrush, labelBg, xPx, isOutside ? -5.0 : 5.0, isHorizontalEdge: true, isStartEdge: true, isOutside, isVertical);
+            }
+            if (model.GridLabelBottom)
+            {
+                AddTick(canvas, xPx, h, xPx, isOutside ? h + 3.5 : h - 3.5, labelBrush);
+                AddEdgeLabel(canvas, label, labelBrush, labelBg, xPx, isOutside ? h + 5.0 : h - 5.0, isHorizontalEdge: true, isStartEdge: false, isOutside, isVertical);
             }
         }
 
@@ -103,13 +113,74 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (model.ShowGridLines)
                 canvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-            if (model.ShowGridLabels)
+            if (!model.ShowGridLabels) return;
+
+            bool isOutside = model.GridLabelPosition == GridLabelPosition.Outside;
+            bool isVertical = model.GridLabelOrientation is GridLabelOrientation.Vertical or GridLabelOrientation.VerticalLeftRight;
+
+            if (model.GridLabelLeft)
             {
-                var lbl = new TextBlock { Text = label, FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                Canvas.SetLeft(lbl, 2);
-                Canvas.SetTop(lbl, yPx - 6);
-                canvas.Children.Add(lbl);
+                AddTick(canvas, 0, yPx, isOutside ? -3.5 : 3.5, yPx, labelBrush);
+                AddEdgeLabel(canvas, label, labelBrush, labelBg, isOutside ? -5.0 : 5.0, yPx, isHorizontalEdge: false, isStartEdge: true, isOutside, isVertical);
             }
+            if (model.GridLabelRight)
+            {
+                AddTick(canvas, w, yPx, isOutside ? w + 3.5 : w - 3.5, yPx, labelBrush);
+                AddEdgeLabel(canvas, label, labelBrush, labelBg, isOutside ? w + 5.0 : w - 5.0, yPx, isHorizontalEdge: false, isStartEdge: false, isOutside, isVertical);
+            }
+        }
+
+        private static void AddTick(Canvas canvas, double x1, double y1, double x2, double y2, Brush stroke)
+        {
+            canvas.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = stroke, StrokeThickness = 0.8 });
+        }
+
+        private static void AddEdgeLabel(
+            Canvas canvas, string text, Brush foreground, Brush background,
+            double anchorX, double anchorY,
+            bool isHorizontalEdge, bool isStartEdge, bool isOutside, bool isVertical)
+        {
+            var lbl = new TextBlock
+            {
+                Text = text,
+                FontSize = 8.5,
+                Foreground = foreground,
+                Background = background,
+                Padding = new Thickness(2, 0, 2, 0)
+            };
+            lbl.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double lw = lbl.DesiredSize.Width;
+            double lh = lbl.DesiredSize.Height;
+
+            if (isVertical)
+            {
+                lbl.RenderTransformOrigin = new Point(0.5, 0.5);
+                lbl.RenderTransform = new RotateTransform(-90);
+            }
+
+            double left, top;
+            if (isHorizontalEdge)
+            {
+                // Top or Bottom edge: anchorX is xPx, anchorY is edge offset
+                left = anchorX - lw * 0.5;
+                double spanHalf = (isVertical ? lw : lh) * 0.5;
+                bool placeAbove = isStartEdge ? isOutside : !isOutside;
+                double centerY = placeAbove ? anchorY - spanHalf : anchorY + spanHalf;
+                top = centerY - lh * 0.5;
+            }
+            else
+            {
+                // Left or Right edge: anchorX is edge offset, anchorY is yPx
+                top = anchorY - lh * 0.5;
+                double spanHalf = (isVertical ? lh : lw) * 0.5;
+                bool placeLeft = isStartEdge ? isOutside : !isOutside;
+                double centerX = placeLeft ? anchorX - spanHalf : anchorX + spanHalf;
+                left = centerX - lw * 0.5;
+            }
+
+            Canvas.SetLeft(lbl, left);
+            Canvas.SetTop(lbl, top);
+            canvas.Children.Add(lbl);
         }
     }
 }

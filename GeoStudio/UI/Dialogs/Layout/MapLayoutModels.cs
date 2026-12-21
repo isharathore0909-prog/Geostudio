@@ -24,6 +24,20 @@ namespace GeoStudio.UI.Dialogs.Layout
         MetricGrid
     }
 
+    public enum GridLabelPosition
+    {
+        Outside,
+        Inside
+    }
+
+    public enum GridLabelOrientation
+    {
+        Horizontal,
+        VerticalLeftRight,
+        VerticalTopBottom,
+        Vertical
+    }
+
     public enum NorthArrowStyle
     {
         Classic,
@@ -127,6 +141,12 @@ namespace GeoStudio.UI.Dialogs.Layout
         private double _gridInterval = 0.05;
         private bool _showGridLabels = true;
         private bool _showGridLines = true;
+        private GridLabelPosition _gridLabelPosition = GridLabelPosition.Outside;
+        private GridLabelOrientation _gridLabelOrientation = GridLabelOrientation.VerticalLeftRight;
+        private bool _gridLabelTop = true;
+        private bool _gridLabelBottom = true;
+        private bool _gridLabelLeft = true;
+        private bool _gridLabelRight = true;
         private NorthArrowStyle _northArrowStyle = NorthArrowStyle.Classic;
         private ScaleBarStyle _scaleBarStyle = ScaleBarStyle.Alternating;
         private string _scaleBarUnits = "km";
@@ -170,6 +190,12 @@ namespace GeoStudio.UI.Dialogs.Layout
         public double GridInterval { get => _gridInterval; set => SetField(ref _gridInterval, Math.Max(0.0001, value)); }
         public bool ShowGridLabels { get => _showGridLabels; set => SetField(ref _showGridLabels, value); }
         public bool ShowGridLines { get => _showGridLines; set => SetField(ref _showGridLines, value); }
+        public GridLabelPosition GridLabelPosition { get => _gridLabelPosition; set => SetField(ref _gridLabelPosition, value); }
+        public GridLabelOrientation GridLabelOrientation { get => _gridLabelOrientation; set => SetField(ref _gridLabelOrientation, value); }
+        public bool GridLabelTop { get => _gridLabelTop; set => SetField(ref _gridLabelTop, value); }
+        public bool GridLabelBottom { get => _gridLabelBottom; set => SetField(ref _gridLabelBottom, value); }
+        public bool GridLabelLeft { get => _gridLabelLeft; set => SetField(ref _gridLabelLeft, value); }
+        public bool GridLabelRight { get => _gridLabelRight; set => SetField(ref _gridLabelRight, value); }
 
         public NorthArrowStyle NorthArrowStyle { get => _northArrowStyle; set => SetField(ref _northArrowStyle, value); }
         public ScaleBarStyle ScaleBarStyle { get => _scaleBarStyle; set => SetField(ref _scaleBarStyle, value); }
