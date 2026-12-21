@@ -65,6 +65,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 TxtFormatHeader.Text = $"FORMAT — {selected.Name.ToUpperInvariant()}";
                 PropName.Text = selected.Name;
+                PropLanguage.SelectedIndex = (int)selected.Language;
                 PropX.Text = selected.XMm.ToString("0.0");
                 PropY.Text = selected.YMm.ToString("0.0");
                 PropW.Text = selected.WidthMm.ToString("0.0");
@@ -207,6 +208,16 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void PropCommon_Changed(object sender, TextChangedEventArgs e)
         {
             if (!_isUpdatingUi && _selectedElement != null) _selectedElement.Name = PropName.Text;
+        }
+
+        private void PropLanguage_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement == null) return;
+            _selectedElement.Language = (LayoutLanguage)Math.Max(0, PropLanguage.SelectedIndex);
+            if (_selectedElement.Kind == LayoutItemKind.MapFrame)
+                MapGridChanged?.Invoke(_selectedElement);
+            else
+                ElementVisualChanged?.Invoke(_selectedElement);
         }
 
         private void PropGeometry_LostFocus(object sender, RoutedEventArgs e)

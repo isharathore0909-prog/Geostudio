@@ -38,6 +38,12 @@ namespace GeoStudio.UI.Dialogs.Layout
         Vertical
     }
 
+    public enum LayoutLanguage
+    {
+        English,
+        Hindi
+    }
+
     public enum NorthArrowStyle
     {
         Classic,
@@ -132,6 +138,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         private double _heightMm;
         private string _text = "";
         private string _fontFamilyName = "Segoe UI";
+        private LayoutLanguage _language = LayoutLanguage.English;
         private double _fontSize = 12;
         private bool _isBold = false;
         private bool _isItalic = false;
@@ -183,6 +190,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         public string Text { get => _text; set => SetField(ref _text, value); }
         public string FontFamilyName { get => _fontFamilyName; set => SetField(ref _fontFamilyName, string.IsNullOrWhiteSpace(value) ? "Segoe UI" : value); }
+        public LayoutLanguage Language { get => _language; set => SetField(ref _language, value); }
         public double FontSize { get => _fontSize; set => SetField(ref _fontSize, Math.Clamp(value, 6, 72)); }
         public bool IsBold { get => _isBold; set => SetField(ref _isBold, value); }
         public bool IsItalic { get => _isItalic; set => SetField(ref _isItalic, value); }

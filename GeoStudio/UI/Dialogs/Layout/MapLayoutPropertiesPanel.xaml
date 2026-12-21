@@ -25,7 +25,13 @@
                     <!-- Common: Name & Geometry -->
                     <StackPanel x:Name="PanelCommonProps" Visibility="Collapsed">
                         <TextBlock Text="Element Name" Style="{StaticResource PropLabel}"/>
-                        <TextBox x:Name="PropName" Style="{StaticResource PropBox}" TextChanged="PropCommon_Changed" Margin="0,0,0,8"/>
+                        <TextBox x:Name="PropName" Style="{StaticResource PropBox}" TextChanged="PropCommon_Changed" Margin="0,0,0,6"/>
+
+                        <TextBlock Text="Language" Style="{StaticResource PropLabel}"/>
+                        <ComboBox x:Name="PropLanguage" FontSize="11.5" Margin="0,2,0,8" SelectionChanged="PropLanguage_Changed">
+                            <ComboBoxItem Content="English"/>
+                            <ComboBoxItem Content="Hindi (हिन्दी)"/>
+                        </ComboBox>
 
                         <TextBlock Text="Position &amp; Size (mm)" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,4"/>
                         <Grid Margin="0,0,0,10">

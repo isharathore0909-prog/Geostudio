@@ -41,13 +41,13 @@ namespace GeoStudio.UI.Dialogs.Layout
                     {
                         double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
                         if (xPx > 2 && xPx < w - 2)
-                            AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon), lineBrush, labelBrush, labelBg, dash);
+                            AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon, model.Language), lineBrush, labelBrush, labelBg, dash);
                     }
                     for (double lat = Math.Ceiling(latMin / step) * step; lat < latMax; lat += step)
                     {
                         double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
                         if (yPx > 2 && yPx < h - 2)
-                            AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat), lineBrush, labelBrush, labelBg, dash);
+                            AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat, model.Language), lineBrush, labelBrush, labelBg, dash);
                     }
                     return gridCanvas;
                 }
@@ -58,17 +58,18 @@ namespace GeoStudio.UI.Dialogs.Layout
                 double yMin = cy - halfH, yMax = cy + halfH;
                 double step = model.GridInterval;
 
+                string mUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
                 for (double wx = Math.Ceiling(xMin / step) * step; wx < xMax; wx += step)
                 {
                     double xPx = ((wx - xMin) / Math.Max(1e-6, xMax - xMin)) * w;
                     if (xPx > 2 && xPx < w - 2)
-                        AddGridVertical(gridCanvas, model, xPx, h, $"{wx:0}m", lineBrush, labelBrush, labelBg, null);
+                        AddGridVertical(gridCanvas, model, xPx, h, $"{wx:0}{mUnit}", lineBrush, labelBrush, labelBg, null);
                 }
                 for (double wy = Math.Ceiling(yMin / step) * step; wy < yMax; wy += step)
                 {
                     double yPx = ((yMax - wy) / Math.Max(1e-6, yMax - yMin)) * h;
                     if (yPx > 2 && yPx < h - 2)
-                        AddGridHorizontal(gridCanvas, model, yPx, w, $"{wy:0}m", lineBrush, labelBrush, labelBg, null);
+                        AddGridHorizontal(gridCanvas, model, yPx, w, $"{wy:0}{mUnit}", lineBrush, labelBrush, labelBg, null);
                 }
                 return gridCanvas;
             }
@@ -78,8 +79,9 @@ namespace GeoStudio.UI.Dialogs.Layout
                 double frac = (double)i / divisions;
                 double wx = (cx - halfW) + (2 * halfW * frac);
                 double wy = (cy + halfH) - (2 * halfH * frac);
-                string xLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLon(MercatorToLon(wx)) : $"{wx:0}m";
-                string yLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLat(MercatorToLat(wy)) : $"{wy:0}m";
+                string mUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
+                string xLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLon(MercatorToLon(wx), model.Language) : $"{wx:0}{mUnit}";
+                string yLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLat(MercatorToLat(wy), model.Language) : $"{wy:0}{mUnit}";
 
                 AddGridVertical(gridCanvas, model, w * frac, h, xLabel, lineBrush, labelBrush, labelBg, dash);
                 AddGridHorizontal(gridCanvas, model, h * frac, w, yLabel, lineBrush, labelBrush, labelBg, dash);

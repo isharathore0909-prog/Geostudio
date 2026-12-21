@@ -31,7 +31,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
 
             if (model.ScaleBarUnitPosition == ScaleBarUnitPosition.AboveCenter)
-                stack.Children.Add(MakeCaptionText(GetUnitDisplayName(model.ScaleBarUnits), Math.Max(7.0, labelFontSize - 0.5), FontWeights.SemiBold, fgBrush, 1.0, new Thickness(0, 0, 0, 2)));
+                stack.Children.Add(MakeCaptionText(GetUnitDisplayName(model.ScaleBarUnits, model.Language), Math.Max(7.0, labelFontSize - 0.5), FontWeights.SemiBold, fgBrush, 1.0, new Thickness(0, 0, 0, 2)));
 
             if (labelsAbove)
             {
@@ -47,12 +47,13 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
 
             if (model.ScaleBarUnitPosition == ScaleBarUnitPosition.BelowCenter)
-                stack.Children.Add(MakeCaptionText(GetUnitDisplayName(model.ScaleBarUnits), Math.Max(7.0, labelFontSize - 0.5), FontWeights.SemiBold, fgBrush, 1.0, new Thickness(0, 1, 0, 0)));
+                stack.Children.Add(MakeCaptionText(GetUnitDisplayName(model.ScaleBarUnits, model.Language), Math.Max(7.0, labelFontSize - 0.5), FontWeights.SemiBold, fgBrush, 1.0, new Thickness(0, 1, 0, 0)));
 
             if (model.ShowScaleBarRatio)
             {
                 double denom = ComputeScaleDenominator(mapResolution);
-                stack.Children.Add(MakeCaptionText(denom > 0 ? $"1 : {denom:N0}" : "Scale: Auto", Math.Max(6.5, labelFontSize - 1.0), FontWeights.Normal, fgBrush, 0.85, new Thickness(0, 1, 0, 0)));
+                string autoTxt = model.Language == LayoutLanguage.Hindi ? "पैमाना: स्वतः" : "Scale: Auto";
+                stack.Children.Add(MakeCaptionText(denom > 0 ? $"1 : {denom:N0}" : autoTxt, Math.Max(6.5, labelFontSize - 1.0), FontWeights.Normal, fgBrush, 0.85, new Thickness(0, 1, 0, 0)));
             }
 
             return WrapScaleBarBorder(model, stack);
@@ -193,9 +194,11 @@ namespace GeoStudio.UI.Dialogs.Layout
 
                 double val = subdivBeforeZero ? Math.Abs(i - 1) * nicePerDiv : i * nicePerDiv;
                 bool isLastWithUnit = i == totalDivisions && model.ScaleBarUnitPosition == ScaleBarUnitPosition.AfterLastLabel;
+                string numText = $"{val:0.##}";
+                string unitShort = GetUnitShortName(model.ScaleBarUnits, model.Language);
                 var tb = new TextBlock
                 {
-                    Text = isLastWithUnit ? $"{val:0.##} {model.ScaleBarUnits}" : $"{val:0.##}",
+                    Text = isLastWithUnit ? $"{numText} {unitShort}" : numText,
                     FontSize = fontSize,
                     FontWeight = isLastWithUnit ? FontWeights.SemiBold : FontWeights.Normal,
                     Foreground = fgBrush
@@ -203,7 +206,22 @@ namespace GeoStudio.UI.Dialogs.Layout
                 tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 
                 double x = i * divPx;
-                Canvas.SetLeft(tb, i == 0 ? Math.Max(-4, x - tb.DesiredSize.Width / 2.0) : x - tb.DesiredSize.Width / 2.0);
+                double left;
+                if (i == 0)
+                {
+                    left = Math.Max(-4, x - tb.DesiredSize.Width / 2.0);
+                }
+                else if (isLastWithUnit)
+                {
+                    var numMeasure = new TextBlock { Text = numText, FontSize = fontSize, FontWeight = FontWeights.SemiBold };
+                    numMeasure.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    left = x - numMeasure.DesiredSize.Width / 2.0;
+                }
+                else
+                {
+                    left = x - tb.DesiredSize.Width / 2.0;
+                }
+                Canvas.SetLeft(tb, left);
                 Canvas.SetTop(tb, 0);
                 canvas.Children.Add(tb);
             }
@@ -241,14 +259,36 @@ namespace GeoStudio.UI.Dialogs.Layout
             _ => meters
         };
 
-        private static string GetUnitDisplayName(string unit) => unit switch
-        {
-            "km" => "Kilometers",
-            "mi" => "Miles",
-            "ft" => "Feet",
-            "yd" => "Yards",
-            _ => "Meters"
-        };
+        private static string GetUnitDisplayName(string unit, LayoutLanguage lang = LayoutLanguage.English) =>
+            lang == LayoutLanguage.Hindi
+                ? unit switch
+                {
+                    "km" => "किलोमीटर",
+                    "mi" => "मील",
+                    "ft" => "फीट",
+                    "yd" => "गज",
+                    _ => "मीटर"
+                }
+                : unit switch
+                {
+                    "km" => "Kilometers",
+                    "mi" => "Miles",
+                    "ft" => "Feet",
+                    "yd" => "Yards",
+                    _ => "Meters"
+                };
+
+        private static string GetUnitShortName(string unit, LayoutLanguage lang) =>
+            lang == LayoutLanguage.Hindi
+                ? unit switch
+                {
+                    "km" => "किमी",
+                    "mi" => "मील",
+                    "ft" => "फीट",
+                    "yd" => "गज",
+                    _ => "मी"
+                }
+                : unit;
 
         private static double NiceStepDown(double niceVal)
         {

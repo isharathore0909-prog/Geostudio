@@ -25,7 +25,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 ClipToBounds = true,
                 Child = new TextBlock
                 {
-                    Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution),
+                    Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution, model.Language),
                     FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = model.FontSize,
                     FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
@@ -45,9 +45,12 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             if (model.ShowLegendTitle && !string.IsNullOrWhiteSpace(model.Text))
             {
+                string legendTitle = model.Language == LayoutLanguage.Hindi && string.Equals(model.Text.Trim(), "LEGEND", StringComparison.OrdinalIgnoreCase)
+                    ? "संकेत"
+                    : model.Text;
                 outer.Children.Add(new TextBlock
                 {
-                    Text = model.Text,
+                    Text = legendTitle,
                     FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = model.FontSize + 1,
                     FontWeight = FontWeights.Bold,
@@ -65,7 +68,8 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 outer.Children.Add(new TextBlock
                 {
-                    Text = "(No active layers)",
+                    Text = model.Language == LayoutLanguage.Hindi ? "(कोई सक्रिय परत नहीं)" : "(No active layers)",
+                    FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = Math.Max(8, model.FontSize - 1),
                     FontStyle = FontStyles.Italic,
                     Foreground = ColorBrush(100, 116, 139)
@@ -152,9 +156,10 @@ namespace GeoStudio.UI.Dialogs.Layout
                                 }
                             }
                         };
+                        string elevUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
                         var rangeRow = new Grid { Margin = new Thickness(20, 0, 4, 2) };
-                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MinElevation:0.#} m", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Left });
-                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MaxElevation:0.#} m", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Right });
+                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MinElevation:0.#} {elevUnit}", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Left });
+                        rangeRow.Children.Add(new TextBlock { Text = $"{layer.MaxElevation:0.#} {elevUnit}", FontSize = 7.5, Foreground = ColorBrush(100, 116, 139), HorizontalAlignment = HorizontalAlignment.Right });
                         itemPanel.Children.Add(rampBar);
                         itemPanel.Children.Add(rangeRow);
                     }
@@ -185,22 +190,31 @@ namespace GeoStudio.UI.Dialogs.Layout
         public static double ComputeScaleDenominator(double? mapResolution)
             => mapResolution.HasValue ? mapResolution.Value * 96.0 / 0.0254 : 0;
 
-        public static string ResolveDynamicTokens(string raw, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution)
+        public static string ResolveDynamicTokens(string raw, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution, LayoutLanguage lang = LayoutLanguage.English)
         {
             if (string.IsNullOrEmpty(raw)) return "";
             double scaleDenom = ComputeScaleDenominator(mapResolution);
-            string scaleStr = scaleDenom > 0 ? $"1:{scaleDenom:N0}" : "Auto";
+            string scaleStr = scaleDenom > 0 ? $"1:{scaleDenom:N0}" : (lang == LayoutLanguage.Hindi ? "स्वतः" : "Auto");
             string title = layers.FirstOrDefault()?.Name ?? "GeoStudio Cartographic Map";
             string extentStr = mapCenter != null && mapCenter.Length >= 2
                 ? $"{MercatorToLon(mapCenter[0]):0.000}°, {MercatorToLat(mapCenter[1]):0.000}°"
-                : "Global";
+                : (lang == LayoutLanguage.Hindi ? "वैश्विक" : "Global");
 
-            return raw
+            string result = raw
                 .Replace("{title}", title, StringComparison.OrdinalIgnoreCase)
                 .Replace("{date}", DateTime.Now.ToString("yyyy-MM-dd"), StringComparison.OrdinalIgnoreCase)
                 .Replace("{scale}", scaleStr, StringComparison.OrdinalIgnoreCase)
                 .Replace("{crs}", "EPSG:3857 (WGS84)", StringComparison.OrdinalIgnoreCase)
                 .Replace("{extent}", extentStr, StringComparison.OrdinalIgnoreCase);
+
+            if (lang == LayoutLanguage.Hindi)
+            {
+                result = result
+                    .Replace("Scale:", "पैमाना:")
+                    .Replace("CRS:", "सीआरएस:")
+                    .Replace("Date:", "दिनांक:");
+            }
+            return result;
         }
 
         public static SolidColorBrush ColorBrush(byte r, byte g, byte b) => new(Color.FromRgb(r, g, b));
@@ -220,8 +234,10 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private static double MercatorToLon(double x) => x / 20037508.34 * 180.0;
         private static double MercatorToLat(double y) => 180.0 / Math.PI * (2.0 * Math.Atan(Math.Exp((y / 20037508.34 * 180.0) * Math.PI / 180.0)) - Math.PI / 2.0);
-        private static string FormatLon(double lon) => $"{Math.Abs(lon):0.00}°{(lon >= 0 ? "E" : "W")}";
-        private static string FormatLat(double lat) => $"{Math.Abs(lat):0.00}°{(lat >= 0 ? "N" : "S")}";
+        private static string FormatLon(double lon, LayoutLanguage lang = LayoutLanguage.English)
+            => $"{Math.Abs(lon):0.00}°{(lang == LayoutLanguage.Hindi ? (lon >= 0 ? "पू" : "प") : (lon >= 0 ? "E" : "W"))}";
+        private static string FormatLat(double lat, LayoutLanguage lang = LayoutLanguage.English)
+            => $"{Math.Abs(lat):0.00}°{(lang == LayoutLanguage.Hindi ? (lat >= 0 ? "उ" : "द") : (lat >= 0 ? "N" : "S"))}";
 
         internal static FontFamily ParseFontFamily(string? name)
         {

@@ -12,45 +12,46 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             var fg = ParseBrush(model.ForegroundHex, Color.FromRgb(15, 23, 42));
             var canvas = new Canvas { Width = 48, Height = 56 };
+            string lblN = model.Language == LayoutLanguage.Hindi ? "उ" : "N";
 
             switch (model.NorthArrowStyle)
             {
                 case NorthArrowStyle.Classic:
-                    AddLabel(canvas, "N", 24, 7, 11, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 11, FontWeights.Bold, fg);
                     AddPoly(canvas, fg, null, 0, (24, 15), (34, 51), (24, 42));
                     AddPoly(canvas, Brushes.White, fg, 1.3, (24, 15), (14, 51), (24, 42));
                     break;
 
                 case NorthArrowStyle.Modern:
-                    AddLabel(canvas, "N", 24, 7, 11, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 11, FontWeights.Bold, fg);
                     AddPath(canvas, "M 24,15 L 37,51 L 24,41 L 11,51 Z", fg, null, 0);
                     break;
 
                 case NorthArrowStyle.MinimalN:
-                    AddLabel(canvas, "N", 24, 7, 11, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 11, FontWeights.Bold, fg);
                     AddPath(canvas, "M 24,15 L 34,31 L 27,31 L 27,51 L 21,51 L 21,31 L 14,31 Z", fg, null, 0);
                     break;
 
                 case NorthArrowStyle.ThinLine:
-                    AddLabel(canvas, "N", 24, 7, 10.5, FontWeights.SemiBold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10.5, FontWeights.SemiBold, fg);
                     AddLine(canvas, 24, 16, 24, 51, fg, 1.6);
                     AddPath(canvas, "M 16,27 L 24,16 L 32,27", null, fg, 1.6);
                     AddLine(canvas, 18, 51, 30, 51, fg, 1.4);
                     break;
 
                 case NorthArrowStyle.DoubleArrow:
-                    AddLabel(canvas, "N", 24, 7, 10.5, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10.5, FontWeights.Bold, fg);
                     AddPath(canvas, "M 24,15 L 35,36 L 24,30 L 13,36 Z", fg, null, 0);
                     AddPath(canvas, "M 24,33 L 35,51 L 24,45 L 13,51 Z", fg, null, 0);
                     break;
 
                 case NorthArrowStyle.Triangle:
                     AddPoly(canvas, fg, null, 0, (24, 7), (39, 41), (9, 41));
-                    AddLabel(canvas, "N", 24, 49, 10.5, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 49, 10.5, FontWeights.Bold, fg);
                     break;
 
                 case NorthArrowStyle.CompassRose4:
-                    BuildFourPointRose(canvas, 24, 30, 17, 4.5, fg, showCardinals: true);
+                    BuildFourPointRose(canvas, 24, 30, 17, 4.5, fg, showCardinals: true, model.Language);
                     break;
 
                 case NorthArrowStyle.CompassRose8:
@@ -60,7 +61,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 case NorthArrowStyle.CircleCompass:
                     AddRing(canvas, 24, 31, 18, Brushes.White, fg, 1.5);
                     AddRing(canvas, 24, 31, 14.5, null, fg, 0.7);
-                    AddLabel(canvas, "N", 24, 7, 10, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10, FontWeights.Bold, fg);
                     AddPoly(canvas, fg, null, 0, (24, 15), (30, 39), (24, 34));
                     AddPoly(canvas, Brushes.White, fg, 1.0, (24, 15), (18, 39), (24, 34));
                     break;
@@ -70,13 +71,13 @@ namespace GeoStudio.UI.Dialogs.Layout
                     AddLine(canvas, 24, 11, 24, 51, fg, 1.0);
                     AddLine(canvas, 4, 31, 44, 31, fg, 1.0);
                     AddPoly(canvas, fg, null, 0, (24, 11), (28, 22), (20, 22));
-                    AddLabel(canvas, "N", 24, 5, 9.5, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 5, 9.5, FontWeights.Bold, fg);
                     break;
 
                 case NorthArrowStyle.NauticalRose:
                     AddRing(canvas, 24, 30, 17, null, fg, 1.3);
                     AddRing(canvas, 24, 30, 14.5, null, fg, 0.6);
-                    BuildFourPointRose(canvas, 24, 30, 13.5, 4.0, fg, showCardinals: true);
+                    BuildFourPointRose(canvas, 24, 30, 13.5, 4.0, fg, showCardinals: true, model.Language);
                     break;
 
                 case NorthArrowStyle.SunburstCompass:
@@ -91,17 +92,17 @@ namespace GeoStudio.UI.Dialogs.Layout
                     AddPoly(canvas, fg, null, 0, (24, 17), (28, 31), (24, 31));
                     AddPoly(canvas, Brushes.White, fg, 0.9, (24, 17), (20, 31), (24, 31));
                     AddPoly(canvas, Brushes.White, fg, 0.9, (24, 45), (28, 31), (20, 31));
-                    AddLabel(canvas, "N", 24, 7, 10, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10, FontWeights.Bold, fg);
                     break;
 
                 case NorthArrowStyle.BannerNorth:
                     AddPoly(canvas, fg, null, 0, (24, 5), (34, 21), (14, 21));
                     AddPath(canvas, "M 14,24 L 34,24 L 34,42 L 24,51 L 14,42 Z", fg, null, 0);
-                    AddLabel(canvas, "N", 24, 36, 13, FontWeights.Bold, Brushes.White);
+                    AddLabel(canvas, lblN, 24, 36, 13, FontWeights.Bold, Brushes.White);
                     break;
 
                 case NorthArrowStyle.Ornamental:
-                    AddLabel(canvas, "N", 24, 7, 10.5, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10.5, FontWeights.Bold, fg);
                     AddPoly(canvas, fg, null, 0, (24, 14), (29, 34), (24, 34));
                     AddPoly(canvas, Brushes.White, fg, 1.1, (24, 14), (19, 34), (24, 34));
                     AddLine(canvas, 13, 34, 35, 34, fg, 1.4);
@@ -132,11 +133,11 @@ namespace GeoStudio.UI.Dialogs.Layout
                 case NorthArrowStyle.HollowCircle:
                     AddRing(canvas, 24, 29, 17, fg, null, 0);
                     AddPoly(canvas, Brushes.White, null, 0, (24, 15), (34, 39), (24, 34), (14, 39));
-                    AddLabel(canvas, "N", 24, 51, 10, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 51, 10, FontWeights.Bold, fg);
                     break;
 
                 case NorthArrowStyle.BoldPointer:
-                    AddLabel(canvas, "N", 24, 7, 10.5, FontWeights.Bold, fg);
+                    AddLabel(canvas, lblN, 24, 7, 10.5, FontWeights.Bold, fg);
                     AddPoly(canvas, fg, null, 0, (24, 14), (31, 33), (24, 33));
                     AddPoly(canvas, Brushes.White, fg, 1.1, (24, 14), (17, 33), (24, 33));
                     AddPoly(canvas, Brushes.White, fg, 1.1, (24, 51), (31, 33), (24, 33));
@@ -163,7 +164,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             };
         }
 
-        private static void BuildFourPointRose(Canvas canvas, double cx, double cy, double r, double inner, Brush fg, bool showCardinals)
+        private static void BuildFourPointRose(Canvas canvas, double cx, double cy, double r, double inner, Brush fg, bool showCardinals, LayoutLanguage lang = LayoutLanguage.English)
         {
             // North point
             AddPoly(canvas, fg, null, 0, (cx, cy - r), (cx + inner, cy - inner), (cx, cy));
@@ -180,10 +181,11 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             if (showCardinals)
             {
-                AddLabel(canvas, "N", cx, cy - r - 6.5, 9.5, FontWeights.Bold, fg);
-                AddLabel(canvas, "S", cx, cy + r + 6.5, 8.0, FontWeights.SemiBold, fg);
-                AddLabel(canvas, "E", cx + r + 5.5, cy, 8.0, FontWeights.SemiBold, fg);
-                AddLabel(canvas, "W", cx - r - 5.5, cy, 8.0, FontWeights.SemiBold, fg);
+                bool hi = lang == LayoutLanguage.Hindi;
+                AddLabel(canvas, hi ? "उ" : "N", cx, cy - r - 6.5, 9.5, FontWeights.Bold, fg);
+                AddLabel(canvas, hi ? "द" : "S", cx, cy + r + 6.5, 8.0, FontWeights.SemiBold, fg);
+                AddLabel(canvas, hi ? "पू" : "E", cx + r + 5.5, cy, 8.0, FontWeights.SemiBold, fg);
+                AddLabel(canvas, hi ? "प" : "W", cx - r - 5.5, cy, 8.0, FontWeights.SemiBold, fg);
             }
         }
 
