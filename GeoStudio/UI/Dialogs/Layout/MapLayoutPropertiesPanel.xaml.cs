@@ -75,7 +75,8 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropScaleFgColor.Text = selected.ForegroundHex;
                 PropScaleShowRatio.IsChecked = selected.ShowScaleBarRatio;
 
-                PropNorthStyle.SelectedIndex = (int)selected.NorthArrowStyle;
+                UpdateNorthStylePreview(selected.NorthArrowStyle, selected.ForegroundHex);
+                PropNorthFgColor.Text = selected.ForegroundHex;
                 PropLegendTitle.Text = selected.Text;
                 PropLegendShowTitle.IsChecked = selected.ShowLegendTitle;
                 PropLegendFontSize.Text = selected.FontSize.ToString("0.#");
@@ -264,11 +265,36 @@ namespace GeoStudio.UI.Dialogs.Layout
             ElementVisualChanged?.Invoke(_selectedElement);
         }
 
-        private void PropNorthArrow_Changed(object sender, SelectionChangedEventArgs e)
+        private void UpdateNorthStylePreview(NorthArrowStyle style, string foregroundHex)
+        {
+            TxtNorthStyleName.Text = NorthArrowGalleryWindow.GetStyleDisplayName(style);
+            NorthStylePreviewHost.Child = NorthArrowGalleryWindow.BuildStylePreview(style, foregroundHex);
+        }
+
+        private void BtnOpenNorthGallery_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedElement?.Kind != LayoutItemKind.NorthArrow) return;
+            var dlg = new NorthArrowGalleryWindow(_selectedElement.NorthArrowStyle)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                _selectedElement.NorthArrowStyle = dlg.SelectedStyle;
+                UpdateNorthStylePreview(dlg.SelectedStyle, _selectedElement.ForegroundHex);
+                ElementVisualChanged?.Invoke(_selectedElement);
+            }
+        }
+
+        private void PropNorthFgColor_LostFocus(object sender, RoutedEventArgs e)
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.NorthArrow) return;
-            _selectedElement.NorthArrowStyle = (NorthArrowStyle)Math.Max(0, PropNorthStyle.SelectedIndex);
-            ElementVisualChanged?.Invoke(_selectedElement);
+            if (!string.IsNullOrWhiteSpace(PropNorthFgColor.Text))
+            {
+                _selectedElement.ForegroundHex = PropNorthFgColor.Text.Trim();
+                UpdateNorthStylePreview(_selectedElement.NorthArrowStyle, _selectedElement.ForegroundHex);
+                ElementVisualChanged?.Invoke(_selectedElement);
+            }
         }
 
         private void PropLegend_Changed(object sender, RoutedEventArgs e)

@@ -192,10 +192,20 @@
                     <!-- North Arrow Properties -->
                     <StackPanel x:Name="PanelNorthArrowProps" Visibility="Collapsed">
                         <Separator Margin="0,4,0,8"/>
-                        <TextBlock Text="North Arrow Style" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="PropNorthStyle" FontSize="11.5" SelectionChanged="PropNorthArrow_Changed">
-                            <ComboBoxItem Content="Classic Compass"/><ComboBoxItem Content="Modern Arrow"/><ComboBoxItem Content="Minimalist N"/>
-                        </ComboBox>
+                        <TextBlock Text="North Arrow" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
+                        <TextBlock Text="Design Style" Style="{StaticResource PropLabel}"/>
+                        <Button x:Name="BtnOpenNorthGallery" Click="BtnOpenNorthGallery_Click" Margin="0,2,0,6" Padding="6,5"
+                                Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <Border x:Name="NorthStylePreviewHost" Height="42" Background="#FFFFFF" Margin="0,0,0,4"/>
+                                <Grid>
+                                    <TextBlock x:Name="TxtNorthStyleName" Text="Classic Split" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Gallery ▾" FontSize="11" Foreground="#0284C7" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="Arrow &amp; Label Color" Style="{StaticResource PropLabel}"/>
+                        <TextBox x:Name="PropNorthFgColor" Style="{StaticResource PropBox}" Margin="0,0,0,4" LostFocus="PropNorthFgColor_LostFocus"/>
                     </StackPanel>
 
                     <!-- Legend Properties -->

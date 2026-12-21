@@ -28,7 +28,22 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         Classic,
         Modern,
-        MinimalN
+        MinimalN,
+        ThinLine,
+        DoubleArrow,
+        Triangle,
+        CompassRose4,
+        CompassRose8,
+        CircleCompass,
+        CrosshairCompass,
+        NauticalRose,
+        SunburstCompass,
+        BannerNorth,
+        Ornamental,
+        TrueMagnetic,
+        GridNorth,
+        HollowCircle,
+        BoldPointer
     }
 
     public enum ScaleBarStyle

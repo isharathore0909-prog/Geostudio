@@ -167,29 +167,6 @@ namespace GeoStudio.UI.Dialogs.Layout
             };
         }
 
-        public static FrameworkElement BuildNorthArrowVisual(LayoutElementModel model)
-        {
-            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            stack.Children.Add(new TextBlock { Text = "N", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = ColorBrush(15, 23, 42), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 1) });
-
-            var canvas = new Canvas { Width = 24, Height = 28 };
-            if (model.NorthArrowStyle == NorthArrowStyle.Classic)
-            {
-                canvas.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M 12,0 L 20,26 L 12,20 Z"), Fill = ColorBrush(15, 23, 42) });
-                canvas.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M 12,0 L 4,26 L 12,20 Z"), Fill = Brushes.White, Stroke = ColorBrush(15, 23, 42), StrokeThickness = 1.1 });
-            }
-            else
-            {
-                string pathData = model.NorthArrowStyle == NorthArrowStyle.Modern
-                    ? "M 12,0 L 22,28 L 12,21 L 2,28 Z"
-                    : "M 12,0 L 18,12 L 13.5,12 L 13.5,28 L 10.5,28 L 10.5,12 L 6,12 Z";
-                canvas.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse(pathData), Fill = ColorBrush(15, 23, 42) });
-            }
-
-            stack.Children.Add(new Viewbox { Width = 28, Height = 32, Child = canvas });
-            return new Border { Background = ParseBrush(model.BackgroundHex, Colors.Transparent), Child = stack };
-        }
-
         public static FrameworkElement BuildImageVisual(LayoutElementModel model)
         {
             var border = new Border { BorderBrush = ParseBrush(model.BorderHex, Colors.LightGray), BorderThickness = new Thickness(model.BorderThickness), Background = Brushes.White };
