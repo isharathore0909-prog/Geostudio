@@ -131,14 +131,17 @@ namespace GeoStudio.UI.Dialogs.Layout
         private double _widthMm;
         private double _heightMm;
         private string _text = "";
+        private string _fontFamilyName = "Segoe UI";
         private double _fontSize = 12;
         private bool _isBold = false;
+        private bool _isItalic = false;
         private string _foregroundHex = "#0F172A";
         private string _backgroundHex = "#FFFFFF";
         private string _borderHex = "#334155";
         private double _borderThickness = 1.0;
         private MapGridStyle _gridStyle = MapGridStyle.None;
         private double _gridInterval = 0.05;
+        private double _gridFontSize = 8.5;
         private bool _showGridLabels = true;
         private bool _showGridLines = true;
         private GridLabelPosition _gridLabelPosition = GridLabelPosition.Outside;
@@ -179,8 +182,10 @@ namespace GeoStudio.UI.Dialogs.Layout
         public double HeightMm { get => _heightMm; set => SetField(ref _heightMm, Math.Max(2.0, Math.Round(value, 1))); }
 
         public string Text { get => _text; set => SetField(ref _text, value); }
+        public string FontFamilyName { get => _fontFamilyName; set => SetField(ref _fontFamilyName, string.IsNullOrWhiteSpace(value) ? "Segoe UI" : value); }
         public double FontSize { get => _fontSize; set => SetField(ref _fontSize, Math.Clamp(value, 6, 72)); }
         public bool IsBold { get => _isBold; set => SetField(ref _isBold, value); }
+        public bool IsItalic { get => _isItalic; set => SetField(ref _isItalic, value); }
         public string ForegroundHex { get => _foregroundHex; set => SetField(ref _foregroundHex, value); }
         public string BackgroundHex { get => _backgroundHex; set => SetField(ref _backgroundHex, value); }
         public string BorderHex { get => _borderHex; set => SetField(ref _borderHex, value); }
@@ -188,6 +193,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         public MapGridStyle GridStyle { get => _gridStyle; set => SetField(ref _gridStyle, value); }
         public double GridInterval { get => _gridInterval; set => SetField(ref _gridInterval, Math.Max(0.0001, value)); }
+        public double GridFontSize { get => _gridFontSize; set => SetField(ref _gridFontSize, Math.Clamp(value, 5, 36)); }
         public bool ShowGridLabels { get => _showGridLabels; set => SetField(ref _showGridLabels, value); }
         public bool ShowGridLines { get => _showGridLines; set => SetField(ref _showGridLines, value); }
         public GridLabelPosition GridLabelPosition { get => _gridLabelPosition; set => SetField(ref _gridLabelPosition, value); }

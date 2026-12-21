@@ -17,7 +17,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             double h = model.HeightMm * MmToPx;
             const int divisions = 4;
             var lineBrush = new SolidColorBrush(Color.FromArgb(110, 30, 41, 59));
-            var labelBrush = ColorBrush(15, 23, 42);
+            var labelBrush = ParseBrush(model.ForegroundHex, Color.FromRgb(15, 23, 42));
             var labelBg = model.GridLabelPosition == GridLabelPosition.Inside
                 ? new SolidColorBrush(Color.FromArgb(200, 255, 255, 255))
                 : Brushes.Transparent;
@@ -100,12 +100,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (model.GridLabelTop)
             {
                 AddTick(canvas, xPx, 0, xPx, isOutside ? -3.5 : 3.5, labelBrush);
-                AddEdgeLabel(canvas, label, labelBrush, labelBg, xPx, isOutside ? -5.0 : 5.0, isHorizontalEdge: true, isStartEdge: true, isOutside, isVertical);
+                AddEdgeLabel(canvas, model, label, labelBrush, labelBg, xPx, isOutside ? -5.0 : 5.0, isHorizontalEdge: true, isStartEdge: true, isOutside, isVertical);
             }
             if (model.GridLabelBottom)
             {
                 AddTick(canvas, xPx, h, xPx, isOutside ? h + 3.5 : h - 3.5, labelBrush);
-                AddEdgeLabel(canvas, label, labelBrush, labelBg, xPx, isOutside ? h + 5.0 : h - 5.0, isHorizontalEdge: true, isStartEdge: false, isOutside, isVertical);
+                AddEdgeLabel(canvas, model, label, labelBrush, labelBg, xPx, isOutside ? h + 5.0 : h - 5.0, isHorizontalEdge: true, isStartEdge: false, isOutside, isVertical);
             }
         }
 
@@ -121,12 +121,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (model.GridLabelLeft)
             {
                 AddTick(canvas, 0, yPx, isOutside ? -3.5 : 3.5, yPx, labelBrush);
-                AddEdgeLabel(canvas, label, labelBrush, labelBg, isOutside ? -5.0 : 5.0, yPx, isHorizontalEdge: false, isStartEdge: true, isOutside, isVertical);
+                AddEdgeLabel(canvas, model, label, labelBrush, labelBg, isOutside ? -5.0 : 5.0, yPx, isHorizontalEdge: false, isStartEdge: true, isOutside, isVertical);
             }
             if (model.GridLabelRight)
             {
                 AddTick(canvas, w, yPx, isOutside ? w + 3.5 : w - 3.5, yPx, labelBrush);
-                AddEdgeLabel(canvas, label, labelBrush, labelBg, isOutside ? w + 5.0 : w - 5.0, yPx, isHorizontalEdge: false, isStartEdge: false, isOutside, isVertical);
+                AddEdgeLabel(canvas, model, label, labelBrush, labelBg, isOutside ? w + 5.0 : w - 5.0, yPx, isHorizontalEdge: false, isStartEdge: false, isOutside, isVertical);
             }
         }
 
@@ -136,14 +136,17 @@ namespace GeoStudio.UI.Dialogs.Layout
         }
 
         private static void AddEdgeLabel(
-            Canvas canvas, string text, Brush foreground, Brush background,
+            Canvas canvas, LayoutElementModel model, string text, Brush foreground, Brush background,
             double anchorX, double anchorY,
             bool isHorizontalEdge, bool isStartEdge, bool isOutside, bool isVertical)
         {
             var lbl = new TextBlock
             {
                 Text = text,
-                FontSize = 8.5,
+                FontFamily = ParseFontFamily(model.FontFamilyName),
+                FontSize = model.GridFontSize,
+                FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                FontStyle = model.IsItalic ? FontStyles.Italic : FontStyles.Normal,
                 Foreground = foreground,
                 Background = background,
                 Padding = new Thickness(2, 0, 2, 0)

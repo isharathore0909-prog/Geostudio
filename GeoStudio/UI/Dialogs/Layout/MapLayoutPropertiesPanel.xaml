@@ -68,7 +68,13 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Border Color" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropBorderColor" Style="{StaticResource PropBox}" LostFocus="PropAppearance_LostFocus"/>
+                                <Button x:Name="BtnBorderColor" Click="BtnColorPicker_Click" Tag="Border" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="SwatchBorderColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#334155" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                        <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -118,6 +124,37 @@
                             <CheckBox x:Name="PropGridLabelLeft" Grid.Row="1" Grid.Column="0" Content="Left" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
                             <CheckBox x:Name="PropGridLabelRight" Grid.Row="1" Grid.Column="1" Content="Right" FontSize="11" Margin="0,1" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
                         </Grid>
+
+                        <TextBlock Text="Label Font (Design / Language)" Style="{StaticResource PropLabel}"/>
+                        <ComboBox x:Name="PropGridFontFamily" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropMapFrame_Changed" MaxDropDownHeight="260"/>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="68"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Size" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropGridFontSize" Style="{StaticResource PropBox}" LostFocus="PropMapFrame_Changed"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PropGridBold" Grid.Column="2" Content="B" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                            <CheckBox x:Name="PropGridItalic" Grid.Column="4" Content="I" FontStyle="Italic" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Color" Style="{StaticResource PropLabel}"/>
+                                <Button x:Name="BtnGridLabelColor" Click="BtnColorPicker_Click" Tag="GridLabel" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="SwatchGridLabelColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#0F172A" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                        <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <!-- Text & Dynamic Text Properties -->
@@ -132,17 +169,34 @@
                             <Button Content="+ {crs}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{crs}"/>
                             <Button Content="+ {extent}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{extent}"/>
                         </WrapPanel>
+                        <TextBlock Text="Font (Design / Language)" Style="{StaticResource PropLabel}"/>
+                        <ComboBox x:Name="PropTextFontFamily" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropText_Changed" MaxDropDownHeight="260"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="72"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Font Size" Style="{StaticResource PropLabel}"/>
+                                <TextBlock Text="Size" Style="{StaticResource PropLabel}"/>
                                 <TextBox x:Name="PropFontSize" Style="{StaticResource PropBox}" LostFocus="PropTextAppearance_LostFocus"/>
                             </StackPanel>
-                            <CheckBox x:Name="PropBold" Grid.Column="2" Content="Bold" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropText_Changed" Unchecked="PropText_Changed"/>
+                            <CheckBox x:Name="PropBold" Grid.Column="2" Content="B" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropText_Changed" Unchecked="PropText_Changed"/>
+                            <CheckBox x:Name="PropItalic" Grid.Column="4" Content="I" FontStyle="Italic" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropText_Changed" Unchecked="PropText_Changed"/>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Color" Style="{StaticResource PropLabel}"/>
+                                <Button x:Name="BtnTextColor" Click="BtnColorPicker_Click" Tag="TextFg" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="SwatchTextColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#0F172A" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                        <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
 
@@ -215,7 +269,13 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="Bar &amp; Text Color" Style="{StaticResource PropLabel}"/>
-                        <TextBox x:Name="PropScaleFgColor" Style="{StaticResource PropBox}" Margin="0,0,0,4" LostFocus="PropScaleBarNumeric_LostFocus"/>
+                        <Button x:Name="BtnScaleFgColor" Click="BtnColorPicker_Click" Tag="ScaleFg" Height="24" Padding="4,2" Margin="0,0,0,4" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border x:Name="SwatchScaleFgColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#0F172A" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                            </Grid>
+                        </Button>
                         <CheckBox x:Name="PropScaleShowRatio" Content="Show Ratio (1 : N)" FontSize="11.5" Margin="0,2,0,4" Checked="PropScaleBarCheck_Changed" Unchecked="PropScaleBarCheck_Changed"/>
                     </StackPanel>
 
@@ -235,7 +295,13 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Text="Arrow &amp; Label Color" Style="{StaticResource PropLabel}"/>
-                        <TextBox x:Name="PropNorthFgColor" Style="{StaticResource PropBox}" Margin="0,0,0,4" LostFocus="PropNorthFgColor_LostFocus"/>
+                        <Button x:Name="BtnNorthFgColor" Click="BtnColorPicker_Click" Tag="NorthFg" Height="24" Padding="4,2" Margin="0,0,0,4" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border x:Name="SwatchNorthFgColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#0F172A" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                            </Grid>
+                        </Button>
                     </StackPanel>
 
                     <!-- Legend Properties -->
@@ -245,6 +311,19 @@
                         <TextBlock Text="Legend Title" Style="{StaticResource PropLabel}"/>
                         <TextBox x:Name="PropLegendTitle" Style="{StaticResource PropBox}" Margin="0,0,0,4" TextChanged="PropLegendTitle_Changed"/>
                         <CheckBox x:Name="PropLegendShowTitle" Content="Show Legend Title" FontSize="11.5" Margin="0,2,0,6" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <TextBlock Text="Font (Design / Language)" Style="{StaticResource PropLabel}"/>
+                        <Grid Margin="0,2,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="PropLegendFontFamily" Grid.Column="0" FontSize="11.5" SelectionChanged="PropLegend_Changed" MaxDropDownHeight="260"/>
+                            <CheckBox x:Name="PropLegendBold" Grid.Column="2" Content="B" FontWeight="Bold" VerticalAlignment="Center" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                            <CheckBox x:Name="PropLegendItalic" Grid.Column="4" Content="I" FontStyle="Italic" VerticalAlignment="Center" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        </Grid>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
@@ -266,11 +345,23 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Background" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropLegendBgColor" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                                <Button x:Name="BtnLegendBgColor" Click="BtnColorPicker_Click" Tag="LegendBg" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="SwatchLegendBgColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                        <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Text Color" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropLegendFgColor" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                                <Button x:Name="BtnLegendFgColor" Click="BtnColorPicker_Click" Tag="LegendFg" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border x:Name="SwatchLegendFgColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#0F172A" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                        <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                         </Grid>
                         <CheckBox x:Name="PropLegendAutoSync" Content="Auto-sync visible layers from Main Map" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>

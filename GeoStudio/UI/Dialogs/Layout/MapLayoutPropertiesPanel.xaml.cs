@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using GeoStudio.Models;
+using GeoStudio.UI.Services;
 
 namespace GeoStudio.UI.Dialogs.Layout
 {
@@ -17,7 +19,32 @@ namespace GeoStudio.UI.Dialogs.Layout
         public event Action<LayoutElementModel>? ElementGeometryChanged;
         public event Action<LayoutElementModel>? MapGridChanged;
 
-        public MapLayoutPropertiesPanel() => InitializeComponent();
+        private static readonly IReadOnlyList<string> SystemFontNames = System.Windows.Media.Fonts.SystemFontFamilies
+            .Select(f => f.Source)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        public MapLayoutPropertiesPanel()
+        {
+            InitializeComponent();
+            PopulateFontCombo(PropGridFontFamily);
+            PopulateFontCombo(PropTextFontFamily);
+            PopulateFontCombo(PropLegendFontFamily);
+        }
+
+        private static void PopulateFontCombo(ComboBox combo)
+        {
+            combo.ItemsSource = SystemFontNames;
+            combo.SelectedItem = "Segoe UI";
+        }
+
+        private static void SelectFontInCombo(ComboBox combo, string? fontName)
+        {
+            string target = string.IsNullOrWhiteSpace(fontName) ? "Segoe UI" : fontName;
+            string? match = SystemFontNames.FirstOrDefault(n => string.Equals(n, target, StringComparison.OrdinalIgnoreCase));
+            combo.SelectedItem = match ?? SystemFontNames.FirstOrDefault(n => string.Equals(n, "Segoe UI", StringComparison.OrdinalIgnoreCase)) ?? SystemFontNames.FirstOrDefault();
+        }
 
         public void Populate(LayoutElementModel? selected, IEnumerable<LayerItem> layers)
         {
@@ -43,7 +70,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropW.Text = selected.WidthMm.ToString("0.0");
                 PropH.Text = selected.HeightMm.ToString("0.0");
                 PropBorderWidth.Text = selected.BorderThickness.ToString("0.0");
-                PropBorderColor.Text = selected.BorderHex;
+                UpdateColorSwatch(SwatchBorderColor, BtnBorderColor, selected.BorderHex, "#334155");
 
                 PropLockExtent.IsChecked = selected.LockMapExtent;
                 PropGridStyle.SelectedIndex = (int)selected.GridStyle;
@@ -56,10 +83,18 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropGridLabelBottom.IsChecked = selected.GridLabelBottom;
                 PropGridLabelLeft.IsChecked = selected.GridLabelLeft;
                 PropGridLabelRight.IsChecked = selected.GridLabelRight;
+                SelectFontInCombo(PropGridFontFamily, selected.FontFamilyName);
+                PropGridFontSize.Text = selected.GridFontSize.ToString("0.#");
+                PropGridBold.IsChecked = selected.IsBold;
+                PropGridItalic.IsChecked = selected.IsItalic;
+                UpdateColorSwatch(SwatchGridLabelColor, BtnGridLabelColor, selected.ForegroundHex, "#0F172A");
 
                 PropText.Text = selected.Text;
+                SelectFontInCombo(PropTextFontFamily, selected.FontFamilyName);
                 PropFontSize.Text = selected.FontSize.ToString("0.#");
                 PropBold.IsChecked = selected.IsBold;
+                PropItalic.IsChecked = selected.IsItalic;
+                UpdateColorSwatch(SwatchTextColor, BtnTextColor, selected.ForegroundHex, "#0F172A");
 
                 UpdateScaleStylePreview(selected.ScaleBarStyle);
                 PropScaleUnits.SelectedIndex = selected.ScaleBarUnits switch
@@ -78,18 +113,21 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropScaleLabelFreq.SelectedIndex = (int)selected.ScaleBarLabelFrequency;
                 PropScaleBarHeight.Text = selected.ScaleBarBarHeight.ToString("0.#");
                 PropScaleFontSize.Text = selected.FontSize.ToString("0.#");
-                PropScaleFgColor.Text = selected.ForegroundHex;
+                UpdateColorSwatch(SwatchScaleFgColor, BtnScaleFgColor, selected.ForegroundHex, "#0F172A");
                 PropScaleShowRatio.IsChecked = selected.ShowScaleBarRatio;
 
                 UpdateNorthStylePreview(selected.NorthArrowStyle, selected.ForegroundHex);
-                PropNorthFgColor.Text = selected.ForegroundHex;
+                UpdateColorSwatch(SwatchNorthFgColor, BtnNorthFgColor, selected.ForegroundHex, "#0F172A");
                 PropLegendTitle.Text = selected.Text;
                 PropLegendShowTitle.IsChecked = selected.ShowLegendTitle;
+                SelectFontInCombo(PropLegendFontFamily, selected.FontFamilyName);
+                PropLegendBold.IsChecked = selected.IsBold;
+                PropLegendItalic.IsChecked = selected.IsItalic;
                 PropLegendFontSize.Text = selected.FontSize.ToString("0.#");
                 PropLegendColumns.SelectedIndex = Math.Clamp(selected.LegendColumns - 1, 0, 2);
                 PropLegendPatchShape.SelectedIndex = (int)selected.LegendPatchShape;
-                PropLegendBgColor.Text = selected.BackgroundHex;
-                PropLegendFgColor.Text = selected.ForegroundHex;
+                UpdateColorSwatch(SwatchLegendBgColor, BtnLegendBgColor, selected.BackgroundHex, "#FFFFFF");
+                UpdateColorSwatch(SwatchLegendFgColor, BtnLegendFgColor, selected.ForegroundHex, "#0F172A");
                 PropLegendAutoSync.IsChecked = selected.SyncLegendToMainMap;
                 PropLegendShowRamp.IsChecked = selected.ShowElevationRamp;
 
@@ -185,8 +223,76 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (_isUpdatingUi || _selectedElement == null) return;
             if (double.TryParse(PropBorderWidth.Text, out double bw)) _selectedElement.BorderThickness = bw;
-            _selectedElement.BorderHex = PropBorderColor.Text.Trim();
             ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private static void UpdateColorSwatch(Border swatch, Button btn, string? hex, string fallbackHex)
+        {
+            string effective = string.IsNullOrWhiteSpace(hex) ? fallbackHex : hex;
+            try
+            {
+                swatch.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(effective));
+            }
+            catch
+            {
+                swatch.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(fallbackHex));
+            }
+            btn.ToolTip = effective;
+        }
+
+        private void BtnColorPicker_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedElement == null || sender is not Button btn || btn.Tag is not string kind) return;
+
+            string currentHex = kind switch
+            {
+                "Border" => _selectedElement.BorderHex,
+                "LegendBg" => _selectedElement.BackgroundHex,
+                _ => _selectedElement.ForegroundHex
+            };
+
+            string? chosen = ColorDialogHelper.PromptColorHex(currentHex, Window.GetWindow(this));
+            if (string.IsNullOrWhiteSpace(chosen)) return;
+
+            switch (kind)
+            {
+                case "Border":
+                    _selectedElement.BorderHex = chosen;
+                    UpdateColorSwatch(SwatchBorderColor, BtnBorderColor, chosen, "#334155");
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+                case "GridLabel":
+                    _selectedElement.ForegroundHex = chosen;
+                    UpdateColorSwatch(SwatchGridLabelColor, BtnGridLabelColor, chosen, "#0F172A");
+                    MapGridChanged?.Invoke(_selectedElement);
+                    break;
+                case "TextFg":
+                    _selectedElement.ForegroundHex = chosen;
+                    UpdateColorSwatch(SwatchTextColor, BtnTextColor, chosen, "#0F172A");
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+                case "ScaleFg":
+                    _selectedElement.ForegroundHex = chosen;
+                    UpdateColorSwatch(SwatchScaleFgColor, BtnScaleFgColor, chosen, "#0F172A");
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+                case "NorthFg":
+                    _selectedElement.ForegroundHex = chosen;
+                    UpdateColorSwatch(SwatchNorthFgColor, BtnNorthFgColor, chosen, "#0F172A");
+                    UpdateNorthStylePreview(_selectedElement.NorthArrowStyle, chosen);
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+                case "LegendBg":
+                    _selectedElement.BackgroundHex = chosen;
+                    UpdateColorSwatch(SwatchLegendBgColor, BtnLegendBgColor, chosen, "#FFFFFF");
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+                case "LegendFg":
+                    _selectedElement.ForegroundHex = chosen;
+                    UpdateColorSwatch(SwatchLegendFgColor, BtnLegendFgColor, chosen, "#0F172A");
+                    ElementVisualChanged?.Invoke(_selectedElement);
+                    break;
+            }
         }
 
         private void PropMapFrame_Changed(object sender, RoutedEventArgs e)
@@ -203,6 +309,10 @@ namespace GeoStudio.UI.Dialogs.Layout
             _selectedElement.GridLabelBottom = PropGridLabelBottom.IsChecked == true;
             _selectedElement.GridLabelLeft = PropGridLabelLeft.IsChecked == true;
             _selectedElement.GridLabelRight = PropGridLabelRight.IsChecked == true;
+            if (PropGridFontFamily.SelectedItem is string gf) _selectedElement.FontFamilyName = gf;
+            if (double.TryParse(PropGridFontSize.Text, out double gfs)) _selectedElement.GridFontSize = gfs;
+            _selectedElement.IsBold = PropGridBold.IsChecked == true;
+            _selectedElement.IsItalic = PropGridItalic.IsChecked == true;
             MapGridChanged?.Invoke(_selectedElement);
         }
 
@@ -210,7 +320,9 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Text) return;
             _selectedElement.Text = PropText.Text;
+            if (PropTextFontFamily.SelectedItem is string tf) _selectedElement.FontFamilyName = tf;
             _selectedElement.IsBold = PropBold.IsChecked == true;
+            _selectedElement.IsItalic = PropItalic.IsChecked == true;
             ElementVisualChanged?.Invoke(_selectedElement);
         }
 
@@ -273,7 +385,6 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (int.TryParse(PropScaleSubdivisions.Text, out int subdivs)) _selectedElement.ScaleBarSubdivisions = subdivs;
             if (double.TryParse(PropScaleBarHeight.Text, out double bh)) _selectedElement.ScaleBarBarHeight = bh;
             if (double.TryParse(PropScaleFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
-            if (!string.IsNullOrWhiteSpace(PropScaleFgColor.Text)) _selectedElement.ForegroundHex = PropScaleFgColor.Text.Trim();
             ElementVisualChanged?.Invoke(_selectedElement);
         }
 
@@ -298,21 +409,13 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
         }
 
-        private void PropNorthFgColor_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.NorthArrow) return;
-            if (!string.IsNullOrWhiteSpace(PropNorthFgColor.Text))
-            {
-                _selectedElement.ForegroundHex = PropNorthFgColor.Text.Trim();
-                UpdateNorthStylePreview(_selectedElement.NorthArrowStyle, _selectedElement.ForegroundHex);
-                ElementVisualChanged?.Invoke(_selectedElement);
-            }
-        }
-
         private void PropLegend_Changed(object sender, RoutedEventArgs e)
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
             _selectedElement.ShowLegendTitle = PropLegendShowTitle.IsChecked == true;
+            if (PropLegendFontFamily.SelectedItem is string lf) _selectedElement.FontFamilyName = lf;
+            _selectedElement.IsBold = PropLegendBold.IsChecked == true;
+            _selectedElement.IsItalic = PropLegendItalic.IsChecked == true;
             _selectedElement.LegendColumns = Math.Max(1, PropLegendColumns.SelectedIndex + 1);
             _selectedElement.LegendPatchShape = (LegendPatchShape)Math.Max(0, PropLegendPatchShape.SelectedIndex);
             _selectedElement.SyncLegendToMainMap = PropLegendAutoSync.IsChecked == true;
@@ -332,8 +435,6 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
             if (double.TryParse(PropLegendFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
-            if (!string.IsNullOrWhiteSpace(PropLegendBgColor.Text)) _selectedElement.BackgroundHex = PropLegendBgColor.Text.Trim();
-            if (!string.IsNullOrWhiteSpace(PropLegendFgColor.Text)) _selectedElement.ForegroundHex = PropLegendFgColor.Text.Trim();
             ElementVisualChanged?.Invoke(_selectedElement);
         }
     }

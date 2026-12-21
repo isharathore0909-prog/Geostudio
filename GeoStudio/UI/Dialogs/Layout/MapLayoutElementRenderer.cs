@@ -26,8 +26,10 @@ namespace GeoStudio.UI.Dialogs.Layout
                 Child = new TextBlock
                 {
                     Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution),
+                    FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = model.FontSize,
                     FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                    FontStyle = model.IsItalic ? FontStyles.Italic : FontStyles.Normal,
                     Foreground = ParseBrush(model.ForegroundHex, Color.FromRgb(15, 23, 42)),
                     TextWrapping = TextWrapping.Wrap,
                     TextTrimming = TextTrimming.CharacterEllipsis,
@@ -46,8 +48,10 @@ namespace GeoStudio.UI.Dialogs.Layout
                 outer.Children.Add(new TextBlock
                 {
                     Text = model.Text,
+                    FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = model.FontSize + 1,
                     FontWeight = FontWeights.Bold,
+                    FontStyle = model.IsItalic ? FontStyles.Italic : FontStyles.Normal,
                     Foreground = fgBrush,
                     Margin = new Thickness(0, 0, 0, 5)
                 });
@@ -116,7 +120,10 @@ namespace GeoStudio.UI.Dialogs.Layout
                     row.Children.Add(new TextBlock
                     {
                         Text = labelText,
+                        FontFamily = ParseFontFamily(model.FontFamilyName),
                         FontSize = Math.Max(8, model.FontSize - 0.5),
+                        FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                        FontStyle = model.IsItalic ? FontStyles.Italic : FontStyles.Normal,
                         Foreground = fgBrush,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         VerticalAlignment = VerticalAlignment.Center,
@@ -215,6 +222,13 @@ namespace GeoStudio.UI.Dialogs.Layout
         private static double MercatorToLat(double y) => 180.0 / Math.PI * (2.0 * Math.Atan(Math.Exp((y / 20037508.34 * 180.0) * Math.PI / 180.0)) - Math.PI / 2.0);
         private static string FormatLon(double lon) => $"{Math.Abs(lon):0.00}°{(lon >= 0 ? "E" : "W")}";
         private static string FormatLat(double lat) => $"{Math.Abs(lat):0.00}°{(lat >= 0 ? "N" : "S")}";
+
+        internal static FontFamily ParseFontFamily(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return new FontFamily("Segoe UI");
+            try { return new FontFamily(name); }
+            catch { return new FontFamily("Segoe UI"); }
+        }
 
         private static Brush GetLayerSwatchBrush(LayerType type) => type switch
         {
