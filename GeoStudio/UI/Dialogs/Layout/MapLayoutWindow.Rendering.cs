@@ -188,6 +188,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         _mapCenter = new[] { cEl[0].GetDouble(), cEl[1].GetDouble() };
                         _mapResolution = rEl.GetDouble();
                         RefreshDynamicElements();
+                        if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(400);
                     }
                 }
             }
@@ -271,6 +272,11 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             int version = ++_snapshotVersion;
             await Task.Delay(delayMs);
+            if (version != _snapshotVersion || _isMapActivated) return;
+            await CaptureMapSnapshotAsync();
+
+            // Follow-up capture so async tile/raster renders at a new scale are not missed
+            await Task.Delay(800);
             if (version != _snapshotVersion || _isMapActivated) return;
             await CaptureMapSnapshotAsync();
         }

@@ -1,9 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-GeoStudio Python Pipeline - Layer-Based Artificial Recharge Recommendation
-Evaluates Artificial recharge rules.xlsx (Sheet1: QUERIES) and Annexure-1
-output representations (Point, Line + spaced Point, Polygon 1-5 Ha + Point)
-directly from GIS input layers (DEM, Slope, Streams, Catchment, LULC, etc.).
+GeoStudio Python Pipeline - Layer-Based Artificial Recharge Recommendation (corrected)
+
+Evaluates the MJSY "QUERIES" sheet and Annexure-1 output representations
+(Point, Line + spaced Point, Polygon 1-5 Ha + Point) directly from GIS input layers.
+
+Main corrections vs. the previous version
+  1. Stream rules no longer dead-end: a stream that fails one rule falls through to the next (first match wins).
+  2. Sub Surface Barrier now really checks aquifer depth (<=10 m bgl) and thickness (>5 m).
+  3. "Best level first" selection for EVERY constraint (slope, catchment, fetch, rainfall, rocky foundation...):
+     per activity and per local cell only the best level is kept; the next level is used only if the
+     best one leaves fewer than `pref_min_per_cell` sites.  (Replaces the old "top 30 %" cut.)
+  4. Every candidate carries the values it was judged on (Slope_Pct, Stream_Order, Rocky_Foundation,
+     Annual_Rainfall_mm, Catchment_Source, Slope_Source).
+  5. MultiLineString streams are fully used (previously only the first part).
+  6. Water-body / depression area was wrong for geographic rasters - now computed from the lon/lat ring.
+  7. CCT no longer excludes large flat polygons; Johad is evaluated independently.
+  8. Bank Stabilisation: drain must adjoin arable land; optional soil-erodibility raster.
+  9. Pasture: optional soil-suitability raster and minimum rainfall.
+ 10. Optional: region filter for Nadi / Johad / Talai, slope raster in degrees, piezometer D/S of Percolation Tank,
+     skip sites judged on assumed (not measured) slope / catchment.
 """
 
 import os
@@ -320,9 +336,9 @@ def _lookup_catchment_ha(grid, lon, lat):
     return None
 
 
-# Prioritisation targets per activity: (ideal catchment/area ha, slope_lo, slope_hi, slope preference, weights catch/slope/order).
-# The hard eligibility rules come from the MJSY sheet; these only RANK the sites that already qualify.
-# slope pref "high" = sites near the upper slope limit of the rule rank first; "low" = flatter sites rank first.
+# Scoring targets per activity: (ideal catchment/area ha, slope_lo, slope_hi, slope preference, weights catch/slope/order).
+# The hard eligibility rules come from the MJSY sheet; this table only orders sites that already qualify
+# (within one slope/catchment level - see _CONSTRAINT_ORDER for the "best level first" selection).
 _PRIORITY_PREFS = {
     "Percolation Tank":              (500.0, 0.0, 6.0, "high", (0.50, 0.35, 0.15)),
     "Mini Percolation Tank":         (20.0, 0.0, 6.0, "high", (0.50, 0.35, 0.15)),
@@ -354,11 +370,102 @@ _PRIORITY_PREFS = {
 }
 
 
+# ---------------------------------------------------------------------------------------------
+# "Best level first" selection, applied to EVERY constraint of an activity (most important first).
+#   (property, mode, step, log)
+#   mode "high": best level = top of the rule's range      (e.g. "up to 6 %" -> 6 % first, then 5 %, 4 % ...)
+#   mode "low" : best level = bottom of the range
+#   mode "true": sites where the flag is True first, False only if there are none
+#   step       : width of one level (slope 1 = whole percent; catchment log2 step 0.5 = half-octave bins)
+# Within an activity and a local cell only the best level survives; the next level is added only if the
+# best one leaves fewer than `pref_min_per_cell` sites.  Edit order / mode here per activity.
+# ---------------------------------------------------------------------------------------------
+_S = ("Slope_Pct", "high", 1, False)
+_C = ("Catchment_Area_Ha", "high", 0.5, True)
+_C5 = ("Catchment_Area_Ha", "high", 5, False)
+_FETCH = ("Fetch_Length_M", "high", 100, False)
+_FETCH50 = ("Fetch_Length_M", "high", 50, False)
+_RAIN = ("Annual_Rainfall_mm", "high", 100, False)
+_ROCK = ("Rocky_Foundation", "true", 1, False)
+
+_CONSTRAINT_ORDER = {
+    "Sub Surface Barrier":             [_S, _C],
+    "Gabion Structure":                [_S, _C5],
+    "Mini Percolation Tank":           [_S, _C],
+    "Dry Stone Masonry Pond":          [_S, _C],
+    "LSCD":                            [_S, _C],
+    "Pakka Checkdam":                  [_RAIN, _S, _C5],
+    "Anicut":                          [_ROCK, _RAIN, _S, _C],
+    "Micro Storage Tank":              [_S, _C],
+    "Percolation Tank":                [_S, _C],
+    "Earthen Checkdam (ECD)":          [_S, _C],
+    "Water Harvesting Structure":      [_S, _C],
+    "Nadi/WHS Deepening/De-Silting":   [_FETCH50, _C],
+    "Talai":                           [_S, _C],
+    "Sunken Pond":                     [_S, _C],
+    "Johad":                           [_S, _C],
+    "Farm Pond / Khet Talai":          [_S, _C],
+    "Khadin":                          [_S, _FETCH],
+    "Recharging Shaft Aquifer":        [_S, _C],
+    "Bank Stabilisation":              [_C, _S],
+    "Staggered Trench":                [_S, _C5],
+    "Contour Continuous Trench (CCT)": [_S, _C5],
+    "Deep CCT":                        [_S, _C5],
+    "Field Bunding":                   [_S, _C5],
+    "Peripheral Bund":                 [_S, _C5],
+    "PRT":                             [_S, _C5],
+    "Afforestation":                   [_C],
+    "Pasture Development":             [_C],
+}
+
+
+def _level(v, mode, step, log):
+    if v is None:
+        return None
+    if mode == "true":
+        return 1 if v else 0
+    try:
+        x = (math.log2(1.0 + float(v)) if log else float(v)) / step
+    except (TypeError, ValueError):
+        return None
+    return int(round(x))
+
+
+def _prefer_best(items, spec, min_keep, get_props):
+    """Applies each constraint in turn; keeps the best level, stepping down only while fewer than min_keep remain."""
+    pool = items
+    for key, mode, step, log in spec:
+        lv = {id(it): _level(get_props(it).get(key), mode, step, log) for it in pool}
+        known = sorted({l for l in lv.values() if l is not None}, reverse=(mode != "low"))
+        order = known + ([None] if any(l is None for l in lv.values()) else [])
+        chosen = []
+        for l in order:
+            chosen += [it for it in pool if lv[id(it)] == l]
+            if len(chosen) >= min_keep:
+                break
+        pool = chosen
+    return pool
+
+
+def _apply_preferences(items, get_act, get_xy, get_props, cell_km, min_keep, specs):
+    """Groups candidates per activity and per local cell (cell_km) and keeps only the best level of each constraint."""
+    cell = max(cell_km, 0.05) / 111.0
+    groups = {}
+    for it in items:
+        xy = get_xy(it)
+        if xy is None or xy[0] is None or xy[1] is None:
+            groups.setdefault((get_act(it), None, None), []).append(it)
+            continue
+        groups.setdefault((get_act(it), int(xy[0] // cell), int(xy[1] // cell)), []).append(it)
+    out = []
+    for (act, _, _), lst in groups.items():
+        out.extend(_prefer_best(lst, specs.get(act, []), min_keep, get_props))
+    return out
+
+
 def _score_primary_candidate(activity, slope_pct, catch_ha, order=1, flow_len=0.0, prefs=None):
     """
-    0-100 priority score. A site that meets the sheet's rule is never rejected here; it is only ranked:
-    larger catchment/area (towards the activity's ideal) and slope nearer the rule's preferred end score higher,
-    so weaker sites (smaller catchment, less slope) rank lower but stay available.
+    0-100 priority score used to order sites inside the surviving level (and to resolve spacing conflicts).
     """
     table = prefs or _PRIORITY_PREFS
     ideal_c, lo, hi, mode, (wc, ws, wo) = table.get(activity, (100.0, 0.0, 6.0, "high", (0.5, 0.35, 0.15)))
@@ -411,12 +518,56 @@ def _vertex_grid_from_feats(feats):
     return grid
 
 
+def _polygonize_mask_to_wgs84_rings(ds, mask):
+    """Polygonizes a 0/1 mask of raster `ds` and returns a list of closed WGS84 rings (lon/lat) plus their centroids."""
+    from osgeo import gdal, ogr, osr
+    mem_drv = gdal.GetDriverByName("MEM")
+    mds = mem_drv.Create("", ds.RasterXSize, ds.RasterYSize, 1, gdal.GDT_Byte)
+    mds.SetGeoTransform(ds.GetGeoTransform())
+    mds.SetProjection(ds.GetProjection())
+    mb = mds.GetRasterBand(1)
+    mb.WriteArray(mask)
+
+    vdrv = ogr.GetDriverByName("MEM")
+    vds = vdrv.CreateDataSource("")
+    srs = osr.SpatialReference()
+    if ds.GetProjection():
+        srs.ImportFromWkt(ds.GetProjection())
+        srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    vlyr = vds.CreateLayer("m", srs, ogr.wkbPolygon)
+    vlyr.CreateField(ogr.FieldDefn("val", ogr.OFTInteger))
+    gdal.Polygonize(mb, mb, vlyr, 0)
+
+    wgs84 = osr.SpatialReference()
+    wgs84.ImportFromEPSG(4326)
+    wgs84.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    ct = osr.CoordinateTransformation(srs, wgs84) if (ds.GetProjection() and not srs.IsSame(wgs84)) else None
+
+    out = []
+    for feat in vlyr:
+        if feat.GetField("val") != 1:
+            continue
+        g = feat.GetGeometryRef()
+        if g is None:
+            continue
+        gc = g.Clone()
+        if ct is not None:
+            gc.Transform(ct)
+        ext = gc.GetGeometryRef(0)
+        if ext is None:
+            continue
+        ring = [[ext.GetX(k), ext.GetY(k)] for k in range(ext.GetPointCount())]
+        c = gc.Centroid()
+        out.append((ring, c.GetX(), c.GetY()))
+    return out
+
+
 def _extract_waterbody_points_from_raster(lulc_path, min_area_ha=0.5, min_fetch_m=50.0):
-    """Extracts connected Existing Water Body (codes 80,82,90,91) patches from LULC raster in WGS84."""
+    """Extracts connected Existing Water Body (codes 80,82,90,91) patches from LULC raster; area/fetch from the WGS84 ring."""
     if not _is_raster_path(lulc_path) or not os.path.exists(lulc_path):
         return []
     try:
-        from osgeo import gdal, ogr, osr
+        from osgeo import gdal
         ds = gdal.Open(lulc_path)
         if ds is None:
             return []
@@ -424,50 +575,14 @@ def _extract_waterbody_points_from_raster(lulc_path, min_area_ha=0.5, min_fetch_
         mask = np.isin(arr, [80, 82, 90, 91]).astype(np.uint8)
         if not np.any(mask):
             return []
-
-        mem_drv = gdal.GetDriverByName("MEM")
-        mds = mem_drv.Create("", ds.RasterXSize, ds.RasterYSize, 1, gdal.GDT_Byte)
-        mds.SetGeoTransform(ds.GetGeoTransform())
-        mds.SetProjection(ds.GetProjection())
-        mb = mds.GetRasterBand(1)
-        mb.WriteArray(mask)
-
-        vdrv = ogr.GetDriverByName("MEM")
-        vds = vdrv.CreateDataSource("")
-        srs = osr.SpatialReference()
-        if ds.GetProjection():
-            srs.ImportFromWkt(ds.GetProjection())
-            srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        vlyr = vds.CreateLayer("wb", srs, ogr.wkbPolygon)
-        vlyr.CreateField(ogr.FieldDefn("val", ogr.OFTInteger))
-        gdal.Polygonize(mb, mb, vlyr, 0)
-
-        wgs84 = osr.SpatialReference()
-        wgs84.ImportFromEPSG(4326)
-        wgs84.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        ct = osr.CoordinateTransformation(srs, wgs84) if (ds.GetProjection() and not srs.IsSame(wgs84)) else None
-
-        gt = ds.GetGeoTransform()
-        px_area_ha = abs(gt[1] * gt[5]) / 10000.0
         pts = []
-        for feat in vlyr:
-            if feat.GetField("val") != 1:
-                continue
-            g = feat.GetGeometryRef()
-            if g is None:
-                continue
-            area_ha = g.GetArea() / 10000.0 if (srs and srs.IsProjected()) else px_area_ha
+        for ring, cx, cy in _polygonize_mask_to_wgs84_rings(ds, mask):
+            area_ha = _ring_area_ha(ring)
             if area_ha < min_area_ha:
                 continue
-            env = g.GetEnvelope()
-            fetch_m = max(env[1] - env[0], env[3] - env[2]) * (1.0 if srs.IsProjected() else 111000.0)
-            if fetch_m < min_fetch_m:
+            if _ring_max_extent_m(ring) < min_fetch_m:
                 continue
-            gc = g.Clone()
-            if ct is not None:
-                gc.Transform(ct)
-            c = gc.Centroid()
-            pts.append((c.GetX(), c.GetY(), area_ha))
+            pts.append((cx, cy, area_ha))
         return pts
     except Exception:
         return []
@@ -478,7 +593,7 @@ def _extract_dem_depressions(dem_path, filled_dem_path, min_depth_m=0.5, min_are
     if not dem_path or not filled_dem_path or not os.path.exists(dem_path) or not os.path.exists(filled_dem_path):
         return []
     try:
-        from osgeo import gdal, ogr, osr
+        from osgeo import gdal
         raw_ds = gdal.Open(dem_path)
         fil_ds = gdal.Open(filled_dem_path)
         if raw_ds is None or fil_ds is None:
@@ -491,44 +606,12 @@ def _extract_dem_depressions(dem_path, filled_dem_path, min_depth_m=0.5, min_are
         mask = (diff >= float(min_depth_m)).astype(np.uint8)
         if not np.any(mask):
             return []
-
-        mem_drv = gdal.GetDriverByName("MEM")
-        mds = mem_drv.Create("", raw_ds.RasterXSize, raw_ds.RasterYSize, 1, gdal.GDT_Byte)
-        mds.SetGeoTransform(raw_ds.GetGeoTransform())
-        mds.SetProjection(raw_ds.GetProjection())
-        mb = mds.GetRasterBand(1)
-        mb.WriteArray(mask)
-
-        vdrv = ogr.GetDriverByName("MEM")
-        vds = vdrv.CreateDataSource("")
-        srs = osr.SpatialReference()
-        if raw_ds.GetProjection():
-            srs.ImportFromWkt(raw_ds.GetProjection())
-            srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        vlyr = vds.CreateLayer("dep", srs, ogr.wkbPolygon)
-        vlyr.CreateField(ogr.FieldDefn("val", ogr.OFTInteger))
-        gdal.Polygonize(mb, mb, vlyr, 0)
-
-        wgs84 = osr.SpatialReference()
-        wgs84.ImportFromEPSG(4326)
-        wgs84.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        ct = osr.CoordinateTransformation(srs, wgs84) if (raw_ds.GetProjection() and not srs.IsSame(wgs84)) else None
-
         out = []
-        for feat in vlyr:
-            if feat.GetField("val") != 1:
-                continue
-            g = feat.GetGeometryRef()
-            if g is None:
-                continue
-            area_ha = g.GetArea() / 10000.0 if (srs and srs.IsProjected()) else 1.0
+        for ring, cx, cy in _polygonize_mask_to_wgs84_rings(raw_ds, mask):
+            area_ha = _ring_area_ha(ring)
             if area_ha < min_area_ha:
                 continue
-            gc = g.Clone()
-            if ct is not None:
-                gc.Transform(ct)
-            c = gc.Centroid()
-            out.append((c.GetX(), c.GetY(), area_ha))
+            out.append((cx, cy, area_ha))
         return out
     except Exception:
         return []
@@ -561,7 +644,7 @@ def _get_raster_bbox_wgs84(ds):
 
 
 def _build_aquifer_lookup(aquifer_path, bbox_wgs84=None):
-    """Builds a spatial grid index of aquifer polygons in WGS84 for fast lookup."""
+    """Builds a spatial grid index of aquifer polygons (with their attributes) in WGS84 for fast lookup."""
     feats = _load_vector_wgs84(aquifer_path, bbox_wgs84=bbox_wgs84)
     if not feats:
         return None
@@ -577,27 +660,34 @@ def _build_aquifer_lookup(aquifer_path, bbox_wgs84=None):
         env = geom.GetEnvelope()
         for gx in range(int(math.floor(env[0] * 10)), int(math.floor(env[1] * 10)) + 1):
             for gy in range(int(math.floor(env[2] * 10)), int(math.floor(env[3] * 10)) + 1):
-                grid.setdefault((gx, gy), []).append((geom, aq_name))
+                grid.setdefault((gx, gy), []).append((geom, aq_name, props))
     return grid
 
 
-def _lookup_aquifer(grid, lon, lat):
+def _lookup_aquifer_full(grid, lon, lat):
+    """Returns (aquifer_name, attributes) at the point, or (None, {})."""
     if not grid:
-        return None
+        return None, {}
     from osgeo import ogr
     pt = ogr.Geometry(ogr.wkbPoint)
     pt.AddPoint(lon, lat)
-    for geom, aq_name in grid.get((int(math.floor(lon * 10)), int(math.floor(lat * 10))), ()):
+    for geom, aq_name, aq_props in grid.get((int(math.floor(lon * 10)), int(math.floor(lat * 10))), ()):
         if geom.Contains(pt):
-            return aq_name
-    return None
+            return aq_name, aq_props
+    return None, {}
+
+
+def _lookup_aquifer(grid, lon, lat):
+    return _lookup_aquifer_full(grid, lon, lat)[0]
 
 
 def _is_recharge_shaft_aquifer(aq_name):
+    """Alluvial sand & gravel, sandstone, weathered / fractured hard rock (notes S.No 16)."""
     if not aq_name:
         return False
     s = aq_name.lower()
-    return any(k in s for k in ("alluvium", "sand", "gravel", "sandstone", "schist", "gneiss", "phyllite", "limestone", "hard"))
+    return any(k in s for k in ("alluvium", "sand", "gravel", "sandstone", "schist", "gneiss", "phyllite",
+                                "limestone", "hard", "weathered", "fractur"))
 
 
 def _is_rocky_aquifer(aq_name):
@@ -607,18 +697,27 @@ def _is_rocky_aquifer(aq_name):
     return any(k in s for k in ("schist", "gneiss", "limestone", "sandstone", "bgc", "hills", "quartzite", "granite", "basalt", "hard"))
 
 
-def _is_subsurface_barrier_aquifer(aq_name, aq_props=None):
-    """Shallow unconfined / alluvial aquifer (depth <= 10m bgl, thickness > 5m when available)."""
-    if aq_props:
-        depth = aq_props.get("Aquifer_Depth_M") or aq_props.get("DEPTH_M") or aq_props.get("depth_bgl")
-        thick = aq_props.get("Aquifer_Thickness_M") or aq_props.get("THICKNESS_M") or aq_props.get("thickness")
+def _first_number(props, keys):
+    for k in keys:
+        v = props.get(k)
+        if v is None:
+            continue
         try:
-            if depth is not None and float(depth) > 10.0:
-                return False
-            if thick is not None and float(thick) <= 5.0:
-                return False
+            return float(v)
         except (TypeError, ValueError):
-            pass
+            continue
+    return None
+
+
+def _is_subsurface_barrier_aquifer(aq_name, aq_props=None):
+    """Shallow unconfined / alluvial aquifer: depth <= 10 m bgl and thickness > 5 m (when the attributes exist)."""
+    if aq_props:
+        depth = _first_number(aq_props, ("Aquifer_Depth_M", "DEPTH_M", "depth_bgl", "Depth_bgl", "DEPTH_BGL"))
+        thick = _first_number(aq_props, ("Aquifer_Thickness_M", "THICKNESS_M", "thickness", "Thickness"))
+        if depth is not None and depth > 10.0:
+            return False
+        if thick is not None and thick <= 5.0:
+            return False
     if not aq_name:
         return False
     s = aq_name.lower()
@@ -816,7 +915,6 @@ def _split_line_into_trenches(coords, trench_len_m, gap_len_m, offset_m=0.0):
     if not intervals:
         return []
 
-    # Precompute cumulative distances along vertices
     cum_d = [0.0]
     for i in range(len(coords) - 1):
         cum_d.append(cum_d[-1] + _haversine_meters(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]))
@@ -971,7 +1069,6 @@ def _extract_contour_lines_in_ring(ring, dem_ds, dem_inv, dem_ct, fallback_spaci
             return lines
 
         # Fallback: parallel scanlines spaced ~fallback_spacing_m apart
-        lat_mid = 0.5 * (min_lat + max_lat)
         dlat = fallback_spacing_m / 111132.92
         n_lines = min(20, max(1, int((max_lat - min_lat) / max(dlat, 1e-7))))
         step = (max_lat - min_lat) / (n_lines + 1)
@@ -1054,6 +1151,14 @@ def _emit_polygon_and_point(features, ring, base_props):
     return pt_count
 
 
+_REGION_ACTIVITIES = {
+    # notes: Nadi -> western Rajasthan, Johad -> north-eastern, Talai -> south-eastern
+    "western": "Nadi/WHS Deepening/De-Silting",
+    "north_eastern": "Johad",
+    "south_eastern": "Talai",
+}
+
+
 def task_recommend_recharge(args):
     """
     Layer-based Artificial Recharge Structure Recommendation Engine.
@@ -1095,6 +1200,8 @@ def task_recommend_recharge(args):
     dem_ds, dem_inv, dem_ct = _open_raster_sampler(dem_path)
     slope_ds, slope_inv, slope_ct = _open_raster_sampler(slope_path)
     lulc_ds, lulc_inv, lulc_ct = _open_raster_sampler(lulc_path) if _is_raster_path(lulc_path) else (None, None, None)
+    ero_ds, ero_inv, ero_ct = _open_raster_sampler(cfg.get("soil_erodibility_path"))
+    soil_ds, soil_inv, soil_ct = _open_raster_sampler(cfg.get("soil_suitability_path"))
 
     study_bbox = _get_raster_bbox_wgs84(dem_ds) or _get_raster_bbox_wgs84(lulc_ds) or _get_raster_bbox_wgs84(slope_ds)
     whs_only = str(cfg.get("activity_filter") or "all").lower() == "whs_only"
@@ -1116,10 +1223,52 @@ def task_recommend_recharge(args):
     min_polygon_ha = float(cfg.get("min_polygon_ha", 0.2))
     type_spacing = {k: float(v) for k, v in (cfg.get("activity_spacing_m") or {}).items()}   # optional per-activity spacing
     prefs = dict(_PRIORITY_PREFS)
-    for k, v in (cfg.get("priority_prefs") or {}).items():                      # override targets, e.g. {"Percolation Tank": [500,0,6,"high",[.5,.35,.15]]}
+    for k, v in (cfg.get("priority_prefs") or {}).items():                      # override scoring targets
         prefs[k] = tuple(v[:4]) + (tuple(v[4]),)
+    specs = dict(_CONSTRAINT_ORDER)
+    for k, v in (cfg.get("constraint_order") or {}).items():                    # override "best level first" order per activity
+        specs[k] = [tuple(x) for x in v]
+
+    # ---- Optional extras ----
+    slope_is_deg = str(cfg.get("slope_unit") or "percent").lower().startswith("deg")
+    skip_assumed = bool(cfg.get("skip_assumed_values", False))                 # skip sites judged on assumed slope / catchment
+    region = str(cfg.get("region") or "").strip().lower().replace("-", "_").replace(" ", "_") or None
+    include_piezometer = bool(cfg.get("include_piezometer", False))           # sheet S.No 26: D/S of PT
+    ero_min = float(cfg.get("soil_erodibility_min", 0.5))
+    soil_min = float(cfg.get("soil_suitability_min", 0.5))
+    pasture_min_rain = float(cfg.get("pasture_min_rainfall_mm", 0.0))
+    cell_km = float(cfg.get("pref_cell_km", 2.0))
+    min_keep = max(1, int(cfg.get("pref_min_per_cell", 1)))
 
     area_deferred = []
+    cur_stamp = {}
+    ds_points = {}     # id(props) -> (lon, lat) downstream end of the stream segment (for Piezometer)
+
+    def _slope_at(lon, lat):
+        """Slope in PERCENT at a point (converts from degrees if the raster is in degrees)."""
+        v = _sample_raster_at_lonlat(slope_ds, slope_inv, slope_ct, lon, lat)
+        if v is None:
+            return None
+        return math.tan(math.radians(v)) * 100.0 if slope_is_deg else v
+
+    def _set_stamp(**kw):
+        cur_stamp.clear()
+        for k, v in kw.items():
+            if v is not None:
+                cur_stamp[k] = round(v, 2) if isinstance(v, float) else v
+        if annual_rainfall_mm is not None:
+            cur_stamp["Annual_Rainfall_mm"] = annual_rainfall_mm
+
+    def _stamp(props):
+        for k, v in cur_stamp.items():
+            props.setdefault(k, v)
+
+    def _region_ok(activity):
+        if not region or region not in _REGION_ACTIVITIES:
+            return True
+        if activity in _REGION_ACTIVITIES.values():
+            return activity == _REGION_ACTIVITIES[region]
+        return True
 
     def _score_site(activity, slope_pct, catch_ha, order=1, flow_len=0.0):
         return _score_primary_candidate(activity, slope_pct, catch_ha, order, flow_len, prefs)
@@ -1127,6 +1276,7 @@ def task_recommend_recharge(args):
     def _defer_area(key, bp, run, slope_pct, size_ha, order=1, flow_len=0.0):
         sc = _score_site(key[0], slope_pct, size_ha, order, flow_len)
         bp["Priority_Score"] = sc
+        _stamp(bp)
         area_deferred.append((sc, key[0], bp, run))
 
     def _lulc_cat_at(lon, lat):
@@ -1134,6 +1284,15 @@ def task_recommend_recharge(args):
             return None
         code = _sample_raster_at_lonlat(lulc_ds, lulc_inv, lulc_ct, lon, lat)
         return _map_lulc_code(int(code)) if code is not None else None
+
+    def _adjoins_arable(lon, lat, dist_m=40.0):
+        """True if arable land lies within ~dist_m of the point (sheet S.No 24: farmers' land adjoining)."""
+        dlat = dist_m / 111132.92
+        dlon = dist_m / max(1.0, 111319.9 * math.cos(math.radians(lat)))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            if _lulc_cat_at(lon + dx * dlon, lat + dy * dlat) == "Arable":
+                return True
+        return False
 
     existing_pts = []
     for g, _ in _load_vector_wgs84(existing_path):
@@ -1149,6 +1308,9 @@ def task_recommend_recharge(args):
     shaft_grid = {}
 
     def _queue_primary(score, lon, lat, props, bump_tuple):
+        if not _region_ok(bump_tuple[0]):
+            return
+        _stamp(props)
         props["Priority_Score"] = score
         primary_candidates.append((score, lon, lat, props, bump_tuple))
 
@@ -1163,9 +1325,17 @@ def task_recommend_recharge(args):
     report_progress(30, "Evaluating drainage network rules...")
     streams = _load_vector_wgs84(streams_path)
     stream_vertex_grid = _vertex_grid_from_feats(streams)
+
+    line_parts = []   # every LineString part (MultiLineString parts are no longer dropped)
     for g, props in streams:
         gtype = g.get("type")
-        coords = g.get("coordinates", []) if gtype == "LineString" else (g.get("coordinates", [[]])[0] if gtype == "MultiLineString" else [])
+        if gtype == "LineString":
+            line_parts.append((g.get("coordinates", []), props))
+        elif gtype == "MultiLineString":
+            for part in g.get("coordinates", []):
+                line_parts.append((part, props))
+
+    for coords, props in line_parts:
         if len(coords) < 2:
             continue
 
@@ -1192,39 +1362,60 @@ def task_recommend_recharge(args):
                 has_explicit_catch = False
         flow_len = _linestring_length_m(coords)
 
-        slope_pct = _sample_raster_at_lonlat(slope_ds, slope_inv, slope_ct, lon, lat)
+        slope_pct = _slope_at(lon, lat)
+        slope_assumed = slope_pct is None
         if slope_pct is None:
             slope_pct = 2.5 if order >= 3 else 4.0
+        if skip_assumed and (slope_assumed or not has_explicit_catch):
+            continue
 
         z_start = _sample_raster_at_lonlat(dem_ds, dem_inv, dem_ct, coords[0][0], coords[0][1])
         z_end = _sample_raster_at_lonlat(dem_ds, dem_inv, dem_ct, coords[-1][0], coords[-1][1])
         elev_diff = abs(z_start - z_end) if (z_start is not None and z_end is not None) else None
+        # downstream end of this segment = lower end (falls back to the last vertex)
+        if z_start is not None and z_end is not None and z_start < z_end:
+            ds_lonlat = (coords[0][0], coords[0][1])
+        else:
+            ds_lonlat = (coords[-1][0], coords[-1][1])
 
         near_existing = any(_haversine_meters(lon, lat, ex[0], ex[1]) <= 50.0 for ex in existing_pts)
         if _near_canal(canal_grid, lon, lat, 50.0):
             continue
-        aq_name = _lookup_aquifer(aquifer_grid, lon, lat)
+        aq_name, aq_props = _lookup_aquifer_full(aquifer_grid, lon, lat)
+        rocky_aq = _is_rocky_aquifer(aq_name)
 
-        # Bank Stabilisation on high flow-accumulation drains (order >= 3 or flow_len >= 500 m)
+        _set_stamp(Slope_Pct=float(slope_pct), Stream_Order=order, Rocky_Foundation=bool(rocky_aq),
+                   Catchment_Source=("Layer" if has_explicit_catch else "Assumed"),
+                   Slope_Source=("Assumed" if slope_assumed else "Raster"))
+
+        # Bank Stabilisation (S.No 24): high flow accumulation (order >= 3 or long drain), drain adjoins farmers' land,
+        # optional erodible-soil raster
         if not whs_only and (order >= 3 or flow_len >= 500.0) and slope_pct <= 5.0:
-            bs_sym = "Line & 01 Point for Max. Per 600 Mtr"
-            bp = _build_annexure_props("DLT", "Conservation-DLT", "Bank Stabilisation", "", bs_sym, lon, lat, "LineStructure", catch_ha, elev_diff, flow_len, flow_len, is_uav=is_uav)
-            if aq_name:
-                bp["Aquifer"] = aq_name
-            def _run_bs(bp=bp, coords=coords, bs_sym=bs_sym):
-                n_bs = _emit_line_and_points(out_features, coords, 600.0, bp)
-                _bump("Bank Stabilisation", "", "DLT", "Conservation-DLT", bs_sym, 1 + n_bs, n_bs)
-            _defer_area(("Bank Stabilisation",), bp, _run_bs, slope_pct, catch_ha, order, flow_len)
+            bank_ok = True
+            if lulc_ds is not None:
+                bank_ok = _adjoins_arable(lon, lat)
+            if bank_ok and ero_ds is not None:
+                ev = _sample_raster_at_lonlat(ero_ds, ero_inv, ero_ct, lon, lat)
+                bank_ok = (ev is None) or (ev >= ero_min)
+            if bank_ok:
+                bs_sym = "Line & 01 Point for Max. Per 600 Mtr"
+                bp = _build_annexure_props("DLT", "Conservation-DLT", "Bank Stabilisation", "", bs_sym, lon, lat, "LineStructure", catch_ha, elev_diff, flow_len, flow_len, is_uav=is_uav)
+                if aq_name:
+                    bp["Aquifer"] = aq_name
 
-        # Apply MJSY Sheet1 drainage rules (queued with priority score, placed via shared spacing grid)
+                def _run_bs(bp=bp, coords=coords, bs_sym=bs_sym):
+                    n_bs = _emit_line_and_points(out_features, coords, 600.0, bp)
+                    _bump("Bank Stabilisation", "", "DLT", "Conservation-DLT", bs_sym, 1 + n_bs, n_bs)
+                _defer_area(("Bank Stabilisation",), bp, _run_bs, slope_pct, catch_ha, order, flow_len)
+
         emitted_whs_for_shaft = False
         stream_land = _lulc_cat_at(lon, lat)
         tank_land_ok = not (restrict_non_arable and stream_land in ("Arable", "Existing Water Body"))
-        rocky_block = avoid_rocky and _is_rocky_aquifer(aq_name)
+        rocky_block = avoid_rocky and rocky_aq
 
-        # S.No 22: Sub Surface Barrier — evaluated independently when aquifer is shallow unconfined/alluvial
-        # so it does not hijack MPT/PT/WHS on flat 1st/2nd order streams.
-        if slope_pct <= 2.0 and order <= 2 and (not aquifer_grid or _is_subsurface_barrier_aquifer(aq_name)):
+        # S.No 22: Sub Surface Barrier - evaluated independently (shallow unconfined / alluvial aquifer,
+        # depth <= 10 m bgl, thickness > 5 m checked from the aquifer attributes)
+        if slope_pct <= 2.0 and order <= 2 and (not aquifer_grid or _is_subsurface_barrier_aquifer(aq_name, aq_props)):
             sym = "Point"
             p = _build_annexure_props("DLT", "Conservation-DLT", "Sub Surface Barrier", "", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, is_uav=is_uav, fetch_len_m=flow_len)
             if aq_name:
@@ -1232,73 +1423,91 @@ def task_recommend_recharge(args):
             sc = _score_site("Sub Surface Barrier", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Sub Surface Barrier", "", "DLT", "Conservation-DLT", sym))
 
+        # MJSY Sheet1 drainage rules - first matching rule wins; a stream that fails one rule falls through to the next.
+        mpt_catch_ok = (not has_explicit_catch) or (order == 1 and catch_ha <= 5.0) or (order == 2 and 10.0 <= catch_ha <= 20.0)
+        placed = False
+
         if order in (1, 2) and 2.0 <= slope_pct <= 5.0 and 20.0 < catch_ha <= 50.0:
             sym = "Point"
             p = _build_annexure_props("DLT", "Conservation-DLT", "Gabion Structure", "", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, is_uav=is_uav, fetch_len_m=flow_len)
             sc = _score_site("Gabion Structure", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Gabion Structure", "", "DLT", "Conservation-DLT", sym))
-        elif order in (1, 2) and slope_pct <= 6.0 and catch_ha <= 20.0 and tank_land_ok:
-            mpt_catch_ok = (not has_explicit_catch) or (order == 1 and catch_ha <= 5.0) or (order == 2 and 10.0 <= catch_ha <= 20.0)
-            if mpt_catch_ok:
-                if not rocky_block:
-                    sym = "Point"
-                    p = _build_annexure_props("Non Arable", "Water Harvesting", "Mini Percolation Tank", "MPT", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, min(100.0, flow_len), "UAV", 3, is_uav=is_uav, fetch_len_m=flow_len)
-                    sc = _score_site("Mini Percolation Tank", slope_pct, catch_ha, order, flow_len)
-                    _queue_primary(sc, lon, lat, p, ("Mini Percolation Tank", "MPT", "Non Arable", "Water Harvesting", sym))
-                else:
-                    # S.No 20: Dry Stone Masonry Pond (DSMP) in hilly/rocky 1st & 2nd order drains (max 100m len, 3m ht)
-                    sym = "Point"
-                    p = _build_annexure_props("Non Arable", "Water Harvesting", "Dry Stone Masonry Pond", "DSMP", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, min(100.0, flow_len), "UAV", 3, is_uav=is_uav, fetch_len_m=flow_len)
-                    if aq_name:
-                        p["Aquifer"] = aq_name
-                    sc = _score_site("Dry Stone Masonry Pond", slope_pct, catch_ha, order, flow_len)
-                    _queue_primary(sc, lon, lat, p, ("Dry Stone Masonry Pond", "DSMP", "Non Arable", "Water Harvesting", sym))
-        elif order in (1, 2) and slope_pct > 6.0:
+            placed = True
+
+        if not placed and order in (1, 2) and slope_pct <= 6.0 and catch_ha <= 20.0 and tank_land_ok and mpt_catch_ok:
+            if not rocky_block:
+                sym = "Point"
+                p = _build_annexure_props("Non Arable", "Water Harvesting", "Mini Percolation Tank", "MPT", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, min(100.0, flow_len), "UAV", 3, is_uav=is_uav, fetch_len_m=flow_len)
+                sc = _score_site("Mini Percolation Tank", slope_pct, catch_ha, order, flow_len)
+                _queue_primary(sc, lon, lat, p, ("Mini Percolation Tank", "MPT", "Non Arable", "Water Harvesting", sym))
+            else:
+                # S.No 20: Dry Stone Masonry Pond in hilly/rocky 1st & 2nd order drains (max 100 m length, 3 m height)
+                sym = "Point"
+                p = _build_annexure_props("Non Arable", "Water Harvesting", "Dry Stone Masonry Pond", "DSMP", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, min(100.0, flow_len), "UAV", 3, is_uav=is_uav, fetch_len_m=flow_len)
+                if aq_name:
+                    p["Aquifer"] = aq_name
+                sc = _score_site("Dry Stone Masonry Pond", slope_pct, catch_ha, order, flow_len)
+                _queue_primary(sc, lon, lat, p, ("Dry Stone Masonry Pond", "DSMP", "Non Arable", "Water Harvesting", sym))
+            placed = True
+
+        if not placed and order in (1, 2) and slope_pct > 6.0:
             sym = "Point"
             p = _build_annexure_props("DLT", "Conservation-DLT", "LSCD", "LSCD", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, is_uav=is_uav, fetch_len_m=flow_len)
             if elev_diff is not None:
                 p["Recommended_Count"] = max(1, round(elev_diff * 0.75))
             sc = _score_site("LSCD", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("LSCD", "LSCD", "DLT", "Conservation-DLT", sym))
-        elif order in (3, 4) and catch_ha <= 100.0 and 2.0 <= slope_pct <= 3.0 and not near_existing:
+            placed = True
+
+        if not placed and order in (3, 4) and catch_ha <= 100.0 and 2.0 <= slope_pct <= 3.0 and not near_existing:
             sym = "Point"
             p = _build_annexure_props("DLT", "WHS", "Pakka Checkdam", "PCD", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, None, "UAV", 1, is_uav=is_uav, fetch_len_m=flow_len)
-            if annual_rainfall_mm is not None:
-                p["Annual_Rainfall_mm"] = annual_rainfall_mm
             sc = _score_site("Pakka Checkdam", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Pakka Checkdam", "PCD", "DLT", "WHS", sym))
-        elif order >= 4 and catch_ha > 100.0 and 2.0 <= slope_pct <= 3.0 and not near_existing:
+            placed = True
+
+        if not placed and order >= 4 and catch_ha > 100.0 and 2.0 <= slope_pct <= 3.0 and not near_existing:
             sym = "Point"
             p = _build_annexure_props("DLT", "WHS", "Anicut", "PCD", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, None, "UAV", 1.5, is_uav=is_uav, fetch_len_m=flow_len)
             if aq_name:
                 p["Aquifer"] = aq_name
-                if _is_rocky_aquifer(aq_name):
+                if rocky_aq:
                     p["Foundation"] = "Rocky"
             sc = _score_site("Anicut", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Anicut", "PCD", "DLT", "WHS", sym))
-        elif order in (2, 3) and catch_ha >= 500.0 and slope_pct <= 6.0 and tank_land_ok:
+            placed = True
+
+        if not placed and order in (2, 3) and catch_ha >= 500.0 and slope_pct <= 6.0 and tank_land_ok:
             sym = "Point"
             p = _build_annexure_props("DLT", "WHS", "Micro Storage Tank", "MST", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, None, "UAV", "3.40-16", is_uav=is_uav, fetch_len_m=flow_len)
             sc = _score_site("Micro Storage Tank", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Micro Storage Tank", "MST", "DLT", "WHS", sym))
-        elif catch_ha > 20.0 and slope_pct <= 6.0 and tank_land_ok and not rocky_block:
+            placed = True
+
+        if not placed and catch_ha > 20.0 and slope_pct <= 6.0 and tank_land_ok and not rocky_block:
             sym = "Point"
             p = _build_annexure_props("DLT", "WHS", "Percolation Tank", "PT", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, None, "UAV", 3, is_uav=is_uav, fetch_len_m=flow_len)
             sc = _score_site("Percolation Tank", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Percolation Tank", "PT", "DLT", "WHS", sym))
+            ds_points[id(p)] = ds_lonlat
             emitted_whs_for_shaft = True
-        elif order in (1, 2) and stream_land == "Arable" and slope_pct <= 5.0 and not near_existing:
+            placed = True
+
+        if not placed and order in (1, 2) and stream_land == "Arable" and slope_pct <= 5.0 and not near_existing:
             # S.No 7: Earthen Checkdam (ECD) in arable valley portion, length upto 30 m, height 1.5 m
             sym = "Point"
             p = _build_annexure_props("Arable", "Moisture Conservation", "Earthen Checkdam (ECD)", "ECD", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, min(30.0, flow_len), "UAV", 1.5, is_uav=is_uav, fetch_len_m=flow_len)
             sc = _score_site("Earthen Checkdam (ECD)", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Earthen Checkdam (ECD)", "ECD", "Arable", "Moisture Conservation", sym))
-        elif order in (2, 3) and tank_land_ok:
+            placed = True
+
+        if not placed and order in (2, 3) and tank_land_ok:
             # S.No 14: Water Harvesting Structure (WHS) in 2nd & 3rd order drain on Non-Arable land
             sym = "Point"
             p = _build_annexure_props("Non Arable", "Water Harvesting", "Water Harvesting Structure", "WHS", sym, lon, lat, "PrimaryStructure", catch_ha, elev_diff, flow_len, None, "UAV", 2, is_uav=is_uav, fetch_len_m=flow_len)
             sc = _score_site("Water Harvesting Structure", slope_pct, catch_ha, order, flow_len)
             _queue_primary(sc, lon, lat, p, ("Water Harvesting Structure", "WHS", "Non Arable", "Water Harvesting", sym))
+            placed = True
 
         if allow_shaft_fallback and not existing_pts and emitted_whs_for_shaft and _is_recharge_shaft_aquifer(aq_name):
             rs_sym = "Point"
@@ -1306,6 +1515,7 @@ def task_recommend_recharge(args):
             rs["Aquifer"] = aq_name
             sc_rs = _score_site("Recharging Shaft Aquifer", slope_pct, catch_ha, order, flow_len)
             rs["Priority_Score"] = sc_rs
+            _stamp(rs)
             shaft_candidates.append((sc_rs, lon, lat, rs, ("Recharging Shaft Aquifer", "", "DLT", "Conservation-DLT", rs_sym)))
 
     # MJSY S.No 21: Recharge shaft near existing Hand Pumps / Borewells on valid aquifer
@@ -1318,12 +1528,15 @@ def task_recommend_recharge(args):
             if shaft_drain_dist_m > 0 and not _near_canal(stream_vertex_grid, ex_lon, ex_lat, shaft_drain_dist_m):
                 continue   # shaft needs runoff: well must be on / next to a drain
             ex_catch = _lookup_catchment_ha(catchment_grid, ex_lon, ex_lat)
-            ex_slope = _sample_raster_at_lonlat(slope_ds, slope_inv, slope_ct, ex_lon, ex_lat)
+            ex_slope = _slope_at(ex_lon, ex_lat)
+            _set_stamp(Slope_Pct=(float(ex_slope) if ex_slope is not None else None),
+                       Rocky_Foundation=bool(_is_rocky_aquifer(aq_ex)))
             rs = _build_annexure_props("DLT", "Conservation-DLT", "Recharging Shaft Aquifer", "", rs_sym, ex_lon, ex_lat, "PrimaryStructure", ex_catch, is_uav=is_uav)
             if aq_ex:
                 rs["Aquifer"] = aq_ex
             sc_ex = _score_site("Recharging Shaft Aquifer", ex_slope if ex_slope is not None else 3.0, ex_catch or 0.0, 1, 0.0)
             rs["Priority_Score"] = sc_ex
+            _stamp(rs)
             shaft_candidates.append((sc_ex, ex_lon, ex_lat, rs, ("Recharging Shaft Aquifer", "", "DLT", "Conservation-DLT", rs_sym)))
 
     # 2. Evaluate LULC / Catchment Polygons (supports both vector and raster LULC)
@@ -1332,6 +1545,8 @@ def task_recommend_recharge(args):
         for wx, wy, w_ha in _extract_waterbody_points_from_raster(lulc_path, min_area_ha=nadi_min_ha, min_fetch_m=nadi_min_fetch_m):
             if _near_canal(canal_grid, wx, wy, 50.0):
                 continue
+            w_slope = _slope_at(wx, wy)
+            _set_stamp(Slope_Pct=(float(w_slope) if w_slope is not None else None))
             sym = "Point"
             p = _build_annexure_props("Non Arable", "Water Harvesting", "Nadi/WHS Deepening/De-Silting", "", sym, wx, wy, "PrimaryStructure", w_ha, None, None, None, "UAV", 2, is_uav=is_uav)
             aq_name = _lookup_aquifer(aquifer_grid, wx, wy)
@@ -1347,9 +1562,10 @@ def task_recommend_recharge(args):
             dep_land = _lulc_cat_at(dx, dy)
             if dep_land not in (None, "Non Arable", "Forest"):
                 continue
-            slope_d = _sample_raster_at_lonlat(slope_ds, slope_inv, slope_ct, dx, dy)
+            slope_d = _slope_at(dx, dy)
             if slope_d is not None and slope_d > 3.0:
                 continue
+            _set_stamp(Slope_Pct=(float(slope_d) if slope_d is not None else None))
             sym = "Point"
             p = _build_annexure_props("Non Arable", "Water Harvesting", "Talai", "", sym, dx, dy, "PrimaryStructure", d_ha, None, None, None, "UAV", 2, is_uav=is_uav)
             aq_name = _lookup_aquifer(aquifer_grid, dx, dy)
@@ -1398,12 +1614,17 @@ def task_recommend_recharge(args):
                 continue
             if _near_canal(canal_grid, cx, cy, 50.0):
                 continue
-            slope_pct = _sample_raster_at_lonlat(slope_ds, slope_inv, slope_ct, cx, cy)
+            slope_pct = _slope_at(cx, cy)
+            slope_assumed = slope_pct is None
             if slope_pct is None:
                 slope_pct = 3.0
+            if skip_assumed and slope_assumed:
+                continue
             aq_poly = _lookup_aquifer(aquifer_grid, cx, cy)
             poly_rocky = avoid_rocky and _is_rocky_aquifer(aq_poly)
             ring_fetch_m = _ring_max_extent_m(ring)
+            _set_stamp(Slope_Pct=float(slope_pct), Rocky_Foundation=bool(_is_rocky_aquifer(aq_poly)),
+                       Slope_Source=("Assumed" if slope_assumed else "Raster"))
 
             if land_cat == "Existing Water Body":
                 if area_ha >= nadi_min_ha and ring_fetch_m >= nadi_min_fetch_m and slope_pct <= 2.0:
@@ -1414,16 +1635,18 @@ def task_recommend_recharge(args):
             elif not whs_only and land_cat in ("Non Arable", "Forest") and 6.0 <= slope_pct <= 20.0 and not poly_rocky:
                 sym = "Polygon 01-05 Ha. & 01 Point Per Polygon"
                 bp = _build_annexure_props("Non Arable", "Conservation", "Staggered Trench", "SGT", sym, cx, cy, "PolygonArea", area_ha, struct_len_m=round(area_ha * 500.0, 1), is_uav=is_uav)
+
                 def _run_sgt(bp=bp, ring=ring, sym=sym):
                     pt_cnt = _emit_polygon_and_point(out_features, ring, bp)
                     _bump("Staggered Trench", "SGT", "Non Arable", "Conservation", sym, pt_cnt * 2, pt_cnt)
                 _defer_area(("Staggered Trench",), bp, _run_sgt, slope_pct, area_ha)
-            elif land_cat == "Non Arable" and slope_pct <= 6.0 and (area_ha <= 20.0 or slope_pct > 3.0):
+            elif land_cat == "Non Arable" and slope_pct <= 6.0:
                 if not whs_only:
                     near_arable = bool(arable_vertex_grid) and any(_near_canal(arable_vertex_grid, pt[0], pt[1], 40.0) for pt in ring[::max(1, len(ring) // 8)])
                     if near_arable and slope_pct <= 3.0 and not poly_rocky:
                         dcct_sym = "Line & 01 Point for Max. Per 1100 Mtr"
                         dcct_bp = _build_annexure_props("Non Arable", "Conservation", "Deep CCT", "DCCT", dcct_sym, cx, cy, "LineStructure", area_ha, struct_len_m=round(area_ha * 400.0, 1), is_uav=is_uav)
+
                         def _run_dcct_adj(bp=dcct_bp, ring=ring, sym=dcct_sym):
                             n_pts = _emit_line_and_points(out_features, ring, 1100.0, bp)
                             _bump("Deep CCT", "DCCT", "Non Arable", "Conservation", sym, 1 + n_pts, n_pts)
@@ -1431,6 +1654,7 @@ def task_recommend_recharge(args):
                     else:
                         sym = "Polygon 01-05 Ha. & 01 Point Per Polygon"
                         bp = _build_annexure_props("Non Arable", "Conservation", "Contour Continuous Trench (CCT)", "CCT", sym, cx, cy, "PolygonArea", area_ha, struct_len_m=round(area_ha * 600.0, 1), is_uav=is_uav)
+
                         def _run_cct(bp=bp, ring=ring, sym=sym):
                             pt_cnt = _emit_polygon_and_point(out_features, ring, bp)
                             _bump("Contour Continuous Trench (CCT)", "CCT", "Non Arable", "Conservation", sym, pt_cnt * 2, pt_cnt)
@@ -1441,14 +1665,10 @@ def task_recommend_recharge(args):
                     sp = _build_annexure_props("Non Arable", "Conservation", "Sunken Pond", "", sp_sym, cx, cy, "PrimaryStructure", area_ha, struct_len_m=20.0, width=20.0, height_m=4.0, is_uav=is_uav, fetch_len_m=ring_fetch_m)
                     sc = _score_site("Sunken Pond", slope_pct, area_ha, 1, 0.0)
                     _queue_primary(sc, cx, cy, sp, ("Sunken Pond", "", "Non Arable", "Conservation", sp_sym))
-            elif land_cat == "Non Arable" and slope_pct <= 3.0 and area_ha > 20.0:
-                sym = "Point"
-                p = _build_annexure_props("Non Arable", "Water Harvesting", "Johad", "", sym, cx, cy, "PrimaryStructure", area_ha, None, None, None, "UAV", is_uav=is_uav, fetch_len_m=ring_fetch_m)
-                sc = _score_site("Johad", slope_pct, area_ha, 2, 0.0)
-                _queue_primary(sc, cx, cy, p, ("Johad", "", "Non Arable", "Water Harvesting", sym))
             elif not whs_only and land_cat == "Junction" and slope_pct <= 3.0 and not poly_rocky:
                 sym = "Line & 01 Point for Max. Per 1100 Mtr"
                 bp = _build_annexure_props("Non Arable", "Conservation", "Deep CCT", "DCCT", sym, cx, cy, "LineStructure", area_ha, struct_len_m=round(area_ha * 400.0, 1), is_uav=is_uav)
+
                 def _run_dcct(bp=bp, ring=ring, sym=sym):
                     n_pts = _emit_line_and_points(out_features, ring, 1100.0, bp)
                     _bump("Deep CCT", "DCCT", "Non Arable", "Conservation", sym, 1 + n_pts, n_pts)
@@ -1457,6 +1677,7 @@ def task_recommend_recharge(args):
                 if not whs_only:
                     sym = "Line & 01 Point for Max. Per 500 Mtr"
                     bp = _build_annexure_props("Arable", "Moisture Conservation", "Field Bunding", "FB", sym, cx, cy, "LineStructure", area_ha, struct_len_m=round(area_ha * 120.0, 1), is_uav=is_uav)
+
                     def _run_fb(bp=bp, ring=ring, sym=sym):
                         n_pts = _emit_line_and_points(out_features, ring, 500.0, bp)
                         _bump("Field Bunding", "FB", "Arable", "Moisture Conservation", sym, 1 + n_pts, n_pts)
@@ -1466,6 +1687,7 @@ def task_recommend_recharge(args):
                     if adjoins_drain:
                         pb_sym = "Line & 01 Point for Max. Per 600 Mtr"
                         pb_bp = _build_annexure_props("Arable", "Moisture Conservation", "Peripheral Bund", "PB", pb_sym, cx, cy, "LineStructure", area_ha, struct_len_m=round(_linestring_length_m(ring), 1), is_uav=is_uav)
+
                         def _run_pb(bp=pb_bp, ring=ring, sym=pb_sym):
                             n_pb = _emit_line_and_points(out_features, ring, 600.0, bp)
                             _bump("Peripheral Bund", "PB", "Arable", "Moisture Conservation", sym, 1 + n_pb, n_pb)
@@ -1473,6 +1695,7 @@ def task_recommend_recharge(args):
                     if 1.0 <= slope_pct <= 3.0:
                         prt_sym = "Line & 01 Point for Max. Per 600 Mtr"
                         prt = _build_annexure_props("Arable", "Moisture Conservation", "PRT", "PRT", prt_sym, cx, cy, "LineStructure", area_ha, struct_len_m=round(area_ha * 100.0, 1), is_uav=is_uav)
+
                         def _run_prt(prt=prt, ring=ring, prt_sym=prt_sym):
                             n_prt = _emit_line_and_points(out_features, ring, 600.0, prt)
                             _bump("PRT", "PRT", "Arable", "Moisture Conservation", prt_sym, 1 + n_prt, n_prt)
@@ -1489,29 +1712,59 @@ def task_recommend_recharge(args):
                     sc = _score_site("Khadin", slope_pct, area_ha, 1, kh_len)
                     _queue_primary(sc, cx, cy, kh, ("Khadin", "", "Arable", "Water Harvesting", kh_sym))
 
-            # S.No 24 & 25: Afforestation (Forest / Non-arable with scrub) & Pasture Development (>= 5 Ha)
+            # S.No 27: Johad - non arable, plain (<= 3 % slope); evaluated independently of CCT so large flat
+            # non-arable polygons are no longer excluded from CCT
+            if land_cat == "Non Arable" and slope_pct <= 3.0 and area_ha > 20.0:
+                sym = "Point"
+                p = _build_annexure_props("Non Arable", "Water Harvesting", "Johad", "", sym, cx, cy, "PrimaryStructure", area_ha, None, None, None, "UAV", is_uav=is_uav, fetch_len_m=ring_fetch_m)
+                sc = _score_site("Johad", slope_pct, area_ha, 2, 0.0)
+                _queue_primary(sc, cx, cy, p, ("Johad", "", "Non Arable", "Water Harvesting", sym))
+
+            # S.No 24 & 25/26: Afforestation (Forest / Non-arable with scrub) & Pasture Development (>= 5 Ha)
             is_scrub = bool(land_raw) and "scrub" in str(land_raw).lower()
             if not whs_only and area_ha >= 5.0 and (land_cat in ("Forest", "Pasture") or (land_cat == "Non Arable" and is_scrub)):
                 act = "Pasture Development" if land_cat == "Pasture" else "Afforestation"
-                sym = "01 Point Max. 05 Ha."
-                meta = _build_annexure_props("Non Arable", "Production Activity", act, "", sym, cx, cy, "PrimaryStructure", area_ha, is_uav=is_uav)
-                def _run_aff(meta=meta, ring=ring, act=act, sym=sym):
-                    tiles = _subdivide_polygon_to_max_ha(ring, max_ha=5.0)
-                    for _, centroid, sub_ha in tiles:
-                        p = dict(meta)
-                        p["Latitude"], p["Longitude"], p["Catchment_Area_Ha"] = round(centroid[1], 6), round(centroid[0], 6), round(sub_ha, 2)
-                        _emit_point(out_features, centroid[0], centroid[1], p)
-                    _bump(act, "", "Non Arable", "Production Activity", sym, len(tiles), len(tiles))
-                _defer_area((act,), meta, _run_aff, slope_pct, area_ha)
+                suitable = True
+                if act == "Pasture Development":
+                    if annual_rainfall_mm is not None and float(annual_rainfall_mm) < pasture_min_rain:
+                        suitable = False
+                    if suitable and soil_ds is not None:
+                        sv = _sample_raster_at_lonlat(soil_ds, soil_inv, soil_ct, cx, cy)
+                        if sv is not None and sv < soil_min:
+                            suitable = False
+                if suitable:
+                    sym = "01 Point Max. 05 Ha."
+                    meta = _build_annexure_props("Non Arable", "Production Activity", act, "", sym, cx, cy, "PrimaryStructure", area_ha, is_uav=is_uav)
 
-    # Pass 2: Rank by priority, enforce spacing, then keep only the top share of each activity
-    report_progress(86, f"Ranking {len(primary_candidates)} candidate sites by catchment area & slope priority...")
-    top_pct = float(cfg.get("priority_top_percent", 30.0))          # keep top X% of each activity type
-    shaft_top_pct = float(cfg.get("shaft_top_percent", 40.0))       # recharge shafts are usually over-produced
+                    def _run_aff(meta=meta, ring=ring, act=act, sym=sym):
+                        tiles = _subdivide_polygon_to_max_ha(ring, max_ha=5.0)
+                        for _, centroid, sub_ha in tiles:
+                            p = dict(meta)
+                            p["Latitude"], p["Longitude"], p["Catchment_Area_Ha"] = round(centroid[1], 6), round(centroid[0], 6), round(sub_ha, 2)
+                            _emit_point(out_features, centroid[0], centroid[1], p)
+                        _bump(act, "", "Non Arable", "Production Activity", sym, len(tiles), len(tiles))
+                    _defer_area((act,), meta, _run_aff, slope_pct, area_ha)
+
+    # Pass 2: best level of every constraint first, then spacing, then rank
+    report_progress(86, f"Selecting best-level sites from {len(primary_candidates)} candidates...")
+    top_pct = float(cfg.get("priority_top_percent", 100.0))         # optional extra cut; 100 = keep everything that survived
+    shaft_top_pct = float(cfg.get("shaft_top_percent", 100.0))
     min_score = cfg.get("min_priority_score")                       # optional absolute score cut-off
     max_total = cfg.get("max_structures")                           # optional hard cap on primary structures
     min_score = float(min_score) if min_score is not None else None
     max_total = int(max_total) if max_total else None
+
+    # per activity + local cell: keep only the best level of slope / catchment / fetch / rainfall / foundation ...
+    primary_candidates = _apply_preferences(
+        primary_candidates, lambda it: it[4][0], lambda it: (it[1], it[2]), lambda it: it[3],
+        cell_km, min_keep, specs)
+    shaft_candidates = _apply_preferences(
+        shaft_candidates, lambda it: it[4][0], lambda it: (it[1], it[2]), lambda it: it[3],
+        cell_km, min_keep, specs)
+    area_deferred = _apply_preferences(
+        area_deferred, lambda it: it[1],
+        lambda it: (it[2].get("Longitude"), it[2].get("Latitude")), lambda it: it[2],
+        cell_km, min_keep, specs)
 
     act_grids = {}
 
@@ -1550,7 +1803,14 @@ def task_recommend_recharge(args):
         _emit_point(out_features, lon, lat, props)
         _bump(bump_tuple[0], bump_tuple[1], bump_tuple[2], bump_tuple[3], bump_tuple[4], 1, 1)
 
-    # Line / polygon / production activities: same priority treatment (top share of each activity)
+        # S.No 26: Piezometer on the D/S side of each recommended Percolation Tank (optional, "Other Departments")
+        if include_piezometer and bump_tuple[0] == "Percolation Tank" and id(props) in ds_points:
+            plon, plat = ds_points[id(props)]
+            pz = _build_annexure_props("Other Departments", "Other", "Piezometer", "", "Point", plon, plat, "PrimaryStructure", is_uav=is_uav)
+            _emit_point(out_features, plon, plat, pz)
+            _bump("Piezometer", "", "Other Departments", "Other", "Point", 1, 1)
+
+    # Line / polygon / production activities
     by_act_area = {}
     for it in area_deferred:
         by_act_area.setdefault(it[1], []).append(it)

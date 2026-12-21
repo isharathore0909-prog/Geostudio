@@ -198,7 +198,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         Kind = LayoutItemKind.Text,
                         Name = "Floating Title",
                         XMm = m + 6, YMm = m + 6,
-                        WidthMm = 135, HeightMm = 15,
+                        WidthMm = System.Math.Min(135, pageWidthMm - 2 * m - 36), HeightMm = 15,
                         Text = "{title}",
                         FontSize = 13.5,
                         IsBold = true,

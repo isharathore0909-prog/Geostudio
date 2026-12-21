@@ -83,8 +83,11 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (_isUpdatingUi || !IsLoaded) return;
             if (CmbPageSize.SelectedItem is string name)
             {
+                double oldW = PageWidthMm;
+                double oldH = PageHeightMm;
                 _pagePreset = PagePreset.All.First(p => p.Name == name);
                 UpdatePageGeometry();
+                ReflowLayoutForPageChange(oldW, oldH);
                 FitPageToViewport();
             }
         }
@@ -92,10 +95,81 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void CmbOrientation_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isUpdatingUi || !IsLoaded) return;
+            double oldW = PageWidthMm;
+            double oldH = PageHeightMm;
             _isLandscape = CmbOrientation.SelectedIndex == 0;
             UpdatePageGeometry();
+            ReflowLayoutForPageChange(oldW, oldH);
             FitPageToViewport();
         }
+
+        private void ReflowLayoutForPageChange(double oldWidthMm, double oldHeightMm)
+        {
+            string targetTemplate = _currentTemplateName switch
+            {
+                "Clean Map + Legend" => "Clean Map + Legend",
+                "Portrait Report" => _isLandscape ? "A4 Landscape Classic" : "Portrait Report",
+                "A3 Survey / Engineering" => _isLandscape ? "A3 Survey / Engineering" : "Portrait Report",
+                _ => _isLandscape ? "A4 Landscape Classic" : "Portrait Report"
+            };
+
+            var templateItems = LayoutTemplateFactory.CreateTemplate(targetTemplate, PageWidthMm, PageHeightMm);
+            var templateByRole = new Dictionary<string, LayoutElementModel>();
+            foreach (var item in templateItems)
+            {
+                var role = GetTemplateRole(item);
+                if (role != null)
+                    templateByRole[role] = item;
+            }
+
+            double sx = oldWidthMm > 0 ? PageWidthMm / oldWidthMm : 1.0;
+            double sy = oldHeightMm > 0 ? PageHeightMm / oldHeightMm : 1.0;
+            var matchedRoles = new HashSet<string>();
+
+            foreach (var el in Elements)
+            {
+                var role = GetTemplateRole(el);
+                if (role != null && matchedRoles.Add(role) && templateByRole.TryGetValue(role, out var target))
+                {
+                    el.XMm = target.XMm;
+                    el.YMm = target.YMm;
+                    el.WidthMm = target.WidthMm;
+                    el.HeightMm = target.HeightMm;
+
+                    if (role == "metadata" &&
+                        (el.Text == "Scale: {scale}\nCRS: {crs}\nDate: {date}" ||
+                         el.Text == "Scale: {scale} | {crs} | {date}"))
+                    {
+                        el.Text = target.Text;
+                    }
+                }
+                else
+                {
+                    el.WidthMm = Math.Clamp(el.WidthMm * sx, 5.0, Math.Max(5.0, PageWidthMm - 2 * MarginMm));
+                    el.HeightMm = Math.Clamp(el.HeightMm * sy, 2.0, Math.Max(2.0, PageHeightMm - 2 * MarginMm));
+                    el.XMm = Math.Clamp(el.XMm * sx, 0.0, Math.Max(0.0, PageWidthMm - el.WidthMm));
+                    el.YMm = Math.Clamp(el.YMm * sy, 0.0, Math.Max(0.0, PageHeightMm - el.HeightMm));
+                }
+
+                RefreshElementVisual(el);
+            }
+
+            UpdateSelectionOverlay();
+            PopulatePropertyPanel();
+            if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+        }
+
+        private static string? GetTemplateRole(LayoutElementModel el) => el.Kind switch
+        {
+            LayoutItemKind.Rectangle when el.Name == "Page Neatline" => "neatline",
+            LayoutItemKind.MapFrame when el.Name == "Main Map Frame" => "map",
+            LayoutItemKind.Text when el.Name is "Map Title" or "Report Title" or "Floating Title" => "title",
+            LayoutItemKind.Text when el.Name is "Metadata Block" or "Map Info" => "metadata",
+            LayoutItemKind.Legend when el.Name is "Legend" or "Floating Legend" => "legend",
+            LayoutItemKind.ScaleBar when el.Name == "Scale Bar" => "scalebar",
+            LayoutItemKind.NorthArrow when el.Name == "North Arrow" => "northarrow",
+            _ => null
+        };
 
         private void TglActivateMap_Changed(object sender, RoutedEventArgs e)
         {
@@ -155,23 +229,70 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void CmbMapScale_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isUpdatingUi || !IsLoaded || !_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
+            if (_isUpdatingUi || !IsLoaded) return;
+            if (CmbMapScale.SelectedItem is ComboBoxItem item && item.Content is string text)
+            {
+                if (text == "Scale...")
+                {
+                    UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                    return;
+                }
+                ApplyMapScaleText(text);
+            }
+        }
+
+        private void CmbMapScale_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                ApplyMapScaleText(CmbMapScale.Text);
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                e.Handled = true;
+            }
+        }
+
+        private void CmbMapScale_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || !IsLoaded) return;
+            ApplyMapScaleText(CmbMapScale.Text);
+        }
+
+        private void ApplyMapScaleText(string? rawText)
+        {
+            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
+
             var mapFrame = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
             if (mapFrame?.LockMapExtent == true)
+            {
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                TxtStatusScale.Text = "Map Extent Locked (unlock in Properties to pan/zoom)";
+                return;
+            }
+
+            string cleaned = (rawText ?? "").Trim();
+            if (cleaned.StartsWith("1:", StringComparison.OrdinalIgnoreCase))
+                cleaned = cleaned[2..];
+            cleaned = cleaned.Replace(",", "").Replace(" ", "");
+
+            if (!double.TryParse(cleaned, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double denom) ||
+                denom < 1.0 || denom > 1_000_000_000.0)
             {
                 UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
                 return;
             }
 
-            if (CmbMapScale.SelectedItem is ComboBoxItem item && item.Content is string text && text.StartsWith("1:") &&
-                double.TryParse(text[2..].Replace(",", ""), out double denom) && _mapCenter != null)
-            {
-                double res = denom * 0.0254 / 96.0;
-                _mapResolution = res;
-                _mapWebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "syncCamera", center = _mapCenter, resolution = res }));
-                RefreshDynamicElements();
-                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
-            }
+            _mapCenter ??= _mainWindow.GetLastCameraState().Center;
+            if (_mapCenter == null) return;
+
+            double res = denom * 0.0254 / 96.0;
+            _mapResolution = res;
+            _mapWebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "syncCamera", center = _mapCenter, resolution = res }));
+            RefreshDynamicElements();
+            if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(400);
         }
 
         private void BtnAddText_Click(object sender, RoutedEventArgs e) => AddAndSelect(new LayoutElementModel

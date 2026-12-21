@@ -19,6 +19,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private PagePreset _pagePreset = PagePreset.All[0];
         private bool _isLandscape = true;
+        private string _currentTemplateName = "A4 Landscape Classic";
         private double _canvasZoom = 0.85;
         private bool _isUpdatingUi = false;
         private bool _isMapActivated = false;
@@ -146,6 +147,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void ApplyTemplate(string templateName)
         {
+            _currentTemplateName = templateName;
             _isUpdatingUi = true;
             if (templateName == "A3 Survey / Engineering")
             {

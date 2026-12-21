@@ -1,9 +1,11 @@
 // GeoStudio Core Map Engine Lifecycle & Viewport
+const IS_LAYOUT_MODE = new URLSearchParams(window.location.search).get('layoutMode') === '1';
+
 const mapView = new ol.View({
   center: ol.proj.fromLonLat([76.515, 24.762]),
   zoom: 5,
   maxZoom: 22,
-  constrainResolution: true,
+  constrainResolution: !IS_LAYOUT_MODE,
   smoothResolutionConstraint: false
 });
 
@@ -62,8 +64,6 @@ if (typeof pcCanvas !== 'undefined' && pcCanvas) {
   });
 }
 
-const IS_LAYOUT_MODE = new URLSearchParams(window.location.search).get('layoutMode') === '1';
-
 const map = new ol.Map({
   target: 'map',
   layers: [
@@ -89,7 +89,7 @@ const map = new ol.Map({
   }).extend([
     new ol.interaction.MouseWheelZoom({
       duration: 0,
-      constrainResolution: true,
+      constrainResolution: !IS_LAYOUT_MODE,
       timeout: 90
     })
   ])
