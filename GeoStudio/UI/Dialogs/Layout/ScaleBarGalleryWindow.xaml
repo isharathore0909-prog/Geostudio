@@ -1,0 +1,30 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Layout.ScaleBarGalleryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Choose Scale Bar Style"
+        Width="740" Height="660" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="#F8FAFC">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="16,12">
+            <StackPanel>
+                <TextBlock Text="Scale Bar Style Gallery" FontSize="15" FontWeight="Bold" Foreground="#0F172A"/>
+                <TextBlock Text="Select a cartographic scale bar design to apply to your map layout." FontSize="12" Foreground="#64748B" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,12">
+            <StackPanel x:Name="GalleryRoot"/>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="16,10">
+            <Button Content="Cancel" HorizontalAlignment="Right" Padding="16,6" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" IsCancel="True"/>
+        </Border>
+    </Grid>
+</Window>

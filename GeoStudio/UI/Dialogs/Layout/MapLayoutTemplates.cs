@@ -78,6 +78,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         Name = "Scale Bar",
                         XMm = sideX, YMm = pageHeightMm - m - 38,
                         WidthMm = 50, HeightMm = 14,
+                        FontSize = 8.5,
                         BackgroundHex = "#FFFFFF",
                         BorderThickness = 0
                     });
@@ -164,6 +165,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         Name = "Scale Bar",
                         XMm = rightColX, YMm = pageHeightMm - m - 30,
                         WidthMm = rightColW, HeightMm = 12,
+                        FontSize = 8.5,
                         BackgroundHex = "#FFFFFF",
                         BorderThickness = 0
                     });
@@ -222,6 +224,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         Name = "Scale Bar",
                         XMm = m + 6, YMm = pageHeightMm - m - 20,
                         WidthMm = 54, HeightMm = 14,
+                        FontSize = 8.5,
                         BackgroundHex = "#EBFFFFFF",
                         BorderHex = "#CBD5E1",
                         BorderThickness = 0.6

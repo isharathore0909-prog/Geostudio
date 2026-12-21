@@ -1,58 +1,17 @@
 <Window x:Class="GeoStudio.UI.Dialogs.Layout.MapLayoutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:local="clr-namespace:GeoStudio.UI.Dialogs.Layout"
         Title="GeoStudio — Map Layout Designer"
         Width="1480" Height="920" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Background="#EEF2F6">
     <Window.Resources>
-        <Style x:Key="RibbonBtn" TargetType="Button">
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="#1E293B"/>
-            <Setter Property="Padding" Value="8,4"/>
-            <Setter Property="Margin" Value="2,0"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style x:Key="RibbonToggle" TargetType="ToggleButton">
-            <Setter Property="Background" Value="#FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="#1E293B"/>
-            <Setter Property="Padding" Value="8,4"/>
-            <Setter Property="Margin" Value="2,0"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style x:Key="PrimaryBtn" TargetType="Button" BasedOn="{StaticResource RibbonBtn}">
-            <Setter Property="Background" Value="#0284C7"/>
-            <Setter Property="BorderBrush" Value="#0369A1"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
-        <Style x:Key="SectionLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#64748B"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,3,0,0"/>
-        </Style>
-        <Style x:Key="PropLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value=" #475569"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,2"/>
-        </Style>
-        <Style x:Key="PropBox" TargetType="TextBox">
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Padding" Value="5,3"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="#FFFFFF"/>
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="MapLayoutStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Window.Resources>
 
     <Grid>
@@ -65,7 +24,6 @@
         <!-- TOP ARCGIS-STYLE RIBBON BAR -->
         <Border Grid.Row="0" Background="{DynamicResource AppBgBrush}" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,6">
             <WrapPanel Orientation="Horizontal">
-                <!-- Group: Layout -->
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -86,7 +44,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Group: Map Frame -->
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -106,7 +63,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Group: Insert -->
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -121,7 +77,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Group: Arrange -->
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -136,7 +91,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Group: Share / Export -->
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="🖼 Export PNG/TIFF" Style="{StaticResource PrimaryBtn}" Click="BtnExportImage_Click"/>
@@ -195,7 +149,6 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Activation Banner -->
                 <Border x:Name="BannerActivated" Grid.Row="0" Visibility="Collapsed" Background="#0284C7" Padding="12,6">
                     <Grid>
                         <TextBlock Text="🎯 Map Frame Activated — Pan and zoom directly inside the map frame" Foreground="#FFFFFF" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -208,7 +161,6 @@
                         <Grid.LayoutTransform>
                             <ScaleTransform x:Name="PageScaleTransform" ScaleX="1.0" ScaleY="1.0"/>
                         </Grid.LayoutTransform>
-                        <!-- Paper Shadow & Sheet -->
                         <Grid>
                             <Border Background="#FFFFFF" IsHitTestVisible="False">
                                 <Border.Effect>
@@ -228,205 +180,10 @@
             </Grid>
 
             <!-- RIGHT DOCK: FORMAT / ELEMENT PROPERTIES -->
-            <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1,0,0,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Grid.Row="0" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="10,7">
-                        <TextBlock x:Name="TxtFormatHeader" Text="FORMAT ELEMENT" FontSize="11" FontWeight="Bold" Foreground="#334155"/>
-                    </Border>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
-                        <StackPanel x:Name="PropertiesStack">
-                            <TextBlock x:Name="TxtNoSelection" Text="Select an item on the page or in Contents to format its properties, position, grids, or dynamic text." TextWrapping="Wrap" FontSize="11.5" Foreground="#64748B" Margin="0,4,0,10"/>
-
-                            <!-- Common: Name & Geometry -->
-                            <StackPanel x:Name="PanelCommonProps" Visibility="Collapsed">
-                                <TextBlock Text="Element Name" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropName" Style="{StaticResource PropBox}" TextChanged="PropCommon_Changed" Margin="0,0,0,8"/>
-
-                                <TextBlock Text="Position &amp; Size (mm)" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,4"/>
-                                <Grid Margin="0,0,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <StackPanel Grid.Row="0" Grid.Column="0">
-                                        <TextBlock Text="X (mm)" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropX" Style="{StaticResource PropBox}" LostFocus="PropGeometry_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="0" Grid.Column="2">
-                                        <TextBlock Text="Y (mm)" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropY" Style="{StaticResource PropBox}" LostFocus="PropGeometry_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,4,0,0">
-                                        <TextBlock Text="Width (mm)" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropW" Style="{StaticResource PropBox}" LostFocus="PropGeometry_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,4,0,0">
-                                        <TextBlock Text="Height (mm)" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropH" Style="{StaticResource PropBox}" LostFocus="PropGeometry_LostFocus"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <Grid Margin="0,0,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Border Width" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropBorderWidth" Style="{StaticResource PropBox}" LostFocus="PropAppearance_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Border Color" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropBorderColor" Style="{StaticResource PropBox}" LostFocus="PropAppearance_LostFocus"/>
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-
-                            <!-- Map Frame Properties -->
-                            <StackPanel x:Name="PanelMapFrameProps" Visibility="Collapsed">
-                                <Separator Margin="0,4,0,8"/>
-                                <TextBlock Text="Map Frame &amp; Grid / Graticule" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,6"/>
-                                <CheckBox x:Name="PropLockExtent" Content="Lock Map Extent" FontSize="11.5" Margin="0,0,0,8" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
-
-                                <TextBlock Text="Grid / Graticule Type" Style="{StaticResource PropLabel}"/>
-                                <ComboBox x:Name="PropGridStyle" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropMapFrame_Changed">
-                                    <ComboBoxItem Content="None"/>
-                                    <ComboBoxItem Content="Lat/Lon Graticule"/>
-                                    <ComboBoxItem Content="Metric Grid"/>
-                                </ComboBox>
-                                <TextBlock Text="Grid Interval (° or m)" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropGridInterval" Style="{StaticResource PropBox}" Margin="0,0,0,6" LostFocus="PropMapFrame_Changed"/>
-                                <CheckBox x:Name="PropShowGridLines" Content="Show Gridlines" FontSize="11.5" Margin="0,2" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
-                                <CheckBox x:Name="PropShowGridLabels" Content="Show Coordinate Labels" FontSize="11.5" Margin="0,2,0,8" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
-                            </StackPanel>
-
-                            <!-- Text & Dynamic Text Properties -->
-                            <StackPanel x:Name="PanelTextProps" Visibility="Collapsed">
-                                <Separator Margin="0,4,0,8"/>
-                                <TextBlock Text="Text &amp; Dynamic Tokens" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
-                                <TextBox x:Name="PropText" Style="{StaticResource PropBox}" AcceptsReturn="True" Height="64" TextWrapping="Wrap" TextChanged="PropText_Changed"/>
-                                <WrapPanel Margin="0,6,0,6">
-                                    <Button Content="+ {title}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{title}"/>
-                                    <Button Content="+ {scale}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{scale}"/>
-                                    <Button Content="+ {date}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{date}"/>
-                                    <Button Content="+ {crs}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{crs}"/>
-                                    <Button Content="+ {extent}" Style="{StaticResource RibbonBtn}" Click="BtnInsertToken_Click" Tag="{}{extent}"/>
-                                </WrapPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Font Size" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropFontSize" Style="{StaticResource PropBox}" LostFocus="PropTextAppearance_LostFocus"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="PropBold" Grid.Column="2" Content="Bold" VerticalAlignment="Bottom" Margin="0,0,0,4" Checked="PropText_Changed" Unchecked="PropText_Changed"/>
-                                </Grid>
-                            </StackPanel>
-
-                            <!-- Scale Bar Properties -->
-                            <StackPanel x:Name="PanelScaleBarProps" Visibility="Collapsed">
-                                <Separator Margin="0,4,0,8"/>
-                                <TextBlock Text="Scale Bar" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
-                                <TextBlock Text="Style" Style="{StaticResource PropLabel}"/>
-                                <ComboBox x:Name="PropScaleStyle" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropScaleBar_Changed">
-                                    <ComboBoxItem Content="Alternating"/>
-                                    <ComboBoxItem Content="Single Line"/>
-                                    <ComboBoxItem Content="Double"/>
-                                </ComboBox>
-                                <TextBlock Text="Units" Style="{StaticResource PropLabel}"/>
-                                <ComboBox x:Name="PropScaleUnits" FontSize="11.5" SelectionChanged="PropScaleBar_Changed">
-                                    <ComboBoxItem Content="km"/>
-                                    <ComboBoxItem Content="m"/>
-                                    <ComboBoxItem Content="mi"/>
-                                </ComboBox>
-                            </StackPanel>
-
-                            <!-- North Arrow Properties -->
-                            <StackPanel x:Name="PanelNorthArrowProps" Visibility="Collapsed">
-                                <Separator Margin="0,4,0,8"/>
-                                <TextBlock Text="North Arrow Style" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
-                                <ComboBox x:Name="PropNorthStyle" FontSize="11.5" SelectionChanged="PropNorthArrow_Changed">
-                                    <ComboBoxItem Content="Classic Compass"/>
-                                    <ComboBoxItem Content="Modern Arrow"/>
-                                    <ComboBoxItem Content="Minimalist N"/>
-                                </ComboBox>
-                            </StackPanel>
-
-                            <!-- Legend Properties -->
-                            <StackPanel x:Name="PanelLegendProps" Visibility="Collapsed">
-                                <Separator Margin="0,4,0,8"/>
-                                <TextBlock Text="Legend" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,6"/>
-
-                                <TextBlock Text="Legend Title" Style="{StaticResource PropLabel}"/>
-                                <TextBox x:Name="PropLegendTitle" Style="{StaticResource PropBox}" Margin="0,0,0,4" TextChanged="PropLegendTitle_Changed"/>
-                                <CheckBox x:Name="PropLegendShowTitle" Content="Show Legend Title" FontSize="11.5" Margin="0,2,0,6" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
-
-                                <Grid Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Font Size" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropLegendFontSize" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Columns" Style="{StaticResource PropLabel}"/>
-                                        <ComboBox x:Name="PropLegendColumns" FontSize="11.5" SelectionChanged="PropLegend_Changed">
-                                            <ComboBoxItem Content="1 Column"/>
-                                            <ComboBoxItem Content="2 Columns"/>
-                                            <ComboBoxItem Content="3 Columns"/>
-                                        </ComboBox>
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="Patch Shape" Style="{StaticResource PropLabel}"/>
-                                <ComboBox x:Name="PropLegendPatchShape" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropLegend_Changed">
-                                    <ComboBoxItem Content="Rounded"/>
-                                    <ComboBoxItem Content="Rectangle"/>
-                                    <ComboBoxItem Content="Circle"/>
-                                </ComboBox>
-
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Background" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropLegendBgColor" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Text Color" Style="{StaticResource PropLabel}"/>
-                                        <TextBox x:Name="PropLegendFgColor" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <CheckBox x:Name="PropLegendAutoSync" Content="Auto-sync visible layers from Main Map" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
-                                <CheckBox x:Name="PropLegendShowRamp" Content="Show elevation color ramp" FontSize="11.5" IsChecked="True" Margin="0,0,0,8" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
-
-                                <TextBlock Text="Legend Items (Toggle &amp; Rename)" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,4"/>
-                                <StackPanel x:Name="PanelLegendLayers"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+            <local:MapLayoutPropertiesPanel x:Name="PropsPanel" Grid.Column="2"
+                ElementVisualChanged="PropsPanel_ElementVisualChanged"
+                ElementGeometryChanged="PropsPanel_ElementGeometryChanged"
+                MapGridChanged="PropsPanel_MapGridChanged"/>
         </Grid>
 
         <!-- BOTTOM STATUS BAR -->

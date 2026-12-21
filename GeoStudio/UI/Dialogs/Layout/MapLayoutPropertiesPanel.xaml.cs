@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using GeoStudio.Models;
+
+namespace GeoStudio.UI.Dialogs.Layout
+{
+    public partial class MapLayoutPropertiesPanel : UserControl
+    {
+        private LayoutElementModel? _selectedElement;
+        private IReadOnlyList<LayerItem> _layers = Array.Empty<LayerItem>();
+        private bool _isUpdatingUi;
+
+        public event Action<LayoutElementModel>? ElementVisualChanged;
+        public event Action<LayoutElementModel>? ElementGeometryChanged;
+        public event Action<LayoutElementModel>? MapGridChanged;
+
+        public MapLayoutPropertiesPanel() => InitializeComponent();
+
+        public void Populate(LayoutElementModel? selected, IEnumerable<LayerItem> layers)
+        {
+            _selectedElement = selected;
+            _layers = layers.ToList();
+            _isUpdatingUi = true;
+
+            bool hasSel = selected != null;
+            TxtNoSelection.Visibility = hasSel ? Visibility.Collapsed : Visibility.Visible;
+            PanelCommonProps.Visibility = hasSel ? Visibility.Visible : Visibility.Collapsed;
+            PanelMapFrameProps.Visibility = selected?.Kind == LayoutItemKind.MapFrame ? Visibility.Visible : Visibility.Collapsed;
+            PanelTextProps.Visibility = selected?.Kind == LayoutItemKind.Text ? Visibility.Visible : Visibility.Collapsed;
+            PanelScaleBarProps.Visibility = selected?.Kind == LayoutItemKind.ScaleBar ? Visibility.Visible : Visibility.Collapsed;
+            PanelNorthArrowProps.Visibility = selected?.Kind == LayoutItemKind.NorthArrow ? Visibility.Visible : Visibility.Collapsed;
+            PanelLegendProps.Visibility = selected?.Kind == LayoutItemKind.Legend ? Visibility.Visible : Visibility.Collapsed;
+
+            if (selected != null)
+            {
+                TxtFormatHeader.Text = $"FORMAT — {selected.Name.ToUpperInvariant()}";
+                PropName.Text = selected.Name;
+                PropX.Text = selected.XMm.ToString("0.0");
+                PropY.Text = selected.YMm.ToString("0.0");
+                PropW.Text = selected.WidthMm.ToString("0.0");
+                PropH.Text = selected.HeightMm.ToString("0.0");
+                PropBorderWidth.Text = selected.BorderThickness.ToString("0.0");
+                PropBorderColor.Text = selected.BorderHex;
+
+                PropLockExtent.IsChecked = selected.LockMapExtent;
+                PropGridStyle.SelectedIndex = (int)selected.GridStyle;
+                PropGridInterval.Text = selected.GridInterval.ToString("0.####");
+                PropShowGridLines.IsChecked = selected.ShowGridLines;
+                PropShowGridLabels.IsChecked = selected.ShowGridLabels;
+
+                PropText.Text = selected.Text;
+                PropFontSize.Text = selected.FontSize.ToString("0.#");
+                PropBold.IsChecked = selected.IsBold;
+
+                UpdateScaleStylePreview(selected.ScaleBarStyle);
+                PropScaleUnits.SelectedIndex = selected.ScaleBarUnits switch
+                {
+                    "m" => 1,
+                    "mi" => 2,
+                    "ft" => 3,
+                    "yd" => 4,
+                    _ => 0
+                };
+                PropScaleUnitPos.SelectedIndex = (int)selected.ScaleBarUnitPosition;
+                PropScaleDivisions.Text = selected.ScaleBarDivisions.ToString();
+                PropScaleSubdivisions.Text = selected.ScaleBarSubdivisions.ToString();
+                PropScaleSubdivBeforeZero.IsChecked = selected.ScaleBarSubdivisionsBeforeZero;
+                PropScaleLabelPos.SelectedIndex = (int)selected.ScaleBarLabelPosition;
+                PropScaleLabelFreq.SelectedIndex = (int)selected.ScaleBarLabelFrequency;
+                PropScaleBarHeight.Text = selected.ScaleBarBarHeight.ToString("0.#");
+                PropScaleFontSize.Text = selected.FontSize.ToString("0.#");
+                PropScaleFgColor.Text = selected.ForegroundHex;
+                PropScaleShowRatio.IsChecked = selected.ShowScaleBarRatio;
+
+                PropNorthStyle.SelectedIndex = (int)selected.NorthArrowStyle;
+                PropLegendTitle.Text = selected.Text;
+                PropLegendShowTitle.IsChecked = selected.ShowLegendTitle;
+                PropLegendFontSize.Text = selected.FontSize.ToString("0.#");
+                PropLegendColumns.SelectedIndex = Math.Clamp(selected.LegendColumns - 1, 0, 2);
+                PropLegendPatchShape.SelectedIndex = (int)selected.LegendPatchShape;
+                PropLegendBgColor.Text = selected.BackgroundHex;
+                PropLegendFgColor.Text = selected.ForegroundHex;
+                PropLegendAutoSync.IsChecked = selected.SyncLegendToMainMap;
+                PropLegendShowRamp.IsChecked = selected.ShowElevationRamp;
+
+                if (selected.Kind == LayoutItemKind.Legend)
+                    PopulateLegendLayerControls(selected, _layers);
+            }
+            else
+            {
+                TxtFormatHeader.Text = "FORMAT ELEMENT";
+            }
+
+            _isUpdatingUi = false;
+        }
+
+        public void PopulateLegendLayerControls(LayoutElementModel legendModel, IEnumerable<LayerItem> allLayers)
+        {
+            _layers = allLayers.ToList();
+            PanelLegendLayers.Children.Clear();
+            var layers = (legendModel.SyncLegendToMainMap ? _layers.Where(l => l.IsVisible) : _layers).ToList();
+
+            if (layers.Count == 0)
+            {
+                PanelLegendLayers.Children.Add(new TextBlock
+                {
+                    Text = "(No layers available)",
+                    FontSize = 11,
+                    FontStyle = FontStyles.Italic,
+                    Foreground = MapLayoutElementRenderer.ColorBrush(100, 116, 139)
+                });
+                return;
+            }
+
+            foreach (var layer in layers)
+            {
+                var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                string layerId = layer.Id;
+                var cb = new CheckBox
+                {
+                    IsChecked = !legendModel.ExcludedLegendLayerIds.Contains(layerId),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    ToolTip = "Include layer in legend"
+                };
+                cb.Checked += (_, _) => { legendModel.ExcludedLegendLayerIds.Remove(layerId); ElementVisualChanged?.Invoke(legendModel); };
+                cb.Unchecked += (_, _) => { legendModel.ExcludedLegendLayerIds.Add(layerId); ElementVisualChanged?.Invoke(legendModel); };
+                Grid.SetColumn(cb, 0);
+                row.Children.Add(cb);
+
+                string currentLabel = legendModel.LegendLabelOverrides.TryGetValue(layerId, out var ov) && !string.IsNullOrWhiteSpace(ov)
+                    ? ov : layer.Name;
+                var tb = new TextBox
+                {
+                    Text = currentLabel,
+                    FontSize = 11,
+                    Padding = new Thickness(4, 2, 4, 2),
+                    BorderBrush = MapLayoutElementRenderer.ColorBrush(203, 213, 225),
+                    BorderThickness = new Thickness(1),
+                    ToolTip = "Custom legend label (clear to reset)"
+                };
+                string defaultName = layer.Name;
+                tb.LostFocus += (_, _) =>
+                {
+                    string val = tb.Text.Trim();
+                    if (string.IsNullOrEmpty(val) || val == defaultName) { legendModel.LegendLabelOverrides.Remove(layerId); tb.Text = defaultName; }
+                    else legendModel.LegendLabelOverrides[layerId] = val;
+                    ElementVisualChanged?.Invoke(legendModel);
+                };
+                Grid.SetColumn(tb, 1);
+                row.Children.Add(tb);
+                PanelLegendLayers.Children.Add(row);
+            }
+        }
+
+        private void PropCommon_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (!_isUpdatingUi && _selectedElement != null) _selectedElement.Name = PropName.Text;
+        }
+
+        private void PropGeometry_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement == null) return;
+            if (double.TryParse(PropX.Text, out double x)) _selectedElement.XMm = x;
+            if (double.TryParse(PropY.Text, out double y)) _selectedElement.YMm = y;
+            if (double.TryParse(PropW.Text, out double w)) _selectedElement.WidthMm = w;
+            if (double.TryParse(PropH.Text, out double h)) _selectedElement.HeightMm = h;
+            ElementGeometryChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropAppearance_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement == null) return;
+            if (double.TryParse(PropBorderWidth.Text, out double bw)) _selectedElement.BorderThickness = bw;
+            _selectedElement.BorderHex = PropBorderColor.Text.Trim();
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropMapFrame_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.MapFrame) return;
+            _selectedElement.LockMapExtent = PropLockExtent.IsChecked == true;
+            _selectedElement.GridStyle = (MapGridStyle)Math.Max(0, PropGridStyle.SelectedIndex);
+            if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0) _selectedElement.GridInterval = interval;
+            _selectedElement.ShowGridLines = PropShowGridLines.IsChecked == true;
+            _selectedElement.ShowGridLabels = PropShowGridLabels.IsChecked == true;
+            MapGridChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropText_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Text) return;
+            _selectedElement.Text = PropText.Text;
+            _selectedElement.IsBold = PropBold.IsChecked == true;
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropTextAppearance_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Text) return;
+            if (double.TryParse(PropFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void BtnInsertToken_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedElement?.Kind == LayoutItemKind.Text && sender is Button btn && btn.Tag is string token)
+                PropText.Text = (PropText.Text + " " + token).Trim();
+        }
+
+        private void UpdateScaleStylePreview(ScaleBarStyle style)
+        {
+            TxtScaleStyleName.Text = ScaleBarGalleryWindow.GetStyleDisplayName(style);
+            ScaleStylePreviewHost.Child = ScaleBarGalleryWindow.BuildStylePreview(style, 6, 8);
+        }
+
+        private void BtnOpenScaleGallery_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedElement?.Kind != LayoutItemKind.ScaleBar) return;
+            var dlg = new ScaleBarGalleryWindow(_selectedElement.ScaleBarStyle)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                _selectedElement.ScaleBarStyle = dlg.SelectedStyle;
+                UpdateScaleStylePreview(dlg.SelectedStyle);
+                ElementVisualChanged?.Invoke(_selectedElement);
+            }
+        }
+
+        private void PropScaleBar_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.ScaleBar) return;
+            _selectedElement.ScaleBarUnits = (PropScaleUnits.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "km";
+            _selectedElement.ScaleBarUnitPosition = (ScaleBarUnitPosition)Math.Max(0, PropScaleUnitPos.SelectedIndex);
+            _selectedElement.ScaleBarLabelPosition = (ScaleBarLabelPosition)Math.Max(0, PropScaleLabelPos.SelectedIndex);
+            _selectedElement.ScaleBarLabelFrequency = (ScaleBarLabelFrequency)Math.Max(0, PropScaleLabelFreq.SelectedIndex);
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropScaleBarCheck_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.ScaleBar) return;
+            _selectedElement.ScaleBarSubdivisionsBeforeZero = PropScaleSubdivBeforeZero.IsChecked == true;
+            _selectedElement.ShowScaleBarRatio = PropScaleShowRatio.IsChecked == true;
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropScaleBarNumeric_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.ScaleBar) return;
+            if (int.TryParse(PropScaleDivisions.Text, out int divs)) _selectedElement.ScaleBarDivisions = divs;
+            if (int.TryParse(PropScaleSubdivisions.Text, out int subdivs)) _selectedElement.ScaleBarSubdivisions = subdivs;
+            if (double.TryParse(PropScaleBarHeight.Text, out double bh)) _selectedElement.ScaleBarBarHeight = bh;
+            if (double.TryParse(PropScaleFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
+            if (!string.IsNullOrWhiteSpace(PropScaleFgColor.Text)) _selectedElement.ForegroundHex = PropScaleFgColor.Text.Trim();
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropNorthArrow_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.NorthArrow) return;
+            _selectedElement.NorthArrowStyle = (NorthArrowStyle)Math.Max(0, PropNorthStyle.SelectedIndex);
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropLegend_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            _selectedElement.ShowLegendTitle = PropLegendShowTitle.IsChecked == true;
+            _selectedElement.LegendColumns = Math.Max(1, PropLegendColumns.SelectedIndex + 1);
+            _selectedElement.LegendPatchShape = (LegendPatchShape)Math.Max(0, PropLegendPatchShape.SelectedIndex);
+            _selectedElement.SyncLegendToMainMap = PropLegendAutoSync.IsChecked == true;
+            _selectedElement.ShowElevationRamp = PropLegendShowRamp.IsChecked == true;
+            PopulateLegendLayerControls(_selectedElement, _layers);
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropLegendTitle_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            _selectedElement.Text = PropLegendTitle.Text;
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropLegendAppearance_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
+            if (double.TryParse(PropLegendFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
+            if (!string.IsNullOrWhiteSpace(PropLegendBgColor.Text)) _selectedElement.BackgroundHex = PropLegendBgColor.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(PropLegendFgColor.Text)) _selectedElement.ForegroundHex = PropLegendFgColor.Text.Trim();
+            ElementVisualChanged?.Invoke(_selectedElement);
+        }
+    }
+}

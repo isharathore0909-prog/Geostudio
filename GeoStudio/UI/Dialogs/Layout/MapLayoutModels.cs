@@ -35,7 +35,42 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         Alternating,
         SingleLine,
-        Double
+        Double,
+        Hollow,
+        SteppedLine,
+        TickedLine,
+        SingleBar,
+        SubdividedBar,
+        GraduatedBar,
+        GraduatedLine,
+        EndpointLine,
+        RulerScale,
+        DoubleLine,
+        Hatching,
+        Gradient,
+        Multicolor,
+        Circular,
+        Vertical
+    }
+
+    public enum ScaleBarLabelFrequency
+    {
+        AllDivisions,
+        EndsAndMidpoint,
+        EndsOnly
+    }
+
+    public enum ScaleBarLabelPosition
+    {
+        Below,
+        Above
+    }
+
+    public enum ScaleBarUnitPosition
+    {
+        AfterLastLabel,
+        BelowCenter,
+        AboveCenter
     }
 
     public enum LegendPatchShape
@@ -80,6 +115,14 @@ namespace GeoStudio.UI.Dialogs.Layout
         private NorthArrowStyle _northArrowStyle = NorthArrowStyle.Classic;
         private ScaleBarStyle _scaleBarStyle = ScaleBarStyle.Alternating;
         private string _scaleBarUnits = "km";
+        private int _scaleBarDivisions = 4;
+        private int _scaleBarSubdivisions = 2;
+        private bool _scaleBarSubdivisionsBeforeZero = false;
+        private ScaleBarLabelFrequency _scaleBarLabelFrequency = ScaleBarLabelFrequency.AllDivisions;
+        private ScaleBarLabelPosition _scaleBarLabelPosition = ScaleBarLabelPosition.Below;
+        private ScaleBarUnitPosition _scaleBarUnitPosition = ScaleBarUnitPosition.AfterLastLabel;
+        private double _scaleBarBarHeight = 6.0;
+        private bool _showScaleBarRatio = false;
         private string _imagePath = "";
         private bool _syncLegendToMainMap = true;
         private bool _showLegendTitle = true;
@@ -116,6 +159,14 @@ namespace GeoStudio.UI.Dialogs.Layout
         public NorthArrowStyle NorthArrowStyle { get => _northArrowStyle; set => SetField(ref _northArrowStyle, value); }
         public ScaleBarStyle ScaleBarStyle { get => _scaleBarStyle; set => SetField(ref _scaleBarStyle, value); }
         public string ScaleBarUnits { get => _scaleBarUnits; set => SetField(ref _scaleBarUnits, value); }
+        public int ScaleBarDivisions { get => _scaleBarDivisions; set => SetField(ref _scaleBarDivisions, Math.Clamp(value, 1, 10)); }
+        public int ScaleBarSubdivisions { get => _scaleBarSubdivisions; set => SetField(ref _scaleBarSubdivisions, Math.Clamp(value, 0, 10)); }
+        public bool ScaleBarSubdivisionsBeforeZero { get => _scaleBarSubdivisionsBeforeZero; set => SetField(ref _scaleBarSubdivisionsBeforeZero, value); }
+        public ScaleBarLabelFrequency ScaleBarLabelFrequency { get => _scaleBarLabelFrequency; set => SetField(ref _scaleBarLabelFrequency, value); }
+        public ScaleBarLabelPosition ScaleBarLabelPosition { get => _scaleBarLabelPosition; set => SetField(ref _scaleBarLabelPosition, value); }
+        public ScaleBarUnitPosition ScaleBarUnitPosition { get => _scaleBarUnitPosition; set => SetField(ref _scaleBarUnitPosition, value); }
+        public double ScaleBarBarHeight { get => _scaleBarBarHeight; set => SetField(ref _scaleBarBarHeight, Math.Clamp(value, 2.0, 18.0)); }
+        public bool ShowScaleBarRatio { get => _showScaleBarRatio; set => SetField(ref _showScaleBarRatio, value); }
         public string ImagePath { get => _imagePath; set => SetField(ref _imagePath, value); }
         public bool SyncLegendToMainMap { get => _syncLegendToMainMap; set => SetField(ref _syncLegendToMainMap, value); }
         public bool ShowLegendTitle { get => _showLegendTitle; set => SetField(ref _showLegendTitle, value); }

@@ -6,148 +6,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using GeoStudio.Models;
 
 namespace GeoStudio.UI.Dialogs.Layout
 {
-    internal static class MapLayoutElementRenderer
+    internal static partial class MapLayoutElementRenderer
     {
         internal const double MmToPx = 96.0 / 25.4;
-
-        public static Canvas BuildMapGridOverlay(LayoutElementModel model, double[]? mapCenter, double? mapResolution)
-        {
-            var gridCanvas = new Canvas { ClipToBounds = true };
-            if (model.GridStyle == MapGridStyle.None) return gridCanvas;
-
-            double w = model.WidthMm * MmToPx;
-            double h = model.HeightMm * MmToPx;
-            const int divisions = 4;
-            var lineBrush = new SolidColorBrush(Color.FromArgb(110, 30, 41, 59));
-            var labelBrush = ColorBrush(15, 23, 42);
-
-            double res = mapResolution ?? 150.0;
-            double cx = mapCenter != null && mapCenter.Length >= 2 ? mapCenter[0] : 8500000;
-            double cy = mapCenter != null && mapCenter.Length >= 2 ? mapCenter[1] : 2500000;
-            double halfW = (w * 0.5) * res;
-            double halfH = (h * 0.5) * res;
-
-            var dash = model.GridStyle == MapGridStyle.Graticule ? new DoubleCollection { 4, 3 } : null;
-            var labelBg = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
-
-            if (model.GridStyle == MapGridStyle.Graticule)
-            {
-                double lonMin = MercatorToLon(cx - halfW);
-                double lonMax = MercatorToLon(cx + halfW);
-                double latMin = MercatorToLat(cy - halfH);
-                double latMax = MercatorToLat(cy + halfH);
-                double step = model.GridInterval;
-
-                if (step > 0 && (lonMax - lonMin) / step is >= 1 and <= 16 && (latMax - latMin) / step is >= 1 and <= 16)
-                {
-                    for (double lon = Math.Ceiling(lonMin / step) * step; lon < lonMax; lon += step)
-                    {
-                        double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
-                        if (xPx <= 2 || xPx >= w - 2) continue;
-                        if (model.ShowGridLines)
-                            gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-                        if (model.ShowGridLabels)
-                        {
-                            var lbl = new TextBlock { Text = FormatLon(lon), FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                            Canvas.SetLeft(lbl, xPx - 18);
-                            Canvas.SetTop(lbl, 2);
-                            gridCanvas.Children.Add(lbl);
-                        }
-                    }
-
-                    for (double lat = Math.Ceiling(latMin / step) * step; lat < latMax; lat += step)
-                    {
-                        double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
-                        if (yPx <= 2 || yPx >= h - 2) continue;
-                        if (model.ShowGridLines)
-                            gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-                        if (model.ShowGridLabels)
-                        {
-                            var lbl = new TextBlock { Text = FormatLat(lat), FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                            Canvas.SetLeft(lbl, 2);
-                            Canvas.SetTop(lbl, yPx - 6);
-                            gridCanvas.Children.Add(lbl);
-                        }
-                    }
-                    return gridCanvas;
-                }
-            }
-            else if (model.GridStyle == MapGridStyle.MetricGrid && model.GridInterval > 1 && (2 * halfW) / model.GridInterval is >= 1 and <= 16)
-            {
-                double xMin = cx - halfW, xMax = cx + halfW;
-                double yMin = cy - halfH, yMax = cy + halfH;
-                double step = model.GridInterval;
-
-                for (double wx = Math.Ceiling(xMin / step) * step; wx < xMax; wx += step)
-                {
-                    double xPx = ((wx - xMin) / Math.Max(1e-6, xMax - xMin)) * w;
-                    if (xPx <= 2 || xPx >= w - 2) continue;
-                    if (model.ShowGridLines)
-                        gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7 });
-                    if (model.ShowGridLabels)
-                    {
-                        var lbl = new TextBlock { Text = $"{wx:0}m", FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                        Canvas.SetLeft(lbl, xPx - 18);
-                        Canvas.SetTop(lbl, 2);
-                        gridCanvas.Children.Add(lbl);
-                    }
-                }
-                for (double wy = Math.Ceiling(yMin / step) * step; wy < yMax; wy += step)
-                {
-                    double yPx = ((yMax - wy) / Math.Max(1e-6, yMax - yMin)) * h;
-                    if (yPx <= 2 || yPx >= h - 2) continue;
-                    if (model.ShowGridLines)
-                        gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7 });
-                    if (model.ShowGridLabels)
-                    {
-                        var lbl = new TextBlock { Text = $"{wy:0}m", FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                        Canvas.SetLeft(lbl, 2);
-                        Canvas.SetTop(lbl, yPx - 6);
-                        gridCanvas.Children.Add(lbl);
-                    }
-                }
-                return gridCanvas;
-            }
-
-            for (int i = 1; i < divisions; i++)
-            {
-                double frac = (double)i / divisions;
-                double xPx = w * frac;
-                double yPx = h * frac;
-
-                if (model.ShowGridLines)
-                {
-                    gridCanvas.Children.Add(new Line { X1 = xPx, Y1 = 0, X2 = xPx, Y2 = h, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-                    gridCanvas.Children.Add(new Line { X1 = 0, Y1 = yPx, X2 = w, Y2 = yPx, Stroke = lineBrush, StrokeThickness = 0.7, StrokeDashArray = dash });
-                }
-
-                if (model.ShowGridLabels)
-                {
-                    double wx = (cx - halfW) + (2 * halfW * frac);
-                    double wy = (cy + halfH) - (2 * halfH * frac);
-
-                    string xLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLon(MercatorToLon(wx)) : $"{wx:0}m";
-                    string yLabel = model.GridStyle == MapGridStyle.Graticule ? FormatLat(MercatorToLat(wy)) : $"{wy:0}m";
-
-                    var topLbl = new TextBlock { Text = xLabel, FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                    Canvas.SetLeft(topLbl, xPx - 18);
-                    Canvas.SetTop(topLbl, 2);
-                    gridCanvas.Children.Add(topLbl);
-
-                    var leftLbl = new TextBlock { Text = yLabel, FontSize = 8.5, Foreground = labelBrush, Background = labelBg, Padding = new Thickness(2, 0, 2, 0) };
-                    Canvas.SetLeft(leftLbl, 2);
-                    Canvas.SetTop(leftLbl, yPx - 6);
-                    gridCanvas.Children.Add(leftLbl);
-                }
-            }
-
-            return gridCanvas;
-        }
 
         public static FrameworkElement BuildTextVisual(LayoutElementModel model, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution)
         {
@@ -299,55 +164,6 @@ namespace GeoStudio.UI.Dialogs.Layout
                 BorderThickness = new Thickness(model.BorderThickness),
                 ClipToBounds = true,
                 Child = outer
-            };
-        }
-
-        public static FrameworkElement BuildScaleBarVisual(LayoutElementModel model, double? mapResolution)
-        {
-            double barWidthPx = Math.Max(60, model.WidthMm * MmToPx - 24);
-            double res = mapResolution ?? 100.0;
-            double groundMeters = barWidthPx * res;
-
-            double displayVal = model.ScaleBarUnits == "km" ? groundMeters / 1000.0
-                : (model.ScaleBarUnits == "mi" ? groundMeters / 1609.344 : groundMeters);
-            double niceTotal = NiceRound(Math.Max(0.1, displayVal));
-            double actualBarPx = Math.Clamp(barWidthPx * (niceTotal / Math.Max(0.001, displayVal)), 40, barWidthPx);
-
-            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var barGrid = new Grid { Width = actualBarPx, Height = 8, HorizontalAlignment = HorizontalAlignment.Left };
-            for (int i = 0; i < 4; i++) barGrid.ColumnDefinitions.Add(new ColumnDefinition());
-
-            for (int i = 0; i < 4; i++)
-            {
-                var seg = new Border
-                {
-                    BorderBrush = ColorBrush(15, 23, 42),
-                    BorderThickness = model.ScaleBarStyle == ScaleBarStyle.SingleLine
-                        ? new Thickness(i == 0 ? 1 : 0, 0, 1, 1.5)
-                        : new Thickness(0.8),
-                    Background = model.ScaleBarStyle == ScaleBarStyle.SingleLine
-                        ? Brushes.Transparent
-                        : (i % 2 == 0 ? ColorBrush(15, 23, 42) : Brushes.White)
-                };
-                Grid.SetColumn(seg, i);
-                barGrid.Children.Add(seg);
-            }
-
-            var labels = new Grid { Width = actualBarPx, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 0) };
-            labels.Children.Add(new TextBlock { Text = "0", FontSize = 8.5, Foreground = ColorBrush(15, 23, 42), HorizontalAlignment = HorizontalAlignment.Left });
-            labels.Children.Add(new TextBlock { Text = $"{niceTotal / 2:0.##}", FontSize = 8.5, Foreground = ColorBrush(15, 23, 42), HorizontalAlignment = HorizontalAlignment.Center });
-            labels.Children.Add(new TextBlock { Text = $"{niceTotal:0.##} {model.ScaleBarUnits}", FontSize = 8.5, FontWeight = FontWeights.SemiBold, Foreground = ColorBrush(15, 23, 42), HorizontalAlignment = HorizontalAlignment.Right });
-
-            stack.Children.Add(barGrid);
-            stack.Children.Add(labels);
-
-            return new Border
-            {
-                Background = ParseBrush(model.BackgroundHex, Colors.Transparent),
-                BorderBrush = ParseBrush(model.BorderHex, Colors.Transparent),
-                BorderThickness = new Thickness(model.BorderThickness),
-                Padding = new Thickness(6, 4, 6, 4),
-                Child = stack
             };
         }
 
