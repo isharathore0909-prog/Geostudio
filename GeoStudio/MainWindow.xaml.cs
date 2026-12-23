@@ -190,6 +190,23 @@ namespace GeoStudio
             return (name, _currentProjectPath, Layers.Count, crs, _isProjectDirty);
         }
 
+        internal string GetActiveProjectCrsDisplay()
+        {
+            string? raw = TxtCrs?.Text?.Replace("CRS:", "").Trim();
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                var primaryLayer = Layers.FirstOrDefault(l => l.IsVisible) ?? Layers.FirstOrDefault();
+                if (primaryLayer != null) return primaryLayer.CrsDisplay;
+                raw = "EPSG:4326";
+            }
+
+            string normalized = GeoStudio.Services.CrsService.NormalizeAuthorityId(raw);
+            string name = GeoStudio.Services.CrsService.ResolveCrsName(normalized);
+            return !string.IsNullOrWhiteSpace(name) && !string.Equals(name, normalized, StringComparison.OrdinalIgnoreCase)
+                ? $"{normalized} ({name})"
+                : normalized;
+        }
+
         private void CrsStatus_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             OpenSetProjectCrsDialog();

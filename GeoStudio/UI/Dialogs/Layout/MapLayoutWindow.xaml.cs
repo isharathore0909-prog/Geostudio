@@ -39,6 +39,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         private int _snapshotVersion = 0;
         private double[]? _mapCenter;
         private double? _mapResolution;
+        private string? _mapCrs;
 
         // Drag / Resize state
         private bool _isDragging = false;
@@ -81,6 +82,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var cam = _mainWindow.GetLastCameraState();
             _mapCenter = cam.Center;
             _mapResolution = cam.Resolution;
+            _mapCrs = _mainWindow.GetActiveProjectCrsDisplay();
 
             ApplyTemplate("A4 Landscape Classic");
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(FitPageToViewport));
@@ -118,6 +120,8 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         public void SyncFromMainMap()
         {
+            _mapCrs = _mainWindow.GetActiveProjectCrsDisplay();
+
             var mapFrame = Elements.FirstOrDefault(e => e.Kind == LayoutItemKind.MapFrame);
             if (mapFrame?.LockMapExtent == true)
             {

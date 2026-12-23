@@ -397,9 +397,30 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void PropMapFrame_Changed(object sender, RoutedEventArgs e)
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.MapFrame) return;
+            var oldStyle = _selectedElement.GridStyle;
+            var newStyle = (MapGridStyle)Math.Max(0, PropGridStyle.SelectedIndex);
             _selectedElement.LockMapExtent = PropLockExtent.IsChecked == true;
-            _selectedElement.GridStyle = (MapGridStyle)Math.Max(0, PropGridStyle.SelectedIndex);
-            if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0) _selectedElement.GridInterval = interval;
+            _selectedElement.GridStyle = newStyle;
+
+            if (newStyle != oldStyle)
+            {
+                if (newStyle == MapGridStyle.MetricGrid && _selectedElement.GridInterval < 10.0)
+                {
+                    _selectedElement.GridInterval = 1000.0;
+                }
+                else if (newStyle == MapGridStyle.Graticule && _selectedElement.GridInterval > 10.0)
+                {
+                    _selectedElement.GridInterval = 1.0;
+                }
+
+                _isUpdatingUi = true;
+                PropGridInterval.Text = _selectedElement.GridInterval.ToString("0.####");
+                _isUpdatingUi = false;
+            }
+            else if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0)
+            {
+                _selectedElement.GridInterval = interval;
+            }
             _selectedElement.ShowGridLines = PropShowGridLines.IsChecked == true;
             _selectedElement.ShowGridLabels = PropShowGridLabels.IsChecked == true;
             _selectedElement.GridLabelPosition = (GridLabelPosition)Math.Max(0, PropGridLabelPos.SelectedIndex);

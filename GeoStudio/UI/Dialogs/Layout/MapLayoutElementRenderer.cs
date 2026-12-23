@@ -14,7 +14,7 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         internal const double MmToPx = 96.0 / 25.4;
 
-        public static FrameworkElement BuildTextVisual(LayoutElementModel model, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution)
+        public static FrameworkElement BuildTextVisual(LayoutElementModel model, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution, string? mapCrs = null, Size? mapFrameSizeMm = null)
         {
             bool hasBox = model.BorderThickness > 0 || !string.Equals(model.BackgroundHex, "#00FFFFFF", StringComparison.OrdinalIgnoreCase);
             return new Border
@@ -26,7 +26,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 ClipToBounds = true,
                 Child = new TextBlock
                 {
-                    Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution, model.Language),
+                    Text = ResolveDynamicTokens(model.Text, layers, mapCenter, mapResolution, model.Language, mapCrs, mapFrameSizeMm),
                     FontFamily = ParseFontFamily(model.FontFamilyName),
                     FontSize = model.FontSize,
                     FontWeight = model.IsBold ? FontWeights.Bold : FontWeights.Normal,
@@ -50,21 +50,47 @@ namespace GeoStudio.UI.Dialogs.Layout
         public static double ComputeScaleDenominator(double? mapResolution)
             => mapResolution.HasValue ? mapResolution.Value * 96.0 / 0.0254 : 0;
 
-        public static string ResolveDynamicTokens(string raw, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution, LayoutLanguage lang = LayoutLanguage.English)
+        public static string ResolveDynamicTokens(string raw, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution, LayoutLanguage lang = LayoutLanguage.English, string? mapCrs = null, Size? mapFrameSizeMm = null)
         {
             if (string.IsNullOrEmpty(raw)) return "";
             double scaleDenom = ComputeScaleDenominator(mapResolution);
             string scaleStr = scaleDenom > 0 ? $"1:{scaleDenom:N0}" : (lang == LayoutLanguage.Hindi ? "स्वतः" : "Auto");
             string title = layers.FirstOrDefault()?.Name ?? "GeoStudio Cartographic Map";
-            string extentStr = mapCenter != null && mapCenter.Length >= 2
-                ? $"{MercatorToLon(mapCenter[0]):0.000}°, {MercatorToLat(mapCenter[1]):0.000}°"
-                : (lang == LayoutLanguage.Hindi ? "वैश्विक" : "Global");
+
+            string crsStr = !string.IsNullOrWhiteSpace(mapCrs)
+                ? mapCrs
+                : (layers.FirstOrDefault(l => l.IsVisible)?.CrsDisplay
+                   ?? layers.FirstOrDefault()?.CrsDisplay
+                   ?? "EPSG:3857 (WGS84)");
+
+            string extentStr;
+            if (mapCenter != null && mapCenter.Length >= 2)
+            {
+                if (mapResolution.HasValue && mapFrameSizeMm.HasValue && mapFrameSizeMm.Value.Width > 0 && mapFrameSizeMm.Value.Height > 0)
+                {
+                    double halfW = (mapFrameSizeMm.Value.Width * MmToPx * 0.5) * mapResolution.Value;
+                    double halfH = (mapFrameSizeMm.Value.Height * MmToPx * 0.5) * mapResolution.Value;
+                    double lonMin = MercatorToLon(mapCenter[0] - halfW);
+                    double lonMax = MercatorToLon(mapCenter[0] + halfW);
+                    double latMin = MercatorToLat(mapCenter[1] - halfH);
+                    double latMax = MercatorToLat(mapCenter[1] + halfH);
+                    extentStr = $"{lonMin:0.000}°, {latMin:0.000}° – {lonMax:0.000}°, {latMax:0.000}°";
+                }
+                else
+                {
+                    extentStr = $"{MercatorToLon(mapCenter[0]):0.000}°, {MercatorToLat(mapCenter[1]):0.000}°";
+                }
+            }
+            else
+            {
+                extentStr = lang == LayoutLanguage.Hindi ? "वैश्विक" : "Global";
+            }
 
             string result = raw
                 .Replace("{title}", title, StringComparison.OrdinalIgnoreCase)
                 .Replace("{date}", DateTime.Now.ToString("yyyy-MM-dd"), StringComparison.OrdinalIgnoreCase)
                 .Replace("{scale}", scaleStr, StringComparison.OrdinalIgnoreCase)
-                .Replace("{crs}", "EPSG:3857 (WGS84)", StringComparison.OrdinalIgnoreCase)
+                .Replace("{crs}", crsStr, StringComparison.OrdinalIgnoreCase)
                 .Replace("{extent}", extentStr, StringComparison.OrdinalIgnoreCase);
 
             if (lang == LayoutLanguage.Hindi)

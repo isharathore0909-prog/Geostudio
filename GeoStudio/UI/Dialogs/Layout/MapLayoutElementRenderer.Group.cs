@@ -98,7 +98,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             return result;
         }
 
-        public static FrameworkElement BuildGroupVisual(LayoutElementModel groupModel, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution)
+        public static FrameworkElement BuildGroupVisual(LayoutElementModel groupModel, IEnumerable<LayerItem> layers, double[]? mapCenter, double? mapResolution, string? mapCrs = null, Size? mapFrameSizeMm = null)
         {
             var canvas = new Canvas
             {
@@ -119,12 +119,12 @@ namespace GeoStudio.UI.Dialogs.Layout
                 if (!child.IsVisible) continue;
                 FrameworkElement childVisual = child.Kind switch
                 {
-                    LayoutItemKind.Text => BuildTextVisual(child, layers, mapCenter, mapResolution),
+                    LayoutItemKind.Text => BuildTextVisual(child, layers, mapCenter, mapResolution, mapCrs, mapFrameSizeMm),
                     LayoutItemKind.Legend => BuildLegendVisual(child, layers),
                     LayoutItemKind.ScaleBar => BuildScaleBarVisual(child, mapResolution),
                     LayoutItemKind.NorthArrow => BuildNorthArrowVisual(child),
                     LayoutItemKind.Image => BuildImageVisual(child),
-                    LayoutItemKind.Group => BuildGroupVisual(child, layers, mapCenter, mapResolution),
+                    LayoutItemKind.Group => BuildGroupVisual(child, layers, mapCenter, mapResolution, mapCrs, mapFrameSizeMm),
                     _ => new Border
                     {
                         Background = ParseBrush(child.BackgroundHex, Colors.Transparent),

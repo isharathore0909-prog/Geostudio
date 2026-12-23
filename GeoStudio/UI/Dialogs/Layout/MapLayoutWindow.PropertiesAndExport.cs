@@ -21,6 +21,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (model.Kind == LayoutItemKind.MapFrame)
             {
                 RefreshMapGridOverlay(model);
+                RefreshDynamicElements();
                 if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
             }
         }

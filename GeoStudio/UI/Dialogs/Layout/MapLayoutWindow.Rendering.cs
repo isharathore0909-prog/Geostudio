@@ -52,14 +52,17 @@ namespace GeoStudio.UI.Dialogs.Layout
                 Cursor = Cursors.SizeAll
             };
 
+            var mapFrame = Elements.FirstOrDefault(e => e.Kind == LayoutItemKind.MapFrame);
+            Size? mapFrameSizeMm = mapFrame != null ? new Size(mapFrame.WidthMm, mapFrame.HeightMm) : null;
+
             FrameworkElement child = model.Kind switch
             {
-                LayoutItemKind.Text => MapLayoutElementRenderer.BuildTextVisual(model, _mainWindow.Layers, _mapCenter, _mapResolution),
+                LayoutItemKind.Text => MapLayoutElementRenderer.BuildTextVisual(model, _mainWindow.Layers, _mapCenter, _mapResolution, _mapCrs, mapFrameSizeMm),
                 LayoutItemKind.Legend => MapLayoutElementRenderer.BuildLegendVisual(model, _mainWindow.Layers),
                 LayoutItemKind.ScaleBar => MapLayoutElementRenderer.BuildScaleBarVisual(model, _mapResolution),
                 LayoutItemKind.NorthArrow => MapLayoutElementRenderer.BuildNorthArrowVisual(model),
                 LayoutItemKind.Image => MapLayoutElementRenderer.BuildImageVisual(model),
-                LayoutItemKind.Group => MapLayoutElementRenderer.BuildGroupVisual(model, _mainWindow.Layers, _mapCenter, _mapResolution),
+                LayoutItemKind.Group => MapLayoutElementRenderer.BuildGroupVisual(model, _mainWindow.Layers, _mapCenter, _mapResolution, _mapCrs, mapFrameSizeMm),
                 _ => new Border
                 {
                     Background = MapLayoutElementRenderer.ParseBrush(model.BackgroundHex, Colors.Transparent),

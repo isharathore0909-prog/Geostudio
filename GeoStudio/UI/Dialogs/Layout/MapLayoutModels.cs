@@ -156,7 +156,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         private string _borderHex = "#334155";
         private double _borderThickness = 1.0;
         private MapGridStyle _gridStyle = MapGridStyle.None;
-        private double _gridInterval = 0.05;
+        private double _gridInterval = 1.0;
         private double _gridFontSize = 8.5;
         private bool _showGridLabels = true;
         private bool _showGridLines = true;
