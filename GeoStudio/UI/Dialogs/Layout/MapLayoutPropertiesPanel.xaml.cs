@@ -18,6 +18,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         public event Action<LayoutElementModel>? ElementVisualChanged;
         public event Action<LayoutElementModel>? ElementGeometryChanged;
         public event Action<LayoutElementModel>? MapGridChanged;
+        public event Action<LayoutElementModel>? LegendUngroupRequested;
 
         private static readonly IReadOnlyList<string> SystemFontNames = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => f.Source)
@@ -121,15 +122,27 @@ namespace GeoStudio.UI.Dialogs.Layout
                 UpdateColorSwatch(SwatchNorthFgColor, BtnNorthFgColor, selected.ForegroundHex, "#0F172A");
                 PropLegendTitle.Text = selected.Text;
                 PropLegendShowTitle.IsChecked = selected.ShowLegendTitle;
+                PropLegendTitleAlign.SelectedIndex = (int)selected.LegendTitleAlignment;
                 SelectFontInCombo(PropLegendFontFamily, selected.FontFamilyName);
                 PropLegendBold.IsChecked = selected.IsBold;
                 PropLegendItalic.IsChecked = selected.IsItalic;
                 PropLegendFontSize.Text = selected.FontSize.ToString("0.#");
-                PropLegendColumns.SelectedIndex = Math.Clamp(selected.LegendColumns - 1, 0, 2);
+                PropLegendColumns.SelectedIndex = Math.Clamp(selected.LegendColumns - 1, 0, 5);
+                PropLegendAutoFitColumns.IsChecked = selected.LegendAutoFitColumns;
+                PropLegendColGap.Text = selected.LegendColumnGap.ToString("0.#");
+                PropLegendItemGap.Text = selected.LegendItemGap.ToString("0.#");
+                PropLegendPadding.Text = selected.LegendPadding.ToString("0.#");
                 PropLegendPatchShape.SelectedIndex = (int)selected.LegendPatchShape;
+                PropLegendPatchW.Text = selected.LegendPatchWidth.ToString("0.#");
+                PropLegendPatchH.Text = selected.LegendPatchHeight.ToString("0.#");
                 UpdateColorSwatch(SwatchLegendBgColor, BtnLegendBgColor, selected.BackgroundHex, "#FFFFFF");
                 UpdateColorSwatch(SwatchLegendFgColor, BtnLegendFgColor, selected.ForegroundHex, "#0F172A");
                 PropLegendAutoSync.IsChecked = selected.SyncLegendToMainMap;
+                PropLegendShowClasses.IsChecked = selected.ShowSymbologyClasses;
+                PropLegendGroupByLayer.IsChecked = selected.GroupLegendByLayer;
+                PropLegendShowHeadings.IsChecked = selected.ShowLayerHeadings;
+                PropLegendShowHeadings.IsEnabled = selected.GroupLegendByLayer;
+                PropLegendWrapLabels.IsChecked = selected.WrapLegendLabels;
                 PropLegendShowRamp.IsChecked = selected.ShowElevationRamp;
 
                 if (selected.Kind == LayoutItemKind.Legend)
@@ -147,9 +160,9 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             _layers = allLayers.ToList();
             PanelLegendLayers.Children.Clear();
-            var layers = (legendModel.SyncLegendToMainMap ? _layers.Where(l => l.IsVisible) : _layers).ToList();
+            var baseLayers = (legendModel.SyncLegendToMainMap ? _layers.Where(l => l.IsVisible) : _layers).ToList();
 
-            if (layers.Count == 0)
+            if (baseLayers.Count == 0)
             {
                 PanelLegendLayers.Children.Add(new TextBlock
                 {
@@ -161,11 +174,29 @@ namespace GeoStudio.UI.Dialogs.Layout
                 return;
             }
 
-            foreach (var layer in layers)
+            // Ensure LegendLayerOrder contains current layer IDs in order
+            foreach (var l in baseLayers)
             {
+                if (!legendModel.LegendLayerOrder.Contains(l.Id))
+                    legendModel.LegendLayerOrder.Add(l.Id);
+            }
+
+            var orderMap = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < legendModel.LegendLayerOrder.Count; i++)
+                orderMap[legendModel.LegendLayerOrder[i]] = i;
+
+            var layers = baseLayers
+                .OrderBy(l => orderMap.TryGetValue(l.Id, out int p) ? p : int.MaxValue)
+                .ToList();
+
+            for (int idx = 0; idx < layers.Count; idx++)
+            {
+                var layer = layers[idx];
                 var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 string layerId = layer.Id;
                 var cb = new CheckBox
@@ -201,7 +232,64 @@ namespace GeoStudio.UI.Dialogs.Layout
                 };
                 Grid.SetColumn(tb, 1);
                 row.Children.Add(tb);
+
+                var btnUp = new Button
+                {
+                    Content = "↑",
+                    Width = 20,
+                    Height = 20,
+                    FontSize = 10,
+                    Padding = new Thickness(0),
+                    Margin = new Thickness(3, 0, 1, 0),
+                    Background = Brushes.White,
+                    BorderBrush = MapLayoutElementRenderer.ColorBrush(203, 213, 225),
+                    IsEnabled = idx > 0,
+                    ToolTip = "Move layer up in legend"
+                };
+                int captureIdx = idx;
+                btnUp.Click += (_, _) =>
+                {
+                    MoveLegendLayerOrder(legendModel, layers[captureIdx].Id, layers[captureIdx - 1].Id);
+                    PopulateLegendLayerControls(legendModel, _layers);
+                    ElementVisualChanged?.Invoke(legendModel);
+                };
+                Grid.SetColumn(btnUp, 2);
+                row.Children.Add(btnUp);
+
+                var btnDown = new Button
+                {
+                    Content = "↓",
+                    Width = 20,
+                    Height = 20,
+                    FontSize = 10,
+                    Padding = new Thickness(0),
+                    Margin = new Thickness(1, 0, 0, 0),
+                    Background = Brushes.White,
+                    BorderBrush = MapLayoutElementRenderer.ColorBrush(203, 213, 225),
+                    IsEnabled = idx < layers.Count - 1,
+                    ToolTip = "Move layer down in legend"
+                };
+                btnDown.Click += (_, _) =>
+                {
+                    MoveLegendLayerOrder(legendModel, layers[captureIdx].Id, layers[captureIdx + 1].Id);
+                    PopulateLegendLayerControls(legendModel, _layers);
+                    ElementVisualChanged?.Invoke(legendModel);
+                };
+                Grid.SetColumn(btnDown, 3);
+                row.Children.Add(btnDown);
+
                 PanelLegendLayers.Children.Add(row);
+            }
+        }
+
+        private static void MoveLegendLayerOrder(LayoutElementModel legendModel, string idA, string idB)
+        {
+            int posA = legendModel.LegendLayerOrder.IndexOf(idA);
+            int posB = legendModel.LegendLayerOrder.IndexOf(idB);
+            if (posA >= 0 && posB >= 0)
+            {
+                legendModel.LegendLayerOrder[posA] = idB;
+                legendModel.LegendLayerOrder[posB] = idA;
             }
         }
 
@@ -424,12 +512,19 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
             _selectedElement.ShowLegendTitle = PropLegendShowTitle.IsChecked == true;
+            _selectedElement.LegendTitleAlignment = (LegendTitleAlignment)Math.Max(0, PropLegendTitleAlign.SelectedIndex);
             if (PropLegendFontFamily.SelectedItem is string lf) _selectedElement.FontFamilyName = lf;
             _selectedElement.IsBold = PropLegendBold.IsChecked == true;
             _selectedElement.IsItalic = PropLegendItalic.IsChecked == true;
             _selectedElement.LegendColumns = Math.Max(1, PropLegendColumns.SelectedIndex + 1);
+            _selectedElement.LegendAutoFitColumns = PropLegendAutoFitColumns.IsChecked == true;
             _selectedElement.LegendPatchShape = (LegendPatchShape)Math.Max(0, PropLegendPatchShape.SelectedIndex);
             _selectedElement.SyncLegendToMainMap = PropLegendAutoSync.IsChecked == true;
+            _selectedElement.ShowSymbologyClasses = PropLegendShowClasses.IsChecked == true;
+            _selectedElement.GroupLegendByLayer = PropLegendGroupByLayer.IsChecked == true;
+            _selectedElement.ShowLayerHeadings = PropLegendShowHeadings.IsChecked == true;
+            PropLegendShowHeadings.IsEnabled = _selectedElement.GroupLegendByLayer;
+            _selectedElement.WrapLegendLabels = PropLegendWrapLabels.IsChecked == true;
             _selectedElement.ShowElevationRamp = PropLegendShowRamp.IsChecked == true;
             PopulateLegendLayerControls(_selectedElement, _layers);
             ElementVisualChanged?.Invoke(_selectedElement);
@@ -446,7 +541,18 @@ namespace GeoStudio.UI.Dialogs.Layout
         {
             if (_isUpdatingUi || _selectedElement?.Kind != LayoutItemKind.Legend) return;
             if (double.TryParse(PropLegendFontSize.Text, out double fs)) _selectedElement.FontSize = fs;
+            if (double.TryParse(PropLegendColGap.Text, out double cg)) _selectedElement.LegendColumnGap = cg;
+            if (double.TryParse(PropLegendItemGap.Text, out double ig)) _selectedElement.LegendItemGap = ig;
+            if (double.TryParse(PropLegendPadding.Text, out double pad)) _selectedElement.LegendPadding = pad;
+            if (double.TryParse(PropLegendPatchW.Text, out double pw)) _selectedElement.LegendPatchWidth = pw;
+            if (double.TryParse(PropLegendPatchH.Text, out double ph)) _selectedElement.LegendPatchHeight = ph;
             ElementVisualChanged?.Invoke(_selectedElement);
+        }
+
+        private void BtnUngroupLegend_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selectedElement?.Kind == LayoutItemKind.Legend)
+                LegendUngroupRequested?.Invoke(_selectedElement);
         }
     }
 }

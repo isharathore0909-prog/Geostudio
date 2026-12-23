@@ -13,6 +13,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 case "A3 Survey / Engineering":
                 case "A4 Landscape Classic":
+                    double sideW = System.Math.Round(System.Math.Clamp(pageWidthMm * 0.18, 50.0, 82.0), 1);
+                    double sideX = pageWidthMm - m - 4 - sideW;
+                    double mapX = m + 4;
+                    double mapY = m + 18;
+                    double mapW = System.Math.Max(40.0, sideX - mapX - 4);
+                    double mapH = pageHeightMm - 2 * m - 26;
                     items.Add(new LayoutElementModel
                     {
                         Kind = LayoutItemKind.Rectangle,
@@ -28,9 +34,9 @@ namespace GeoStudio.UI.Dialogs.Layout
                     {
                         Kind = LayoutItemKind.MapFrame,
                         Name = "Main Map Frame",
-                        XMm = m + 4, YMm = m + 18,
-                        WidthMm = pageWidthMm - 2 * m - 62,
-                        HeightMm = pageHeightMm - 2 * m - 26,
+                        XMm = mapX, YMm = mapY,
+                        WidthMm = mapW,
+                        HeightMm = mapH,
                         BorderHex = "#334155",
                         BorderThickness = 1.0,
                         GridStyle = MapGridStyle.Graticule,
@@ -50,36 +56,36 @@ namespace GeoStudio.UI.Dialogs.Layout
                         BackgroundHex = "#00FFFFFF",
                         BorderThickness = 0
                     });
-                    double sideX = pageWidthMm - m - 54;
                     items.Add(new LayoutElementModel
                     {
                         Kind = LayoutItemKind.NorthArrow,
                         Name = "North Arrow",
-                        XMm = sideX + 17, YMm = m + 20,
-                        WidthMm = 20, HeightMm = 22,
-                        BackgroundHex = "#00FFFFFF",
+                        XMm = mapX + mapW - 24, YMm = mapY + 6,
+                        WidthMm = 18, HeightMm = 20,
+                        BackgroundHex = "#EBFFFFFF",
                         BorderThickness = 0
                     });
                     items.Add(new LayoutElementModel
                     {
                         Kind = LayoutItemKind.Legend,
                         Name = "Legend",
-                        XMm = sideX, YMm = m + 46,
-                        WidthMm = 50, HeightMm = pageHeightMm - 2 * m - 90,
+                        XMm = sideX, YMm = mapY,
+                        WidthMm = sideW, HeightMm = System.Math.Max(24.0, pageHeightMm - 2 * m - 44),
                         Text = "LEGEND",
                         FontSize = 10,
                         BackgroundHex = "#F8FAFC",
                         BorderHex = "#CBD5E1",
                         BorderThickness = 0.8
                     });
+                    double sbW = System.Math.Min(56.0, System.Math.Max(36.0, mapW * 0.25));
                     items.Add(new LayoutElementModel
                     {
                         Kind = LayoutItemKind.ScaleBar,
                         Name = "Scale Bar",
-                        XMm = sideX, YMm = pageHeightMm - m - 38,
-                        WidthMm = 50, HeightMm = 14,
+                        XMm = mapX + mapW - sbW - 6, YMm = mapY + mapH - 18,
+                        WidthMm = sbW, HeightMm = 14,
                         FontSize = 8.5,
-                        BackgroundHex = "#FFFFFF",
+                        BackgroundHex = "#EBFFFFFF",
                         BorderThickness = 0
                     });
                     items.Add(new LayoutElementModel
@@ -87,7 +93,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                         Kind = LayoutItemKind.Text,
                         Name = "Metadata Block",
                         XMm = sideX, YMm = pageHeightMm - m - 22,
-                        WidthMm = 50, HeightMm = 18,
+                        WidthMm = sideW, HeightMm = 18,
                         Text = "Scale: {scale}\nCRS: {crs}\nDate: {date}",
                         FontSize = 8.5,
                         ForegroundHex = "#475569",
@@ -154,19 +160,19 @@ namespace GeoStudio.UI.Dialogs.Layout
                     {
                         Kind = LayoutItemKind.NorthArrow,
                         Name = "North Arrow",
-                        XMm = rightColX + rightColW - 22, YMm = pageHeightMm - m - 52,
+                        XMm = pageWidthMm - m - 26, YMm = m + 22,
                         WidthMm = 18, HeightMm = 20,
-                        BackgroundHex = "#00FFFFFF",
+                        BackgroundHex = "#EBFFFFFF",
                         BorderThickness = 0
                     });
                     items.Add(new LayoutElementModel
                     {
                         Kind = LayoutItemKind.ScaleBar,
                         Name = "Scale Bar",
-                        XMm = rightColX, YMm = pageHeightMm - m - 30,
-                        WidthMm = rightColW, HeightMm = 12,
+                        XMm = pageWidthMm - m - 64, YMm = pageHeightMm - m - 74,
+                        WidthMm = 54, HeightMm = 14,
                         FontSize = 8.5,
-                        BackgroundHex = "#FFFFFF",
+                        BackgroundHex = "#EBFFFFFF",
                         BorderThickness = 0
                     });
                     items.Add(new LayoutElementModel
@@ -222,7 +228,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                     {
                         Kind = LayoutItemKind.ScaleBar,
                         Name = "Scale Bar",
-                        XMm = m + 6, YMm = pageHeightMm - m - 20,
+                        XMm = pageWidthMm - m - 60, YMm = pageHeightMm - m - 20,
                         WidthMm = 54, HeightMm = 14,
                         FontSize = 8.5,
                         BackgroundHex = "#EBFFFFFF",
@@ -233,7 +239,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                     {
                         Kind = LayoutItemKind.Legend,
                         Name = "Floating Legend",
-                        XMm = pageWidthMm - m - 56, YMm = pageHeightMm - m - 64,
+                        XMm = m + 6, YMm = pageHeightMm - m - 64,
                         WidthMm = 50, HeightMm = 58,
                         Text = "LEGEND",
                         FontSize = 9.5,

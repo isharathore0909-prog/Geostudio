@@ -85,6 +85,8 @@
                             <Button Content="◨" ToolTip="Align Right to Margin" Style="{StaticResource RibbonBtn}" Click="BtnAlignRight_Click"/>
                             <Button Content="↑" ToolTip="Bring Forward" Style="{StaticResource RibbonBtn}" Click="BtnBringForward_Click"/>
                             <Button Content="↓" ToolTip="Send Backward" Style="{StaticResource RibbonBtn}" Click="BtnSendBackward_Click"/>
+                            <Button Content="⊞ Group" ToolTip="Group Selected Elements (Ctrl+G)" Style="{StaticResource RibbonBtn}" Click="BtnGroupSelected_Click"/>
+                            <Button Content="⊟ Ungroup" ToolTip="Ungroup Group or Convert Legend to Graphics (Ctrl+Shift+G)" Style="{StaticResource RibbonBtn}" Click="BtnUngroupSelected_Click"/>
                             <Button Content="🗑" ToolTip="Delete Selected Item" Style="{StaticResource RibbonBtn}" Click="BtnDeleteSelected_Click"/>
                         </StackPanel>
                         <TextBlock Text="ARRANGE" Style="{StaticResource SectionLabel}"/>
@@ -119,7 +121,7 @@
                     <Border Grid.Row="0" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="10,7">
                         <TextBlock Text="CONTENTS" FontSize="11" FontWeight="Bold" Foreground="#334155"/>
                     </Border>
-                    <ListBox x:Name="LstContents" Grid.Row="1" BorderThickness="0" SelectionChanged="LstContents_SelectionChanged" Padding="4">
+                    <ListBox x:Name="LstContents" Grid.Row="1" BorderThickness="0" SelectionMode="Extended" SelectionChanged="LstContents_SelectionChanged" Padding="4">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="2,3">
@@ -183,7 +185,8 @@
             <local:MapLayoutPropertiesPanel x:Name="PropsPanel" Grid.Column="2"
                 ElementVisualChanged="PropsPanel_ElementVisualChanged"
                 ElementGeometryChanged="PropsPanel_ElementGeometryChanged"
-                MapGridChanged="PropsPanel_MapGridChanged"/>
+                MapGridChanged="PropsPanel_MapGridChanged"
+                LegendUngroupRequested="PropsPanel_LegendUngroupRequested"/>
         </Grid>
 
         <!-- BOTTOM STATUS BAR -->

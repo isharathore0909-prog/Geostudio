@@ -25,6 +25,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         private bool _isMapActivated = false;
 
         private LayoutElementModel? _selectedElement;
+        private readonly List<LayoutElementModel> _selectedElements = new();
         private readonly Dictionary<string, FrameworkElement> _elementContainers = new();
 
         // Live WebView2 Map Frame state
@@ -44,6 +45,7 @@ namespace GeoStudio.UI.Dialogs.Layout
         private string? _resizeHandle = null;
         private Point _dragStartMousePagePx;
         private double _dragOrigXMm, _dragOrigYMm, _dragOrigWMm, _dragOrigHMm;
+        private readonly Dictionary<string, (double X, double Y)> _multiDragOrigPositions = new();
 
         public MapLayoutWindow(MainWindow mainWindow)
         {
@@ -100,6 +102,16 @@ namespace GeoStudio.UI.Dialogs.Layout
             else if (e.Key == Key.D0 && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 FitPageToViewport();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.G && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                BtnUngroupSelected_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+            }
+            else if (e.Key == Key.G && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                BtnGroupSelected_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
         }

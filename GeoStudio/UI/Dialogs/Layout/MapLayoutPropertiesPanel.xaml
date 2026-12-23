@@ -316,7 +316,17 @@
                         <TextBlock Text="Legend" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,6"/>
                         <TextBlock Text="Legend Title" Style="{StaticResource PropLabel}"/>
                         <TextBox x:Name="PropLegendTitle" Style="{StaticResource PropBox}" Margin="0,0,0,4" TextChanged="PropLegendTitle_Changed"/>
-                        <CheckBox x:Name="PropLegendShowTitle" Content="Show Legend Title" FontSize="11.5" Margin="0,2,0,6" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <Grid Margin="0,2,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="90"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="PropLegendShowTitle" Grid.Column="0" Content="Show Title" FontSize="11.5" VerticalAlignment="Center" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                            <ComboBox x:Name="PropLegendTitleAlign" Grid.Column="2" FontSize="11" SelectionChanged="PropLegend_Changed" ToolTip="Title alignment">
+                                <ComboBoxItem Content="Left"/><ComboBoxItem Content="Center"/><ComboBoxItem Content="Right"/>
+                            </ComboBox>
+                        </Grid>
                         <TextBlock Text="Font (Design / Language)" Style="{StaticResource PropLabel}"/>
                         <Grid Margin="0,2,0,6">
                             <Grid.ColumnDefinitions>
@@ -337,16 +347,46 @@
                                 <TextBox x:Name="PropLegendFontSize" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Columns" Style="{StaticResource PropLabel}"/>
+                                <TextBlock Text="Min Columns" Style="{StaticResource PropLabel}"/>
                                 <ComboBox x:Name="PropLegendColumns" FontSize="11.5" SelectionChanged="PropLegend_Changed">
                                     <ComboBoxItem Content="1 Column"/><ComboBoxItem Content="2 Columns"/><ComboBoxItem Content="3 Columns"/>
+                                    <ComboBoxItem Content="4 Columns"/><ComboBoxItem Content="5 Columns"/><ComboBoxItem Content="6 Columns"/>
                                 </ComboBox>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="Patch Shape" Style="{StaticResource PropLabel}"/>
-                        <ComboBox x:Name="PropLegendPatchShape" FontSize="11.5" Margin="0,2,0,6" SelectionChanged="PropLegend_Changed">
-                            <ComboBoxItem Content="Rounded"/><ComboBoxItem Content="Rectangle"/><ComboBoxItem Content="Circle"/>
-                        </ComboBox>
+                        <CheckBox x:Name="PropLegendAutoFitColumns" Content="Auto-fit extra columns when legend is tall" FontSize="11.5" IsChecked="True" Margin="0,0,0,6" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Col Gap" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropLegendColGap" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Item Gap" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropLegendItemGap" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Padding" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropLegendPadding" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="52"/><ColumnDefinition Width="6"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Patch Shape" Style="{StaticResource PropLabel}"/>
+                                <ComboBox x:Name="PropLegendPatchShape" FontSize="11.5" SelectionChanged="PropLegend_Changed">
+                                    <ComboBoxItem Content="Rounded"/><ComboBoxItem Content="Rectangle"/><ComboBoxItem Content="Circle"/><ComboBoxItem Content="Line"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Patch W" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropLegendPatchW" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Patch H" Style="{StaticResource PropLabel}"/>
+                                <TextBox x:Name="PropLegendPatchH" Style="{StaticResource PropBox}" LostFocus="PropLegendAppearance_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
@@ -371,8 +411,13 @@
                             </StackPanel>
                         </Grid>
                         <CheckBox x:Name="PropLegendAutoSync" Content="Auto-sync visible layers from Main Map" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <CheckBox x:Name="PropLegendShowClasses" Content="Show symbology / LULC / LiDAR classes" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <CheckBox x:Name="PropLegendGroupByLayer" Content="Group classes by layer" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <CheckBox x:Name="PropLegendShowHeadings" Content="Show layer headings" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
+                        <CheckBox x:Name="PropLegendWrapLabels" Content="Wrap long labels" FontSize="11.5" IsChecked="True" Margin="0,0,0,4" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
                         <CheckBox x:Name="PropLegendShowRamp" Content="Show elevation color ramp" FontSize="11.5" IsChecked="True" Margin="0,0,0,8" Checked="PropLegend_Changed" Unchecked="PropLegend_Changed"/>
-                        <TextBlock Text="Legend Items (Toggle &amp; Rename)" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,4"/>
+                        <Button x:Name="BtnUngroupLegend" Content="⊟ Ungroup Legend (Convert to Graphics)" Height="26" Margin="0,0,0,8" FontSize="11.5" FontWeight="SemiBold" Background="#F1F5F9" Foreground="#0F172A" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" Click="BtnUngroupLegend_Click" ToolTip="Break legend into individual editable text and symbol graphics on the page"/>
+                        <TextBlock Text="Legend Items (Toggle, Rename &amp; Reorder)" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,4"/>
                         <StackPanel x:Name="PanelLegendLayers"/>
                     </StackPanel>
                 </StackPanel>

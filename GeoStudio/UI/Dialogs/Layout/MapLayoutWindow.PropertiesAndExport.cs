@@ -27,6 +27,12 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void PropsPanel_MapGridChanged(LayoutElementModel model) => RefreshMapGridOverlay(model);
 
+        private void PropsPanel_LegendUngroupRequested(LayoutElementModel model)
+        {
+            if (model.Kind == LayoutItemKind.Legend)
+                UngroupLegendToGraphics(model);
+        }
+
         private void CmbTemplate_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isUpdatingUi || !IsLoaded) return;
@@ -108,6 +114,8 @@ namespace GeoStudio.UI.Dialogs.Layout
                 }
 
                 RefreshElementVisual(el);
+                if (el.Kind == LayoutItemKind.MapFrame)
+                    RefreshMapGridOverlay(el);
             }
 
             UpdateSelectionOverlay();
@@ -118,12 +126,12 @@ namespace GeoStudio.UI.Dialogs.Layout
         private static string? GetTemplateRole(LayoutElementModel el) => el.Kind switch
         {
             LayoutItemKind.Rectangle when el.Name == "Page Neatline" => "neatline",
-            LayoutItemKind.MapFrame when el.Name == "Main Map Frame" => "map",
+            LayoutItemKind.MapFrame => "map",
             LayoutItemKind.Text when el.Name is "Map Title" or "Report Title" or "Floating Title" => "title",
             LayoutItemKind.Text when el.Name is "Metadata Block" or "Map Info" => "metadata",
-            LayoutItemKind.Legend when el.Name is "Legend" or "Floating Legend" => "legend",
-            LayoutItemKind.ScaleBar when el.Name == "Scale Bar" => "scalebar",
-            LayoutItemKind.NorthArrow when el.Name == "North Arrow" => "northarrow",
+            LayoutItemKind.Legend => "legend",
+            LayoutItemKind.ScaleBar => "scalebar",
+            LayoutItemKind.NorthArrow => "northarrow",
             _ => null
         };
     }

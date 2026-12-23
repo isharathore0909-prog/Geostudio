@@ -36,7 +36,21 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void StartElementDrag(LayoutElementModel model, MouseButtonEventArgs e)
         {
-            SelectElement(model);
+            bool multiMod = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0;
+            if (multiMod)
+            {
+                ToggleElementSelection(model);
+            }
+            else if (!_selectedElements.Contains(model))
+            {
+                SelectElement(model);
+            }
+            else
+            {
+                _selectedElement = model;
+                PopulatePropertyPanel();
+            }
+
             if (model.IsLocked) { e.Handled = true; return; }
 
             _isDragging = true;
@@ -46,6 +60,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             _dragOrigYMm = model.YMm;
             _dragOrigWMm = model.WidthMm;
             _dragOrigHMm = model.HeightMm;
+            _multiDragOrigPositions.Clear();
+            foreach (var sel in _selectedElements)
+            {
+                if (!sel.IsLocked)
+                    _multiDragOrigPositions[sel.Id] = (sel.XMm, sel.YMm);
+            }
             PageCanvas.CaptureMouse();
             e.Handled = true;
         }
@@ -89,12 +109,29 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 double nx = _dragOrigXMm + dxMm;
                 double ny = _dragOrigYMm + dyMm;
-                if (TglSnap.IsChecked == true)
+                if (TglSnap.IsChecked == true && _selectedElements.Count <= 1)
                 {
                     (nx, ny) = SnapPosition(nx, ny, _selectedElement.WidthMm, _selectedElement.HeightMm);
                 }
-                _selectedElement.XMm = nx;
-                _selectedElement.YMm = ny;
+                double appliedDx = nx - _dragOrigXMm;
+                double appliedDy = ny - _dragOrigYMm;
+
+                if (_selectedElements.Count > 1)
+                {
+                    foreach (var sel in _selectedElements)
+                    {
+                        if (sel.IsLocked || !_multiDragOrigPositions.TryGetValue(sel.Id, out var orig)) continue;
+                        sel.XMm = orig.X + appliedDx;
+                        sel.YMm = orig.Y + appliedDy;
+                        if (_elementContainers.TryGetValue(sel.Id, out var sfe))
+                            PositionVisual(sfe, sel);
+                    }
+                }
+                else
+                {
+                    _selectedElement.XMm = nx;
+                    _selectedElement.YMm = ny;
+                }
             }
             else
             {
@@ -140,7 +177,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
             }
             else if (_selectedElement != null && wasResize &&
-                     _selectedElement.Kind is LayoutItemKind.ScaleBar or LayoutItemKind.Legend)
+                     _selectedElement.Kind is LayoutItemKind.ScaleBar or LayoutItemKind.Legend or LayoutItemKind.Group)
             {
                 RefreshElementVisual(_selectedElement);
             }
@@ -192,41 +229,76 @@ namespace GeoStudio.UI.Dialogs.Layout
         private void SelectElement(LayoutElementModel? model)
         {
             _selectedElement = model;
-            _isUpdatingUi = true;
-            LstContents.SelectedItem = model;
-            _isUpdatingUi = false;
+            _selectedElements.Clear();
+            if (model != null) _selectedElements.Add(model);
+            SyncContentsSelection();
             UpdateSelectionOverlay();
             PopulatePropertyPanel();
+        }
+
+        private void ToggleElementSelection(LayoutElementModel model)
+        {
+            if (_selectedElements.Contains(model))
+            {
+                _selectedElements.Remove(model);
+                _selectedElement = _selectedElements.LastOrDefault();
+            }
+            else
+            {
+                _selectedElements.Add(model);
+                _selectedElement = model;
+            }
+            SyncContentsSelection();
+            UpdateSelectionOverlay();
+            PopulatePropertyPanel();
+        }
+
+        private void SyncContentsSelection()
+        {
+            _isUpdatingUi = true;
+            LstContents.SelectedItems.Clear();
+            foreach (var sel in _selectedElements)
+                LstContents.SelectedItems.Add(sel);
+            _isUpdatingUi = false;
         }
 
         private void UpdateSelectionOverlay()
         {
             SelectionOverlayCanvas.Children.Clear();
-            if (_selectedElement == null || !_selectedElement.IsVisible || _isMapActivated)
+            var visibleSelected = _selectedElements.Where(e => e.IsVisible).ToList();
+            if (visibleSelected.Count == 0 || _isMapActivated)
             {
                 SelectionOverlayCanvas.IsHitTestVisible = false;
                 return;
             }
 
             SelectionOverlayCanvas.IsHitTestVisible = true;
+            foreach (var sel in visibleSelected)
+            {
+                double sx = sel.XMm * MmToPx;
+                double sy = sel.YMm * MmToPx;
+                double sw = sel.WidthMm * MmToPx;
+                double sh = sel.HeightMm * MmToPx;
+
+                var box = new Rectangle
+                {
+                    Width = sw, Height = sh,
+                    Stroke = MapLayoutElementRenderer.ColorBrush(2, 132, 199),
+                    StrokeThickness = ReferenceEquals(sel, _selectedElement) ? 1.4 : 1.0,
+                    StrokeDashArray = new DoubleCollection { 4, 2 },
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(box, sx);
+                Canvas.SetTop(box, sy);
+                SelectionOverlayCanvas.Children.Add(box);
+            }
+
+            if (visibleSelected.Count != 1 || _selectedElement == null || _selectedElement.IsLocked) return;
+
             double x = _selectedElement.XMm * MmToPx;
             double y = _selectedElement.YMm * MmToPx;
             double w = _selectedElement.WidthMm * MmToPx;
             double h = _selectedElement.HeightMm * MmToPx;
-
-            var box = new Rectangle
-            {
-                Width = w, Height = h,
-                Stroke = MapLayoutElementRenderer.ColorBrush(2, 132, 199),
-                StrokeThickness = 1.4,
-                StrokeDashArray = new DoubleCollection { 4, 2 },
-                IsHitTestVisible = false
-            };
-            Canvas.SetLeft(box, x);
-            Canvas.SetTop(box, y);
-            SelectionOverlayCanvas.Children.Add(box);
-
-            if (_selectedElement.IsLocked) return;
 
             (string Tag, double Hx, double Hy, Cursor Cur)[] handles =
             {

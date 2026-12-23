@@ -59,17 +59,72 @@ namespace GeoStudio.UI.Dialogs.Layout
                 LayoutItemKind.ScaleBar => MapLayoutElementRenderer.BuildScaleBarVisual(model, _mapResolution),
                 LayoutItemKind.NorthArrow => MapLayoutElementRenderer.BuildNorthArrowVisual(model),
                 LayoutItemKind.Image => MapLayoutElementRenderer.BuildImageVisual(model),
+                LayoutItemKind.Group => MapLayoutElementRenderer.BuildGroupVisual(model, _mainWindow.Layers, _mapCenter, _mapResolution),
                 _ => new Border
                 {
                     Background = MapLayoutElementRenderer.ParseBrush(model.BackgroundHex, Colors.Transparent),
                     BorderBrush = MapLayoutElementRenderer.ParseBrush(model.BorderHex, Colors.SlateGray),
-                    BorderThickness = new Thickness(model.BorderThickness)
+                    BorderThickness = new Thickness(model.BorderThickness),
+                    CornerRadius = new CornerRadius(model.CornerRadius)
                 }
             };
 
             container.Children.Add(child);
             container.MouseLeftButtonDown += Element_MouseLeftButtonDown;
+            container.ContextMenu = BuildElementContextMenu(model);
+            container.ContextMenuOpening += (_, _) =>
+            {
+                if (!_selectedElements.Contains(model))
+                    SelectElement(model);
+                container.ContextMenu = BuildElementContextMenu(model);
+            };
             return container;
+        }
+
+        private ContextMenu BuildElementContextMenu(LayoutElementModel model)
+        {
+            var menu = new ContextMenu();
+
+            if (model.Kind == LayoutItemKind.Legend)
+            {
+                var miUngroupLegend = new MenuItem { Header = "Ungroup Legend (Convert to Graphics)" };
+                miUngroupLegend.Click += (_, _) => UngroupLegendToGraphics(model);
+                menu.Items.Add(miUngroupLegend);
+                menu.Items.Add(new Separator());
+            }
+            else if (model.Kind == LayoutItemKind.Group)
+            {
+                var miUngroup = new MenuItem { Header = "Ungroup Elements" };
+                miUngroup.Click += (_, _) => UngroupGroupElement(model);
+                menu.Items.Add(miUngroup);
+                menu.Items.Add(new Separator());
+            }
+
+            if (_selectedElements.Count >= 2 && _selectedElements.All(e => e.Kind != LayoutItemKind.MapFrame))
+            {
+                var miGroup = new MenuItem { Header = $"Group Selected ({_selectedElements.Count} items)" };
+                miGroup.Click += (_, _) => BtnGroupSelected_Click(this, new RoutedEventArgs());
+                menu.Items.Add(miGroup);
+                menu.Items.Add(new Separator());
+            }
+
+            var miFwd = new MenuItem { Header = "Bring Forward" };
+            miFwd.Click += (_, _) => MoveSelectedZ(1);
+            menu.Items.Add(miFwd);
+
+            var miBack = new MenuItem { Header = "Send Backward" };
+            miBack.Click += (_, _) => MoveSelectedZ(-1);
+            menu.Items.Add(miBack);
+
+            if (model.Kind != LayoutItemKind.MapFrame)
+            {
+                menu.Items.Add(new Separator());
+                var miDel = new MenuItem { Header = "Delete" };
+                miDel.Click += (_, _) => BtnDeleteSelected_Click(this, new RoutedEventArgs());
+                menu.Items.Add(miDel);
+            }
+
+            return menu;
         }
 
         private Grid BuildMapFrameVisual(LayoutElementModel model)

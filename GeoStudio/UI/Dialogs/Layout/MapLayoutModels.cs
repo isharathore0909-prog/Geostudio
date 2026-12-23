@@ -14,7 +14,8 @@ namespace GeoStudio.UI.Dialogs.Layout
         NorthArrow,
         Rectangle,
         Line,
-        Image
+        Image,
+        Group
     }
 
     public enum MapGridStyle
@@ -112,7 +113,15 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         Rounded,
         Rectangle,
-        Circle
+        Circle,
+        Line
+    }
+
+    public enum LegendTitleAlignment
+    {
+        Left,
+        Center,
+        Right
     }
 
     public sealed record PagePreset(string Name, double WidthMm, double HeightMm)
@@ -171,9 +180,21 @@ namespace GeoStudio.UI.Dialogs.Layout
         private string _imagePath = "";
         private bool _syncLegendToMainMap = true;
         private bool _showLegendTitle = true;
+        private LegendTitleAlignment _legendTitleAlignment = LegendTitleAlignment.Left;
         private int _legendColumns = 1;
+        private bool _legendAutoFitColumns = true;
         private LegendPatchShape _legendPatchShape = LegendPatchShape.Rounded;
+        private double _legendPatchWidth = 14.0;
+        private double _legendPatchHeight = 10.0;
+        private double _legendColumnGap = 10.0;
+        private double _legendItemGap = 3.0;
+        private double _legendPadding = 6.0;
         private bool _showElevationRamp = true;
+        private bool _groupLegendByLayer = true;
+        private bool _showLayerHeadings = true;
+        private bool _showSymbologyClasses = true;
+        private bool _wrapLegendLabels = true;
+        private double _cornerRadius = 0.0;
         private bool _lockMapExtent = false;
 
         public string Id { get; } = Guid.NewGuid().ToString("N")[..8];
@@ -225,11 +246,25 @@ namespace GeoStudio.UI.Dialogs.Layout
         public string ImagePath { get => _imagePath; set => SetField(ref _imagePath, value); }
         public bool SyncLegendToMainMap { get => _syncLegendToMainMap; set => SetField(ref _syncLegendToMainMap, value); }
         public bool ShowLegendTitle { get => _showLegendTitle; set => SetField(ref _showLegendTitle, value); }
-        public int LegendColumns { get => _legendColumns; set => SetField(ref _legendColumns, Math.Clamp(value, 1, 3)); }
+        public LegendTitleAlignment LegendTitleAlignment { get => _legendTitleAlignment; set => SetField(ref _legendTitleAlignment, value); }
+        public int LegendColumns { get => _legendColumns; set => SetField(ref _legendColumns, Math.Clamp(value, 1, 8)); }
+        public bool LegendAutoFitColumns { get => _legendAutoFitColumns; set => SetField(ref _legendAutoFitColumns, value); }
         public LegendPatchShape LegendPatchShape { get => _legendPatchShape; set => SetField(ref _legendPatchShape, value); }
+        public double LegendPatchWidth { get => _legendPatchWidth; set => SetField(ref _legendPatchWidth, Math.Clamp(value, 6.0, 36.0)); }
+        public double LegendPatchHeight { get => _legendPatchHeight; set => SetField(ref _legendPatchHeight, Math.Clamp(value, 4.0, 24.0)); }
+        public double LegendColumnGap { get => _legendColumnGap; set => SetField(ref _legendColumnGap, Math.Clamp(value, 2.0, 40.0)); }
+        public double LegendItemGap { get => _legendItemGap; set => SetField(ref _legendItemGap, Math.Clamp(value, 0.0, 20.0)); }
+        public double LegendPadding { get => _legendPadding; set => SetField(ref _legendPadding, Math.Clamp(value, 0.0, 24.0)); }
         public bool ShowElevationRamp { get => _showElevationRamp; set => SetField(ref _showElevationRamp, value); }
+        public bool GroupLegendByLayer { get => _groupLegendByLayer; set => SetField(ref _groupLegendByLayer, value); }
+        public bool ShowLayerHeadings { get => _showLayerHeadings; set => SetField(ref _showLayerHeadings, value); }
+        public bool ShowSymbologyClasses { get => _showSymbologyClasses; set => SetField(ref _showSymbologyClasses, value); }
+        public bool WrapLegendLabels { get => _wrapLegendLabels; set => SetField(ref _wrapLegendLabels, value); }
+        public double CornerRadius { get => _cornerRadius; set => SetField(ref _cornerRadius, Math.Clamp(value, 0.0, 20.0)); }
         public HashSet<string> ExcludedLegendLayerIds { get; } = new();
         public Dictionary<string, string> LegendLabelOverrides { get; } = new();
+        public List<string> LegendLayerOrder { get; } = new();
+        public List<LayoutElementModel> ChildElements { get; } = new();
         public bool LockMapExtent { get => _lockMapExtent; set => SetField(ref _lockMapExtent, value); }
 
         public string KindBadge => Kind switch
@@ -242,6 +277,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             LayoutItemKind.Rectangle => "BOX",
             LayoutItemKind.Line => "LIN",
             LayoutItemKind.Image => "IMG",
+            LayoutItemKind.Group => "GRP",
             _ => "ELM"
         };
 
