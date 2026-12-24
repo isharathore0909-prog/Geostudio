@@ -164,7 +164,7 @@ namespace GeoStudio.UI.Dialogs.Navigation
                 {
                     Text = "No layers loaded in main workspace.",
                     FontSize = 11.5,
-                    Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139)),
+                    Foreground = (Brush)FindResource("TextHintBrush"),
                     Margin = new Thickness(4, 8, 4, 8)
                 });
                 return;
@@ -172,43 +172,19 @@ namespace GeoStudio.UI.Dialogs.Navigation
 
             foreach (var layer in _mainWindow.Layers)
             {
-                var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
                 var cb = new CheckBox
                 {
                     Content = layer.Name,
                     Tag = layer.Id,
                     IsChecked = _selectedLayerIds.Contains(layer.Id),
                     FontSize = 12,
+                    Margin = new Thickness(0, 2, 0, 2),
                     VerticalAlignment = VerticalAlignment.Center,
                     ToolTip = layer.Name
                 };
                 cb.Checked += LayerCheckBox_Changed;
                 cb.Unchecked += LayerCheckBox_Changed;
-                Grid.SetColumn(cb, 0);
-
-                var badge = new Border
-                {
-                    Background = new SolidColorBrush(Color.FromRgb(226, 232, 240)),
-                    CornerRadius = new CornerRadius(4),
-                    Padding = new Thickness(5, 1, 5, 1),
-                    Margin = new Thickness(6, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock
-                    {
-                        Text = layer.Type.ToString(),
-                        FontSize = 9.5,
-                        FontWeight = FontWeights.SemiBold,
-                        Foreground = new SolidColorBrush(Color.FromRgb(51, 65, 85))
-                    }
-                };
-                Grid.SetColumn(badge, 1);
-
-                row.Children.Add(cb);
-                row.Children.Add(badge);
-                LayerCheckboxList.Children.Add(row);
+                LayerCheckboxList.Children.Add(cb);
             }
         }
 
@@ -251,23 +227,22 @@ namespace GeoStudio.UI.Dialogs.Navigation
             if (IsViewSynced)
             {
                 BtnSyncView.Content = "🔗 Synced";
-                BtnSyncView.Background = new SolidColorBrush(Color.FromRgb(224, 242, 254));
-                BtnSyncView.BorderBrush = new SolidColorBrush(Color.FromRgb(2, 132, 199));
-                BtnSyncView.Foreground = new SolidColorBrush(Color.FromRgb(3, 105, 161));
+                BtnSyncView.SetResourceReference(BackgroundProperty, "AccentSoftBrush");
+                BtnSyncView.SetResourceReference(BorderBrushProperty, "AccentBrush");
+                BtnSyncView.SetResourceReference(ForegroundProperty, "TextPrimaryBrush");
             }
             else
             {
                 BtnSyncView.Content = "🔓 Unlinked";
-                BtnSyncView.Background = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-                BtnSyncView.BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225));
-                BtnSyncView.Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139));
+                BtnSyncView.SetResourceReference(BackgroundProperty, "ButtonBgBrush");
+                BtnSyncView.SetResourceReference(BorderBrushProperty, "BorderDefaultBrush");
+                BtnSyncView.SetResourceReference(ForegroundProperty, "TextMutedBrush");
             }
         }
 
         private void ApplySelectedLayers()
         {
             int count = _selectedLayerIds.Count;
-            TxtLayerCountBadge.Text = count == 0 ? "Empty" : (count == 1 ? "1 layer" : $"{count} layers");
             EmptyOverlay.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             if (_isViewerReady)

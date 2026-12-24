@@ -20,7 +20,7 @@
 
                 <TextBox x:Name="TxtViewerCount" Width="96" Height="30" VerticalContentAlignment="Center"
                          HorizontalAlignment="Left" HorizontalContentAlignment="Center" FontSize="13" FontWeight="SemiBold"
-                         BorderBrush="#CBD5E1" Text="2" Margin="0,0,0,12"/>
+                         BorderBrush="{DynamicResource BorderDefaultBrush}" Text="2" Margin="0,0,0,12"/>
 
                 <CheckBox x:Name="ChkTileWindows" Content="Tile windows automatically on screen" IsChecked="True" Margin="0,0,0,6" FontSize="12"/>
                 <CheckBox x:Name="ChkSyncViews" Content="Synchronize pan &amp; zoom across windows" IsChecked="True" FontSize="12"/>
@@ -28,10 +28,8 @@
         </Border>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Cancel" Width="88" Height="32" Margin="0,0,8,0" IsCancel="True"
-                    Background="#FFFFFF" BorderBrush="#CBD5E1" Foreground="#334155" Cursor="Hand"/>
-            <Button Content="Open Viewers" Width="116" Height="32" IsDefault="True" Click="BtnOpen_Click"
-                    Background="#0284C7" BorderBrush="#0284C7" Foreground="#FFFFFF" FontWeight="SemiBold" Cursor="Hand"/>
+            <Button Content="Cancel" Style="{StaticResource DialogSecondaryButton}" Width="88" Height="32" Margin="0,0,8,0" IsCancel="True"/>
+            <Button Content="Open Viewers" Style="{StaticResource DialogActionButton}" Width="116" Height="32" IsDefault="True" Click="BtnOpen_Click"/>
         </StackPanel>
     </Grid>
 </Window>
