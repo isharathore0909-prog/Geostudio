@@ -94,7 +94,12 @@
                 </Border>
 
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox x:Name="TxtExportDpi" Text="300" Width="46" Height="28" Margin="0,0,4,0"
+                                 FontSize="11.5" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                 BorderBrush="#CBD5E1" BorderThickness="1"
+                                 ToolTip="Export &amp; Print Resolution in DPI (72–1200)"/>
+                        <TextBlock Text="DPI" FontSize="11" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Button Content="🖼 Export PNG/TIFF" Style="{StaticResource PrimaryBtn}" Click="BtnExportImage_Click"/>
                         <Button Content="🖨 Print / PDF" Style="{StaticResource RibbonBtn}" Click="BtnPrintPdf_Click"/>
                     </StackPanel>

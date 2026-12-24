@@ -14,12 +14,42 @@ namespace GeoStudio.UI.Dialogs.Layout
 {
     public partial class MapLayoutWindow
     {
+        private bool TryGetSelectedExportDpi(out double dpi)
+        {
+            string raw = (TxtExportDpi?.Text ?? string.Empty).Replace("DPI", "", StringComparison.OrdinalIgnoreCase).Trim();
+            if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out dpi))
+            {
+                MessageBox.Show("Please enter a valid numeric DPI value between 72 and 1200.", "Invalid DPI",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                TxtExportDpi?.Focus();
+                TxtExportDpi?.SelectAll();
+                dpi = 300.0;
+                return false;
+            }
+
+            if (dpi < 72 || dpi > 1200)
+            {
+                MessageBox.Show(
+                    $"DPI must be between 72 and 1200 (entered: {dpi:0}).",
+                    "DPI Out of Range",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                TxtExportDpi?.Focus();
+                TxtExportDpi?.SelectAll();
+                return false;
+            }
+
+            return true;
+        }
+
         private async void BtnExportImage_Click(object sender, RoutedEventArgs e)
         {
+            if (!TryGetSelectedExportDpi(out double dpi)) return;
+            string dpiLabel = $"{dpi:0} DPI";
             var dlg = new SaveFileDialog
             {
                 Title = "Export Map Layout",
-                Filter = "PNG Image (300 DPI)|*.png|JPEG Image (300 DPI)|*.jpg|TIFF Image (300 DPI)|*.tif",
+                Filter = $"PNG Image ({dpiLabel})|*.png|JPEG Image ({dpiLabel})|*.jpg|TIFF Image ({dpiLabel})|*.tif",
                 FileName = $"GeoStudio_Layout_{DateTime.Now:yyyyMMdd_HHmm}"
             };
             if (dlg.ShowDialog() != true) return;
@@ -27,7 +57,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
             try
             {
-                var rtb = RenderPaperToBitmap(300.0);
+                var rtb = RenderPaperToBitmap(dpi);
                 DetachWebViewSnapshot(snapshotImg);
                 snapshotImg = null;
 
@@ -45,7 +75,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                     encoder.Save(fs);
                 });
 
-                MessageBox.Show($"Layout exported at 300 DPI:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Layout exported at {dpiLabel}:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) { MessageBox.Show($"Export failed: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error); }
             finally { DetachWebViewSnapshot(snapshotImg); }
@@ -53,6 +83,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private async void BtnPrintPdf_Click(object sender, RoutedEventArgs e)
         {
+            if (!TryGetSelectedExportDpi(out double dpi)) return;
             if (sender is FrameworkElement fe) fe.IsEnabled = false;
             var oldCursor = Cursor;
             Cursor = System.Windows.Input.Cursors.Wait;
@@ -61,7 +92,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
             try
             {
-                rtb = RenderPaperToBitmap(300.0);
+                rtb = RenderPaperToBitmap(dpi);
             }
             catch (Exception ex)
             {
@@ -127,7 +158,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var webView = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.White };
             var loadingOverlay = new TextBlock
             {
-                Text = "Preparing 300 DPI Print / PDF preview...",
+                Text = $"Preparing {dpi:0} DPI Print / PDF preview...",
                 FontSize = 14,
                 Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
                 HorizontalAlignment = HorizontalAlignment.Center,
