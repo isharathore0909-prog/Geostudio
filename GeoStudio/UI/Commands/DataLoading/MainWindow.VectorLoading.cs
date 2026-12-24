@@ -101,7 +101,7 @@ namespace GeoStudio
                             int idx = 0;
                             foreach (var feat in feats.EnumerateArray())
                             {
-                                if (idx < 50 && feat.TryGetProperty("properties", out var props) && props.ValueKind == JsonValueKind.Object)
+                                if (idx < 500 && feat.TryGetProperty("properties", out var props) && props.ValueKind == JsonValueKind.Object)
                                 {
                                     foreach (var p in props.EnumerateObject())
                                     {

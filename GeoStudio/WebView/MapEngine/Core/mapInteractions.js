@@ -27,11 +27,56 @@ function createMeasureTooltip() {
 function getInteractiveVectorLayers() {
   return map.getLayers().getArray().filter(l => {
     if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer || (typeof clipMaskLayer !== 'undefined' && l === clipMaskLayer)) return false;
+    if (l.getVisible && !l.getVisible()) return false;
     if (l instanceof ol.layer.Vector) return true;
     if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
     if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
     return !!(l.get && (l.get('type') === 'Vector' || l.get('id')));
   });
+}
+
+function findFeatureInLayerAtCoordinate(vl, coordinate, hitToleranceMeters) {
+  const src = vl.getSource ? vl.getSource() : null;
+  if (src && typeof src.getFeaturesAtCoordinate === 'function') {
+    const feats = src.getFeaturesAtCoordinate(coordinate);
+    if (feats && feats.length > 0) return feats[0];
+    if (typeof src.getClosestFeatureToCoordinate === 'function' && hitToleranceMeters > 0) {
+      const closest = src.getClosestFeatureToCoordinate(coordinate);
+      if (closest && closest.getGeometry()) {
+        const cp = closest.getGeometry().getClosestPoint(coordinate);
+        if (cp && Math.hypot(cp[0] - coordinate[0], cp[1] - coordinate[1]) <= hitToleranceMeters) {
+          return closest;
+        }
+      }
+    }
+    return null;
+  }
+
+  const rawFeats = vl.get ? vl.get('rawGeoJsonFeatures') : null;
+  if (Array.isArray(rawFeats) && rawFeats.length > 0 && typeof window.geoStudioRawFeatureToOlFeature === 'function') {
+    const viewProj = mapView.getProjection();
+    const tol = hitToleranceMeters || 0;
+    const hitExt = [coordinate[0] - tol, coordinate[1] - tol, coordinate[0] + tol, coordinate[1] + tol];
+    for (let i = 0; i < rawFeats.length; i++) {
+      const rf = rawFeats[i];
+      if (!rf || !rf.geometry) continue;
+      if (typeof window.geoStudioRawGeomIntersectsExtent === 'function' &&
+          !window.geoStudioRawGeomIntersectsExtent(rf.geometry, hitExt, vl)) {
+        continue;
+      }
+      const olFeat = window.geoStudioRawFeatureToOlFeature(rf, vl, viewProj);
+      const geom = olFeat && olFeat.getGeometry();
+      if (!geom) continue;
+      if (geom.intersectsCoordinate(coordinate)) return olFeat;
+      if (tol > 0) {
+        const cp = geom.getClosestPoint(coordinate);
+        if (cp && Math.hypot(cp[0] - coordinate[0], cp[1] - coordinate[1]) <= tol) {
+          return olFeat;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function setTool(tool) {
@@ -76,29 +121,56 @@ function setTool(tool) {
       selectionSource.clear();
 
       const candidateLayers = getInteractiveVectorLayers();
+      const viewProj = mapView.getProjection();
 
       let selectedCount = 0;
+      const addMatchedFeature = (f, layerId) => {
+        const fGeom = f.getGeometry();
+        if (!fGeom) return;
+        const fExt = fGeom.getExtent();
+        const extOverlap = (drawnExtent[0] <= fExt[2] && drawnExtent[2] >= fExt[0] &&
+                            drawnExtent[1] <= fExt[3] && drawnExtent[3] >= fExt[1]);
+        if (!extOverlap) return;
+
+        let matches = true;
+        if (typeof fGeom.intersectsExtent === 'function') {
+          matches = fGeom.intersectsExtent(drawnExtent);
+        }
+        if (matches && drawnGeom) {
+          const gType = fGeom.getType();
+          if (gType === 'Point') {
+            matches = drawnGeom.intersectsCoordinate(fGeom.getCoordinates());
+          } else if (gType === 'MultiPoint') {
+            matches = fGeom.getCoordinates().some(c => drawnGeom.intersectsCoordinate(c));
+          }
+        }
+        if (matches) {
+          const clone = f.clone();
+          if (layerId) clone.set('_sourceLayerId', layerId);
+          selectionSource.addFeature(clone);
+          selectedCount++;
+        }
+      };
+
       candidateLayers.forEach(l => {
-        const src = l.getSource();
+        const lid = (l.get && l.get('id')) || '';
+        const src = l.getSource ? l.getSource() : null;
         if (src && src.getFeatures) {
-          src.getFeatures().forEach(f => {
-            const fGeom = f.getGeometry();
-            if (fGeom) {
-              const fExt = fGeom.getExtent();
-              const extOverlap = (drawnExtent[0] <= fExt[2] && drawnExtent[2] >= fExt[0] &&
-                                  drawnExtent[1] <= fExt[3] && drawnExtent[3] >= fExt[1]);
-              if (extOverlap) {
-                let matches = true;
-                if (typeof fGeom.intersectsExtent === 'function') {
-                  matches = fGeom.intersectsExtent(drawnExtent);
-                }
-                if (matches) {
-                  selectionSource.addFeature(f.clone());
-                  selectedCount++;
-                }
+          src.getFeatures().forEach(f => addMatchedFeature(f, lid));
+        } else if (l.get) {
+          const rawFeats = l.get('rawGeoJsonFeatures');
+          if (Array.isArray(rawFeats) && rawFeats.length > 0 && typeof window.geoStudioRawFeatureToOlFeature === 'function') {
+            for (let i = 0; i < rawFeats.length; i++) {
+              const rf = rawFeats[i];
+              if (!rf || !rf.geometry) continue;
+              if (typeof window.geoStudioRawGeomIntersectsExtent === 'function' &&
+                  !window.geoStudioRawGeomIntersectsExtent(rf.geometry, drawnExtent, l)) {
+                continue;
               }
+              const olFeat = window.geoStudioRawFeatureToOlFeature(rf, l, viewProj);
+              if (olFeat) addMatchedFeature(olFeat, lid);
             }
-          });
+          }
         }
       });
 
@@ -398,19 +470,17 @@ map.on('singleclick', function (evt) {
       }
     }, { hitTolerance: 8 });
 
-    // Geometric fallback: If pixel hit test missed, query vector sources by coordinate
+    // Geometric fallback: If pixel hit test missed, query vector sources & fast layers by coordinate
     if (!identifiedFeature) {
+      const hitTolMeters = (mapView.getResolution() || 1) * 8;
       const vLayers = getInteractiveVectorLayers();
       for (const vl of vLayers) {
-        const src = vl.getSource();
-        if (src && typeof src.getFeaturesAtCoordinate === 'function') {
-          const feats = src.getFeaturesAtCoordinate(evt.coordinate);
-          if (feats && feats.length > 0) {
-            identifiedFeature = feats[0];
-            identifiedLayerId = (vl.get && vl.get('id')) || '';
-            identifiedLayerName = (vl.get && (vl.get('name') || (vl.get('properties') && vl.get('properties').name))) || 'Vector Feature';
-            break;
-          }
+        const feat = findFeatureInLayerAtCoordinate(vl, evt.coordinate, hitTolMeters);
+        if (feat) {
+          identifiedFeature = feat;
+          identifiedLayerId = (vl.get && vl.get('id')) || '';
+          identifiedLayerName = (vl.get && (vl.get('name') || (vl.get('properties') && vl.get('properties').name))) || 'Vector Feature';
+          break;
         }
       }
     }
@@ -512,16 +582,14 @@ map.on('singleclick', function (evt) {
     }, { hitTolerance: 8 });
 
     if (!pickedFeature) {
+      const hitTolMeters = (mapView.getResolution() || 1) * 8;
       const vLayers = getInteractiveVectorLayers();
       for (const vl of vLayers) {
-        const src = vl.getSource();
-        if (src && typeof src.getFeaturesAtCoordinate === 'function') {
-          const feats = src.getFeaturesAtCoordinate(evt.coordinate);
-          if (feats && feats.length > 0) {
-            pickedFeature = feats[0];
-            pickedLayerId = (vl.get && vl.get('id')) || '';
-            break;
-          }
+        const feat = findFeatureInLayerAtCoordinate(vl, evt.coordinate, hitTolMeters);
+        if (feat) {
+          pickedFeature = feat;
+          pickedLayerId = (vl.get && vl.get('id')) || '';
+          break;
         }
       }
     }

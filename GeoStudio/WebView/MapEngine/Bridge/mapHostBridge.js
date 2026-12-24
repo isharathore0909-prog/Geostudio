@@ -360,16 +360,21 @@ function handleHostMessage(msg) {
           } else if (l.get) {
             const rawFeats = l.get('rawGeoJsonFeatures');
             if (Array.isArray(rawFeats) && rawFeats.length > 0) {
-              if (!geoJsonFormat) geoJsonFormat = new ol.format.GeoJSON();
               const viewProj = mapView.getProjection();
               for (let i = 0; i < rawFeats.length; i++) {
                 const feat = rawFeats[i];
                 if (feat && matchesAttributeFilter(feat.properties, key, op, rawVal)) {
                   try {
-                    const olFeat = geoJsonFormat.readFeature(feat, {
-                      dataProjection: 'EPSG:4326',
-                      featureProjection: viewProj
-                    });
+                    let olFeat = null;
+                    if (typeof window.geoStudioRawFeatureToOlFeature === 'function') {
+                      olFeat = window.geoStudioRawFeatureToOlFeature(feat, l, viewProj);
+                    } else {
+                      if (!geoJsonFormat) geoJsonFormat = new ol.format.GeoJSON();
+                      olFeat = geoJsonFormat.readFeature(feat, {
+                        dataProjection: 'EPSG:4326',
+                        featureProjection: viewProj
+                      });
+                    }
                     if (olFeat) {
                       olFeat.set('_sourceLayerId', lid);
                       matchedFeatures.push(olFeat);
