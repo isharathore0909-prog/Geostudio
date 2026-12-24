@@ -28,14 +28,22 @@ namespace GeoStudio.UI.Dialogs.Layout
             try
             {
                 var rtb = RenderPaperToBitmap(300.0);
-                BitmapEncoder encoder = Path.GetExtension(dlg.FileName).ToLowerInvariant() switch
+                DetachWebViewSnapshot(snapshotImg);
+                snapshotImg = null;
+
+                string fileName = dlg.FileName;
+                await Task.Run(() =>
                 {
-                    ".jpg" or ".jpeg" => new JpegBitmapEncoder { QualityLevel = 95 },
-                    ".tif" or ".tiff" => new TiffBitmapEncoder(),
-                    _ => new PngBitmapEncoder()
-                };
-                encoder.Frames.Add(BitmapFrame.Create(rtb));
-                using (var fs = File.Create(dlg.FileName)) encoder.Save(fs);
+                    BitmapEncoder encoder = Path.GetExtension(fileName).ToLowerInvariant() switch
+                    {
+                        ".jpg" or ".jpeg" => new JpegBitmapEncoder { QualityLevel = 95 },
+                        ".tif" or ".tiff" => new TiffBitmapEncoder(),
+                        _ => new PngBitmapEncoder()
+                    };
+                    encoder.Frames.Add(BitmapFrame.Create(rtb));
+                    using var fs = File.Create(fileName);
+                    encoder.Save(fs);
+                });
 
                 MessageBox.Show($"Layout exported at 300 DPI:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -45,29 +53,34 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private async void BtnPrintPdf_Click(object sender, RoutedEventArgs e)
         {
-            var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
-            string tempDir = Path.Combine(Path.GetTempPath(), "GeoStudioPrint_" + Guid.NewGuid().ToString("N")[..8]);
-            Directory.CreateDirectory(tempDir);
-            string pngPath = Path.Combine(tempDir, "layout.png");
-            string htmlPath = Path.Combine(tempDir, "print.html");
+            if (sender is FrameworkElement fe) fe.IsEnabled = false;
+            var oldCursor = Cursor;
+            Cursor = System.Windows.Input.Cursors.Wait;
 
+            RenderTargetBitmap rtb;
+            var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
             try
             {
-                var rtb = RenderPaperToBitmap(300.0);
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(rtb));
-                using (var fs = File.Create(pngPath)) encoder.Save(fs);
+                rtb = RenderPaperToBitmap(300.0);
             }
             catch (Exception ex)
             {
+                Cursor = oldCursor;
+                if (sender is FrameworkElement feErr) feErr.IsEnabled = true;
                 MessageBox.Show($"Print preparation failed: {ex.Message}", "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                try { Directory.Delete(tempDir, true); } catch { }
                 return;
             }
             finally
             {
                 DetachWebViewSnapshot(snapshotImg);
+                Cursor = oldCursor;
+                if (sender is FrameworkElement feDone) feDone.IsEnabled = true;
             }
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "GeoStudioPrint_" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(tempDir);
+            string pngPath = Path.Combine(tempDir, "layout.png");
+            string htmlPath = Path.Combine(tempDir, "print.html");
 
             string wMm = PageWidthMm.ToString("0.##", CultureInfo.InvariantCulture);
             string hMm = PageHeightMm.ToString("0.##", CultureInfo.InvariantCulture);
@@ -90,7 +103,15 @@ namespace GeoStudio.UI.Dialogs.Layout
   </script>
 </body>
 </html>";
-            File.WriteAllText(htmlPath, html);
+
+            // Encode the frozen 300 DPI bitmap & write HTML on a background thread while WebView2 initializes
+            Task prepareFilesTask = Task.Run(() =>
+            {
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(rtb));
+                using (var fs = File.Create(pngPath)) encoder.Save(fs);
+                File.WriteAllText(htmlPath, html);
+            });
 
             var printWin = new Window
             {
@@ -101,18 +122,32 @@ namespace GeoStudio.UI.Dialogs.Layout
                 Owner = this,
                 Background = Brushes.White
             };
-            var webView = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.White };
-            printWin.Content = webView;
 
+            var rootGrid = new Grid { Background = Brushes.White };
+            var webView = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.White };
+            var loadingOverlay = new TextBlock
+            {
+                Text = "Preparing 300 DPI Print / PDF preview...",
+                FontSize = 14,
+                Foreground = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            rootGrid.Children.Add(webView);
+            rootGrid.Children.Add(loadingOverlay);
+            printWin.Content = rootGrid;
+
+            bool printDialogShown = false;
             printWin.Loaded += async (_, _) =>
             {
                 try
                 {
                     var env = _mainWindow.SharedWebViewEnvironment;
-                    if (env != null)
-                        await webView.EnsureCoreWebView2Async(env);
-                    else
-                        await webView.EnsureCoreWebView2Async();
+                    Task initWebViewTask = env != null
+                        ? webView.EnsureCoreWebView2Async(env)
+                        : webView.EnsureCoreWebView2Async();
+
+                    await Task.WhenAll(initWebViewTask, prepareFilesTask);
 
                     if (webView.CoreWebView2 == null) return;
                     webView.CoreWebView2.WebMessageReceived += (_, args) =>
@@ -122,7 +157,12 @@ namespace GeoStudio.UI.Dialogs.Layout
                     };
                     webView.CoreWebView2.NavigationCompleted += (_, _) =>
                     {
-                        webView.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+                        loadingOverlay.Visibility = Visibility.Collapsed;
+                        if (!printDialogShown)
+                        {
+                            printDialogShown = true;
+                            webView.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+                        }
                     };
                     webView.CoreWebView2.Navigate(new Uri(htmlPath).AbsoluteUri);
                 }

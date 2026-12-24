@@ -83,6 +83,23 @@ namespace GeoStudio.UI.Dialogs.Layout
                     foreach (var entry in buckets[c]) colStack.Children.Add(BuildLegendEntryElement(model, entry, fgBrush));
                     Grid.SetColumn(colStack, c * 2);
                     columnsGrid.Children.Add(colStack);
+
+                    if (c < cols - 1)
+                    {
+                        var sepBrush = fgBrush is SolidColorBrush scb
+                            ? new SolidColorBrush(Color.FromArgb(64, scb.Color.R, scb.Color.G, scb.Color.B))
+                            : new SolidColorBrush(Color.FromArgb(64, 148, 163, 184));
+                        var sep = new Border
+                        {
+                            Width = 1,
+                            Background = sepBrush,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Stretch,
+                            Margin = new Thickness(0, 2, 0, 2)
+                        };
+                        Grid.SetColumn(sep, c * 2 + 1);
+                        columnsGrid.Children.Add(sep);
+                    }
                 }
                 outer.Children.Add(columnsGrid);
             }
@@ -145,7 +162,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             var buckets = Enumerable.Range(0, cols).Select(_ => new List<LegendEntry>()).ToList();
             if (cols == 1 || entries.Count == 0) { buckets[0].AddRange(entries); return (cols, buckets, colW); }
 
-            double targetColH = Math.Max(availH * 0.95, entries.Sum(e => e.HeightPx) / cols);
+            double targetColH = entries.Sum(e => e.HeightPx) / cols;
             int curCol = 0;
             double curH = 0;
             for (int i = 0; i < entries.Count; i++)
