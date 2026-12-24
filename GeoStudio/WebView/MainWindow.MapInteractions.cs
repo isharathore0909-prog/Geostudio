@@ -29,7 +29,6 @@ namespace GeoStudio
                     {
                         MapWebView.Visibility = Visibility.Visible;
                     }
-                    MapLoadingOverlay.Visibility = Visibility.Collapsed;
                     TxtStatus.Text = "Map Engine Ready (GPU WebGL Accelerated)";
                 }
                 else if (action == "filesDropped")

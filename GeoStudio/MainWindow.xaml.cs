@@ -60,7 +60,7 @@ namespace GeoStudio
         public MainWindow()
         {
             InitializeComponent();
-            MapWebView.DefaultBackgroundColor = System.Drawing.Color.White;
+            MapWebView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
             _isInitialized = true;
             LayersListControl.ItemsSource = Layers;
             InitializeProjectTracking();
@@ -113,7 +113,7 @@ namespace GeoStudio
                 ProjectBackstage.Visibility = Visibility.Collapsed;
             }
             if (MainWorkspaceGrid != null) MainWorkspaceGrid.Visibility = Visibility.Visible;
-            if (MapWebView != null && MapLoadingOverlay?.Visibility != Visibility.Visible)
+            if (MapWebView != null)
             {
                 MapWebView.Visibility = Visibility.Visible;
             }
@@ -156,7 +156,7 @@ namespace GeoStudio
         internal void ReturnFromProjectBackstage()
         {
             if (MainWorkspaceGrid != null) MainWorkspaceGrid.Visibility = Visibility.Visible;
-            if (MapWebView != null && MapLoadingOverlay?.Visibility != Visibility.Visible)
+            if (MapWebView != null)
             {
                 MapWebView.Visibility = Visibility.Visible;
             }
@@ -266,7 +266,7 @@ namespace GeoStudio
         {
             InitializeTelemetry();
             try { new GeoStudio.UI.Services.DynamicRibbonManager(this).InitializeRibbonState(); } catch { }
-            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFFFFFFFF");
+            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0x00FFFFFF");
             try
             {
                 UpdateLayerCount();
@@ -290,13 +290,13 @@ namespace GeoStudio
 
                         Directory.CreateDirectory(folder);
                         var options = new CoreWebView2EnvironmentOptions();
-                        options.AdditionalBrowserArguments = "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-webgl --enable-webgl2-compute-context --enable-features=CanvasOopRasterization,SkiaGraphite --default-background-color=0xFFFFFFFF";
+                        options.AdditionalBrowserArguments = "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-webgl --enable-webgl2-compute-context --enable-features=CanvasOopRasterization";
                         var env = await CoreWebView2Environment.CreateAsync(null, folder, options);
                         SharedWebViewEnvironment = env;
                         var controllerOptions = env.CreateCoreWebView2ControllerOptions();
-                        controllerOptions.DefaultBackgroundColor = System.Drawing.Color.White;
+                        controllerOptions.DefaultBackgroundColor = System.Drawing.Color.Transparent;
                         await MapWebView.EnsureCoreWebView2Async(env, controllerOptions);
-                        MapWebView.DefaultBackgroundColor = System.Drawing.Color.White;
+                        MapWebView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
                         initialized = true;
                     }
                     catch
@@ -310,18 +310,6 @@ namespace GeoStudio
                     MapWebView.AllowExternalDrop = true;
                     MapWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     MapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-                    await MapWebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
-                        "if (document.documentElement) document.documentElement.style.backgroundColor = '#ffffff'; if (document.body) document.body.style.backgroundColor = '#ffffff';"
-                    );
-                    MapWebView.NavigationCompleted += (s, args) =>
-                    {
-                        Dispatcher.InvokeAsync(async () =>
-                        {
-                            await System.Threading.Tasks.Task.Delay(80);
-                            MapWebView.Visibility = Visibility.Visible;
-                            MapLoadingOverlay.Visibility = Visibility.Collapsed;
-                        });
-                    };
 
                     GdalRasterService.OverviewReady += (filePath, previewUrl) =>
                     {

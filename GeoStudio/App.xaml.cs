@@ -43,7 +43,7 @@ public partial class App : Application
             }
         };
 
-        Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFFFFFFFF");
+        Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0x00FFFFFF");
         if (e.Args.Length > 1 && e.Args[0] == "--test-preview")
         {
             try

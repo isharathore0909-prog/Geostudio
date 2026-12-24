@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" style="background-color: #ffffff;">
+<html lang="en" style="background-color: transparent;">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GeoStudio Map Engine</title>
   <style>
-    html, body, #map, #offlineBackground { background-color: #ffffff !important; }
+    html, body, #map { background-color: transparent !important; }
+    #offlineBackground { background-color: #ffffff; }
     html.layout-mode .ol-control,
     html.layout-mode .ol-zoom,
     html.layout-mode .ol-scale-line,
@@ -29,13 +30,11 @@
   <link rel="stylesheet" href="Vendor/ol.css">
   <link rel="stylesheet" href="map.css">
   <link rel="stylesheet" href="Styles/Widgets/widgets.css">
-  <script src="Vendor/ol.js"></script>
-  <script src="Vendor/earcut.js"></script>
 </head>
 
-<body style="background-color: #ffffff;">
+<body style="background-color: transparent;">
   <div id="offlineBackground" style="background-color: #ffffff;"></div>
-  <div id="map" style="background-color: #ffffff;"></div>
+  <div id="map" style="background-color: transparent;"></div>
   
   <!-- Map Feature Info & Coordinate Popup Overlay -->
   <div id="mapPopup" class="ol-popup">
@@ -90,6 +89,8 @@
   </div>
 
   <!-- Modular Map Engine Architecture -->
+  <script src="Vendor/ol.js"></script>
+  <script src="Vendor/earcut.js"></script>
   <script src="Core/widgetHelpers.js"></script>
   <!-- 1. Point Cloud Modules -->
   <script src="PointCloud/pointCloudPalettes.js"></script>
