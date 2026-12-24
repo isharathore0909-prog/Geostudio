@@ -10,6 +10,10 @@ function handleUpdateVectorLayerStyle(msg) {
   if (mode === 'nosymbol') {
     layer._styleFn = () => null;
     layer.set('customStyled', true);
+    if (typeof layer._applyFastStyle === 'function') {
+      layer._applyFastStyle(msg);
+      return;
+    }
     if (typeof layer.setStyle === 'function') layer.setStyle(() => null);
     if (typeof layer.changed === 'function') layer.changed();
     if (typeof map !== 'undefined' && map.render) map.render();
@@ -38,6 +42,14 @@ function handleUpdateVectorLayerStyle(msg) {
   layer.set('dashPattern', dashPattern);
   layer.set('markerShape', markerShape);
   layer.set('customStyled', true);
+  if (msg.opacity !== undefined) layer.setOpacity(parseFloat(msg.opacity));
+
+  if (typeof layer._applyFastStyle === 'function') {
+    layer._applyFastStyle(msg);
+    if (typeof layer.changed === 'function') layer.changed();
+    if (typeof map !== 'undefined' && map.render) map.render();
+    return;
+  }
 
   if (layer._vecPreRender) layer.un('prerender', layer._vecPreRender);
   if (layer._vecPostRender) layer.un('postrender', layer._vecPostRender);
@@ -198,11 +210,19 @@ function handleUpdateVectorLayerStyle(msg) {
   layer._styleFn = updatedStyleFn;
   if (typeof layer.setStyle === 'function') layer.setStyle(updatedStyleFn);
   if (typeof layer.changed === 'function') layer.changed();
-  if (!layer.getVisible()) {
+
+  // Disable/remove static WebGL overlay if present so styled OpenLayers vector layer renders cleanly
+  const glLayers = map.getLayers().getArray().filter(l => l && l.get && l.get('id') === 'webgl_' + msg.id);
+  let wasGlVisible = false;
+  glLayers.forEach(glLayer => {
+    if (glLayer.getVisible()) wasGlVisible = true;
+    map.removeLayer(glLayer);
+  });
+  if (window.GeoStudioWebGLVector && typeof window.GeoStudioWebGLVector.removeLayer === 'function') {
+    window.GeoStudioWebGLVector.removeLayer(msg.id);
+  }
+  if (!layer.getVisible() && wasGlVisible) {
     layer.setVisible(true);
-    if (window.GeoStudioWebGLVector && typeof window.GeoStudioWebGLVector.setLayerVisibility === 'function') {
-      window.GeoStudioWebGLVector.setLayerVisibility(msg.id, false);
-    }
   }
   if (msg.opacity !== undefined) layer.setOpacity(parseFloat(msg.opacity));
   if (src && typeof src.changed === 'function') src.changed();
