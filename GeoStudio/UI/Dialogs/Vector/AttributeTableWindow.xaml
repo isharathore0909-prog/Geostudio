@@ -5,6 +5,7 @@
         Title="Attribute Table Inspector"
         Height="560" Width="820" MinHeight="420" MinWidth="600"
         WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
         Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 

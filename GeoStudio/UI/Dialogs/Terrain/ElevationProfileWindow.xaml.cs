@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using GeoStudio.UI.Services;
 using Microsoft.Win32;
 
 namespace GeoStudio.UI
@@ -243,6 +244,109 @@ namespace GeoStudio.UI
             Canvas.SetLeft(box, padLeft);
             Canvas.SetTop(box, padTop);
             PlotCanvas.Children.Add(box);
+
+            // 4. Min and Max Point Markers
+            int minIdx = 0;
+            int maxIdx = 0;
+            for (int i = 1; i < _elevations.Length; i++)
+            {
+                if (_elevations[i] < _elevations[minIdx]) minIdx = i;
+                if (_elevations[i] > _elevations[maxIdx]) maxIdx = i;
+            }
+
+            DrawExtremaMarker(maxIdx, "Max", preferAbove: true, padLeft, padTop, plotW, plotH, points);
+            if (minIdx != maxIdx)
+            {
+                DrawExtremaMarker(minIdx, "Min", preferAbove: false, padLeft, padTop, plotW, plotH, points);
+            }
+        }
+
+        private void DrawExtremaMarker(int index, string labelPrefix, bool preferAbove, double padLeft, double padTop, double plotW, double plotH, PointCollection points)
+        {
+            Point pt = points[index];
+            double elev = _elevations[index];
+            double dist = _distances[index];
+
+            var accentBrush = new SolidColorBrush(Color.FromRgb(15, 23, 42));
+            var lineBrush = new SolidColorBrush(Color.FromRgb(2, 132, 199));
+
+            // Point marker dot on the curve
+            const double dotSize = 9;
+            var dot = new Ellipse
+            {
+                Width = dotSize,
+                Height = dotSize,
+                Fill = Brushes.White,
+                Stroke = accentBrush,
+                StrokeThickness = 2.2
+            };
+            Canvas.SetLeft(dot, pt.X - dotSize / 2.0);
+            Canvas.SetTop(dot, pt.Y - dotSize / 2.0);
+            PlotCanvas.Children.Add(dot);
+
+            // Callout label
+            string distStr = dist >= 1000 ? $"{dist / 1000.0:F2} km" : $"{dist:F1} m";
+            var badgeText = new TextBlock
+            {
+                Text = $"{labelPrefix}: {elev:F1} m ({distStr})",
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = accentBrush
+            };
+
+            var badge = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(235, 248, 250, 252)),
+                BorderBrush = lineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = badgeText
+            };
+
+            badge.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Size badgeSize = badge.DesiredSize;
+
+            double badgeX = pt.X - badgeSize.Width / 2.0;
+            badgeX = Math.Max(padLeft + 4, Math.Min(padLeft + plotW - badgeSize.Width - 4, badgeX));
+
+            double aboveY = pt.Y - dotSize / 2.0 - badgeSize.Height - 6;
+            double belowY = pt.Y + dotSize / 2.0 + 6;
+            double badgeY = preferAbove
+                ? (aboveY >= 4 ? aboveY : belowY)
+                : (belowY + badgeSize.Height <= padTop + plotH - 4 ? belowY : aboveY);
+
+            // Short leader line connecting dot and badge
+            double leaderY1 = badgeY < pt.Y ? pt.Y - dotSize / 2.0 : pt.Y + dotSize / 2.0;
+            double leaderY2 = badgeY < pt.Y ? badgeY + badgeSize.Height : badgeY;
+            var leader = new Line
+            {
+                X1 = pt.X,
+                Y1 = leaderY1,
+                X2 = Math.Max(badgeX + 4, Math.Min(badgeX + badgeSize.Width - 4, pt.X)),
+                Y2 = leaderY2,
+                Stroke = accentBrush,
+                StrokeThickness = 1,
+                StrokeDashArray = new DoubleCollection { 2, 2 }
+            };
+            PlotCanvas.Children.Add(leader);
+
+            Canvas.SetLeft(badge, badgeX);
+            Canvas.SetTop(badge, badgeY);
+            PlotCanvas.Children.Add(badge);
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            // Detach Owner before Win32 destroys the child HWND so the main window isn't minimized or pushed behind other apps.
+            Owner = null;
+            base.OnClosing(e);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            base.OnClosed(e);
+            WindowHelper.RestoreAndFocusMainWindow();
         }
     }
 }
