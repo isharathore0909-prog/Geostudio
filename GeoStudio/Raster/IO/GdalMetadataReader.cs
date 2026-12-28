@@ -165,7 +165,7 @@ namespace GeoStudio.Raster
             if (File.Exists(outPngPath) && new FileInfo(outPngPath).Length > 1000)
             {
                 meta.PreviewImagePath = outPngPath;
-                meta.PreviewUrl = $"http://cache.geostudio.local/{cachePngName}";
+                meta.PreviewUrl = ProjectPaths.Urls.CacheResource(cachePngName);
             }
             else
             {

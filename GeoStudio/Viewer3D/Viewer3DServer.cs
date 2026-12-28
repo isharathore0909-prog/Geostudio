@@ -18,13 +18,13 @@ namespace GeoStudio.Viewer3D
         private readonly CancellationTokenSource _cts = new();
 
         public int Port { get; }
-        public string BaseUrl => $"http://127.0.0.1:{Port}";
+        public string BaseUrl => ProjectPaths.Urls.Viewer3DServerBase(Port);
 
         private Viewer3DServer()
         {
             Port = FindFreePort();
             _listener = new HttpListener();
-            _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
+            _listener.Prefixes.Add(ProjectPaths.Urls.Viewer3DServerPrefix(Port));
             _listener.Start();
             Task.Run(() => AcceptLoopAsync(_cts.Token));
         }

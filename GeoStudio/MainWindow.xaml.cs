@@ -271,13 +271,13 @@ namespace GeoStudio
             {
                 UpdateLayerCount();
 
-                string mapEngineDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView", "MapEngine");
-                if (!Directory.Exists(mapEngineDir))
-                    mapEngineDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "MapEngine");
-                if (!Directory.Exists(mapEngineDir))
-                    mapEngineDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "WebView", "MapEngine"));
-                if (!Directory.Exists(mapEngineDir))
-                    mapEngineDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Resources", "MapEngine"));
+                string mapEngineDir = "";
+                foreach (var cand in ProjectPaths.Directories.GetMapEngineCandidates())
+                {
+                    if (Directory.Exists(cand)) { mapEngineDir = cand; break; }
+                }
+                if (string.IsNullOrEmpty(mapEngineDir))
+                    mapEngineDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView", "MapEngine");
 
                 bool initialized = false;
                 for (int attempt = 0; attempt < 3 && !initialized; attempt++)
@@ -342,7 +342,7 @@ namespace GeoStudio
 
                     string rasterCacheDir = GdalRasterService.GetCacheDirectory();
                     MapWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                        "cache.geostudio.local",
+                        ProjectPaths.Hosts.Cache,
                         rasterCacheDir,
                         Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
 
@@ -350,11 +350,11 @@ namespace GeoStudio
                     if (Directory.Exists(mapEngineDir))
                     {
                         MapWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                            "geostudio.local",
+                            ProjectPaths.Hosts.MapEngine,
                             mapEngineDir,
                             Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow);
 
-                        MapWebView.CoreWebView2.Navigate("http://geostudio.local/index.html");
+                        MapWebView.CoreWebView2.Navigate(ProjectPaths.Urls.MapEngineIndex);
                     }
                     else
                     {

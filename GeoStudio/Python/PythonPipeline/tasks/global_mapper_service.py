@@ -88,7 +88,8 @@ def generate_global_mapper_script(
         f.write("\n".join(script) + "\n")
 
     bat_path = os.path.splitext(gms_path)[0] + "_run.bat"
-    gm_exe = r"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe"
+    from project_paths import GLOBAL_MAPPER_EXE
+    gm_exe = GLOBAL_MAPPER_EXE
     bat_content = f"""@echo off
 if exist "{gm_exe}" (
     "{gm_exe}" "{os.path.abspath(gms_path)}"

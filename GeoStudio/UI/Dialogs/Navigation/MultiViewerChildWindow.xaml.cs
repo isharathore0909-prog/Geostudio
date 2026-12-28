@@ -57,7 +57,7 @@ namespace GeoStudio.UI.Dialogs.Navigation
 
                 string rasterCacheDir = GeoStudio.Raster.GdalRasterService.GetCacheDirectory();
                 ViewerWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                    "cache.geostudio.local",
+                    ProjectPaths.Hosts.Cache,
                     rasterCacheDir,
                     CoreWebView2HostResourceAccessKind.Allow);
 
@@ -65,11 +65,11 @@ namespace GeoStudio.UI.Dialogs.Navigation
                 if (!string.IsNullOrEmpty(mapEngineDir) && Directory.Exists(mapEngineDir))
                 {
                     ViewerWebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                        "geostudio.local",
+                        ProjectPaths.Hosts.MapEngine,
                         mapEngineDir,
                         CoreWebView2HostResourceAccessKind.Allow);
 
-                    ViewerWebView.CoreWebView2.Navigate("http://geostudio.local/index.html?viewerMode=1");
+                    ViewerWebView.CoreWebView2.Navigate(ProjectPaths.Urls.MapEngineViewer);
                 }
             }
             catch (Exception ex)

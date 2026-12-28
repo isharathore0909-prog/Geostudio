@@ -176,7 +176,7 @@ namespace GeoStudio.Viewer3D
         {
             // Stream LAZ in chunks via Python laspy.open().chunk_iterator (never loads full 40GB LAZ into RAM)
             string pythonExe = PythonPipelineService.ResolvePythonExecutable();
-            string scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Python", "PythonPipeline", "tasks", "laz_stream_chunk.py");
+            string scriptPath = ProjectPaths.Python.LazStreamChunkScript;
             if (!File.Exists(scriptPath))
                 throw new FileNotFoundException("LAZ stream helper not found", scriptPath);
 

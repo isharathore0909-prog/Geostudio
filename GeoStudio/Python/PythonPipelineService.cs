@@ -24,15 +24,15 @@ namespace GeoStudio.Python
                 return _cachedPythonExe;
 
             // Priority 1: Project's local virtual environment / runtime
-            string localVenv = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PythonEngine", ".venv", "Scripts", "python.exe");
+            string localVenv = ProjectPaths.Python.LocalVenvExe;
             if (File.Exists(localVenv)) return _cachedPythonExe = localVenv;
 
             // Priority 2: Duplicacy standalone environment
-            string duplicacyVenv = @"D:\DUPLICACY\GeoStudio\.venv\Scripts\python.exe";
+            string duplicacyVenv = ProjectPaths.Python.DuplicacyVenvExe;
             if (File.Exists(duplicacyVenv)) return _cachedPythonExe = duplicacyVenv;
 
             // Priority 3: Offline QGIS standalone Python runtime if installed
-            string qgisBat = @"C:\Program Files\QGIS 3.40.14\bin\python-qgis-ltr.bat";
+            string qgisBat = ProjectPaths.Qgis.DefaultPythonBat;
             if (File.Exists(qgisBat)) return _cachedPythonExe = qgisBat;
 
             // Priority 4: Standard system Python
@@ -41,23 +41,20 @@ namespace GeoStudio.Python
 
         public static string ResolveBridgeScriptPath()
         {
+            if (!string.IsNullOrEmpty(_cachedPythonExe) && !string.IsNullOrEmpty(_bridgeScriptPath) && File.Exists(_bridgeScriptPath))
+                return _bridgeScriptPath;
             if (!string.IsNullOrEmpty(_bridgeScriptPath) && File.Exists(_bridgeScriptPath))
                 return _bridgeScriptPath;
 
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string p0 = Path.Combine(baseDir, "Python", "PythonPipeline", "pipeline_bridge.py");
-            if (File.Exists(p0)) return _bridgeScriptPath = p0;
+            string? firstCandidate = null;
+            foreach (var candidate in ProjectPaths.Python.GetBridgeScriptCandidates())
+            {
+                firstCandidate ??= candidate;
+                if (File.Exists(candidate))
+                    return _bridgeScriptPath = candidate;
+            }
 
-            string p0Dir = Path.Combine(Directory.GetCurrentDirectory(), "Python", "PythonPipeline", "pipeline_bridge.py");
-            if (File.Exists(p0Dir)) return _bridgeScriptPath = p0Dir;
-
-            string p1 = Path.Combine(baseDir, "Loading", "PythonPipeline", "pipeline_bridge.py");
-            if (File.Exists(p1)) return _bridgeScriptPath = p1;
-
-            string p2 = Path.Combine(Directory.GetCurrentDirectory(), "Loading", "PythonPipeline", "pipeline_bridge.py");
-            if (File.Exists(p2)) return _bridgeScriptPath = p2;
-
-            return _bridgeScriptPath = p0;
+            return _bridgeScriptPath = firstCandidate ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Python", "PythonPipeline", "pipeline_bridge.py");
         }
 
         /// <summary>
@@ -102,7 +99,7 @@ namespace GeoStudio.Python
             };
 
             // Inject PythonEngine path into PYTHONPATH
-            string pythonEnginePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PythonEngine");
+            string pythonEnginePath = ProjectPaths.Python.EngineDir;
             if (Directory.Exists(pythonEnginePath))
             {
                 string existingPath = Environment.GetEnvironmentVariable("PYTHONPATH") ?? "";
@@ -110,13 +107,13 @@ namespace GeoStudio.Python
             }
 
             // Ensure stable PROJ & GDAL data paths overriding any conflicting system software (e.g. PostGIS)
-            string qgisShareProj = @"C:\Program Files\QGIS 3.40.14\share\proj";
+            string qgisShareProj = ProjectPaths.Qgis.DefaultShareProj;
             if (Directory.Exists(qgisShareProj))
             {
                 startInfo.EnvironmentVariables["PROJ_LIB"] = qgisShareProj;
                 startInfo.EnvironmentVariables["PROJ_DATA"] = qgisShareProj;
             }
-            string qgisShareGdal = @"C:\Program Files\QGIS 3.40.14\share\gdal";
+            string qgisShareGdal = ProjectPaths.Qgis.DefaultShareGdal;
             if (Directory.Exists(qgisShareGdal))
             {
                 startInfo.EnvironmentVariables["GDAL_DATA"] = qgisShareGdal;

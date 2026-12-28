@@ -355,7 +355,7 @@ namespace GeoStudio
                     action = "addVectorLayer",
                     id = layer.Id,
                     name = layer.Name,
-                    url = $"http://cache.geostudio.local/{cacheFileName}",
+                    url = ProjectPaths.Urls.CacheResource(cacheFileName),
                     bounds = bounds,
                     isContour = isContourDetected,
                     isStream = isDrainageStream,

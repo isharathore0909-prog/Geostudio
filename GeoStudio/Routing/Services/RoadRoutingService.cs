@@ -91,8 +91,7 @@ namespace GeoStudio.Routing.Services
         {
             try
             {
-                string url = FormattableString.Invariant(
-                    $"https://router.project-osrm.org/route/v1/driving/{sLng:F6},{sLat:F6};{eLng:F6},{eLat:F6}?overview=full&geometries=geojson");
+                string url = ProjectPaths.Urls.OsrmDrivingRoute(sLng, sLat, eLng, eLat);
 
                 string json = _httpClient.GetStringAsync(url).GetAwaiter().GetResult();
                 using var doc = JsonDocument.Parse(json);

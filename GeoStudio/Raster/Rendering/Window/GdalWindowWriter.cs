@@ -57,7 +57,7 @@ namespace GeoStudio.Raster
             return new WindowRenderResult
             {
                 Success = true,
-                ImageUrl = $"http://cache.geostudio.local/{cacheFile}",
+                ImageUrl = ProjectPaths.Urls.CacheResource(cacheFile),
                 Extent = new double[]
                 {
                     Math.Min(exactMinX, exactMaxX),

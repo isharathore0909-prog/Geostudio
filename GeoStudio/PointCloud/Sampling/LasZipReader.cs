@@ -91,15 +91,7 @@ namespace GeoStudio.PointCloud
             string local = Path.Combine(AppContext.BaseDirectory, "laszip3.dll");
             if (File.Exists(local)) return local;
 
-            var fixedCandidates = new[]
-            {
-                @"C:\Program Files\QGIS 3.40.14\bin\laszip3.dll",
-                @"C:\Program Files\QGIS 3.38\bin\laszip3.dll",
-                @"C:\Program Files\QGIS 3.36\bin\laszip3.dll",
-                @"C:\Program Files\QGIS 3.34\bin\laszip3.dll",
-                @"C:\Program Files\QGIS 3.28\bin\laszip3.dll"
-            };
-            foreach (var p in fixedCandidates)
+            foreach (var p in ProjectPaths.Qgis.GetLasZipCandidates())
                 if (File.Exists(p)) return p;
 
             try

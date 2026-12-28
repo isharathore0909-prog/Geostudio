@@ -82,7 +82,7 @@ namespace GeoStudio.Raster
             if (File.Exists(outPngPath) && new FileInfo(outPngPath).Length > 1000)
             {
                 meta.PreviewImagePath = outPngPath;
-                meta.PreviewUrl = $"http://cache.geostudio.local/{cachePngName}";
+                meta.PreviewUrl = ProjectPaths.Urls.CacheResource(cachePngName);
                 return meta;
             }
 
@@ -167,7 +167,7 @@ namespace GeoStudio.Raster
                     GdalCacheManager.PruneCache();
 
                     meta.PreviewImagePath = outPngPath;
-                    meta.PreviewUrl = $"http://cache.geostudio.local/{cachePngName}";
+                    meta.PreviewUrl = ProjectPaths.Urls.CacheResource(cachePngName);
                     return meta;
                 }
                 catch (Exception ex)
@@ -338,7 +338,7 @@ namespace GeoStudio.Raster
                 GdalCacheManager.PruneCache();
 
                 meta.PreviewImagePath = outPngPath;
-                meta.PreviewUrl = $"http://cache.geostudio.local/{cachePngName}";
+                meta.PreviewUrl = ProjectPaths.Urls.CacheResource(cachePngName);
             }
             catch (Exception ex)
             {

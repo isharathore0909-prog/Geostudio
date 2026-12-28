@@ -137,7 +137,8 @@ def task_toposheet_georeference(args):
         )
 
     if options.get("run_global_mapper", False) and gms_path:
-        gm_exe = r"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe"
+        from project_paths import GLOBAL_MAPPER_EXE
+        gm_exe = GLOBAL_MAPPER_EXE
         if os.path.exists(gm_exe):
             try: subprocess.Popen([gm_exe, gms_path])
             except Exception: pass

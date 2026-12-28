@@ -498,7 +498,7 @@ namespace GeoStudio.Raster
 
             File.WriteAllText(gmsPath, gms.ToString(), Encoding.UTF8);
 
-            const string gmExe = @"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe";
+            string gmExe = ProjectPaths.ExternalTools.GlobalMapperExe;
             string bat = $@"@echo off
 if exist ""{gmExe}"" (
     ""{gmExe}"" ""{Path.GetFullPath(gmsPath)}""

@@ -13,17 +13,8 @@ namespace GeoStudio.PointCloud
                 return filePath;
             }
 
-            var pdalCandidates = new[]
-            {
-                @"C:\Program Files\QGIS 3.40.14\bin\pdal.exe",
-                @"C:\Program Files\QGIS 3.38\bin\pdal.exe",
-                @"C:\Program Files\QGIS 3.36\bin\pdal.exe",
-                @"C:\Program Files\QGIS 3.34\bin\pdal.exe",
-                @"C:\Program Files\QGIS 3.28\bin\pdal.exe"
-            };
-
             string? pdalExe = null;
-            foreach (var p in pdalCandidates)
+            foreach (var p in ProjectPaths.Qgis.GetPdalCandidates())
             {
                 if (File.Exists(p)) { pdalExe = p; break; }
             }

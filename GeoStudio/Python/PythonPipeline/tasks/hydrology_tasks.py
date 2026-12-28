@@ -12,8 +12,9 @@ import json
 import time
 import numpy as np
 
+from project_paths import GRASS_GLOB_PATTERNS, QGIS_GRASS_DIR, QGIS_PROJ_DIR
+
 # Ensure QGIS PROJ definitions take priority over any system or PostgreSQL installations
-QGIS_PROJ_DIR = r"C:\Program Files\QGIS 3.40.14\share\proj"
 if os.path.exists(QGIS_PROJ_DIR):
     os.environ["PROJ_LIB"] = QGIS_PROJ_DIR
     os.environ["PROJ_DATA"] = QGIS_PROJ_DIR
@@ -1206,9 +1207,9 @@ def _find_grass_install():
 
     here = os.path.dirname(os.path.abspath(__file__))
     candidates.append(os.path.abspath(os.path.join(here, "..", "..", "grass84")))
-    candidates.append(r"C:\Program Files\QGIS 3.40.14\apps\grass\grass84")
-    candidates.extend(sorted(glob.glob(r"C:\Program Files\QGIS *\apps\grass\grass*"), reverse=True))
-    candidates.extend(sorted(glob.glob(r"C:\OSGeo4W*\apps\grass\grass*"), reverse=True))
+    candidates.append(QGIS_GRASS_DIR)
+    for pattern in GRASS_GLOB_PATTERNS:
+        candidates.extend(sorted(glob.glob(pattern), reverse=True))
 
     for root in candidates:
         if not root or not os.path.isdir(root):

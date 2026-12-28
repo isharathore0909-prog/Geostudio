@@ -43,9 +43,9 @@ namespace GeoStudio.Viewer3D
             try
             {
                 await WebView3D.EnsureCoreWebView2Async();
-                string viewerDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView", "Viewer3D");
+                string viewerDir = ProjectPaths.Directories.Viewer3D;
                 WebView3D.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                    "geostudio3d.local",
+                    ProjectPaths.Hosts.Viewer3D,
                     viewerDir,
                     CoreWebView2HostResourceAccessKind.Allow);
 
@@ -58,7 +58,7 @@ namespace GeoStudio.Viewer3D
                     await WebView3D.CoreWebView2.ExecuteScriptAsync($"window.loadDataset({srv}, {fp});");
                 };
 
-                WebView3D.CoreWebView2.Navigate("https://geostudio3d.local/index.html");
+                WebView3D.CoreWebView2.Navigate(ProjectPaths.Urls.Viewer3DIndex);
             }
             catch (Exception ex)
             {

@@ -204,17 +204,17 @@ namespace GeoStudio.UI.Dialogs.Layout
                 webView.CoreWebView2.WebMessageReceived += MapWebView_WebMessageReceived;
 
                 webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                    "cache.geostudio.local",
+                    ProjectPaths.Hosts.Cache,
                     GdalRasterService.GetCacheDirectory(),
                     CoreWebView2HostResourceAccessKind.Allow);
 
                 if (!string.IsNullOrEmpty(_mainWindow.MapEngineDirectory) && Directory.Exists(_mainWindow.MapEngineDirectory))
                 {
                     webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                        "geostudio.local",
+                        ProjectPaths.Hosts.MapEngine,
                         _mainWindow.MapEngineDirectory,
                         CoreWebView2HostResourceAccessKind.Allow);
-                    webView.CoreWebView2.Navigate("http://geostudio.local/index.html?viewerMode=1&layoutMode=1");
+                    webView.CoreWebView2.Navigate(ProjectPaths.Urls.MapEngineLayoutViewer);
                 }
             }
             catch (Exception ex)

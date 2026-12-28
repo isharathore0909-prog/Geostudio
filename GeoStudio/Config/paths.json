@@ -1,0 +1,69 @@
+{
+  "hosts": {
+    "mapEngine": "geostudio.local",
+    "cache": "cache.geostudio.local",
+    "tiles": "tiles.geostudio.local",
+    "viewer3D": "geostudio3d.local",
+    "localServerIp": "127.0.0.1"
+  },
+  "urls": {
+    "mapEngineIndex": "http://geostudio.local/index.html",
+    "mapEngineViewer": "http://geostudio.local/index.html?viewerMode=1",
+    "mapEngineLayoutViewer": "http://geostudio.local/index.html?viewerMode=1&layoutMode=1",
+    "viewer3DIndex": "https://geostudio3d.local/index.html",
+    "cacheBase": "http://cache.geostudio.local",
+    "tilesBase": "http://tiles.geostudio.local",
+    "osrmRoutingBase": "https://router.project-osrm.org/route/v1/driving",
+    "nominatimSearchBase": "https://nominatim.openstreetmap.org/search"
+  },
+  "qgis": {
+    "roots": [
+      "C:\\Program Files\\QGIS 3.40.14",
+      "C:\\Program Files\\QGIS 3.38",
+      "C:\\Program Files\\QGIS 3.36",
+      "C:\\Program Files\\QGIS 3.34",
+      "C:\\Program Files\\QGIS 3.28",
+      "C:\\OSGeo4W"
+    ],
+    "defaultRoot": "C:\\Program Files\\QGIS 3.40.14",
+    "pythonBatRelative": "bin\\python-qgis-ltr.bat",
+    "shareProjRelative": "share\\proj",
+    "shareGdalRelative": "share\\gdal",
+    "pdalExeRelative": "bin\\pdal.exe",
+    "lasZipDllRelative": "bin\\laszip3.dll",
+    "grassRelative": "apps\\grass\\grass84",
+    "grassGlobPatterns": [
+      "C:\\Program Files\\QGIS *\\apps\\grass\\grass*",
+      "C:\\OSGeo4W*\\apps\\grass\\grass*"
+    ]
+  },
+  "externalTools": {
+    "globalMapperExe": "C:\\Program Files\\GlobalMapper23.0_64bit\\global_mapper.exe",
+    "whiteboxCandidates": [
+      "~\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe",
+      "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe"
+    ]
+  },
+  "python": {
+    "localVenvRelative": "PythonEngine\\.venv\\Scripts\\python.exe",
+    "duplicacyVenvExe": "D:\\DUPLICACY\\GeoStudio\\.venv\\Scripts\\python.exe",
+    "duplicacyAppDir": "D:\\DUPLICACY\\GeoStudio\\app",
+    "fallbackEngineDir": "D:\\GEO MAP\\GeoStudio\\PythonEngine",
+    "bridgeScriptRelatives": [
+      "Python\\PythonPipeline\\pipeline_bridge.py",
+      "Loading\\PythonPipeline\\pipeline_bridge.py"
+    ],
+    "lazStreamChunkScriptRelative": "Python\\PythonPipeline\\tasks\\laz_stream_chunk.py"
+  },
+  "directories": {
+    "mapEngineRelatives": [
+      "WebView\\MapEngine",
+      "Resources\\MapEngine"
+    ],
+    "viewer3DRelative": "WebView\\Viewer3D",
+    "pythonEngineRelative": "PythonEngine",
+    "cacheRelative": "cache",
+    "pluginsRelative": "Plugins",
+    "installedPluginsRelative": "Config\\installed_plugins.json"
+  }
+}

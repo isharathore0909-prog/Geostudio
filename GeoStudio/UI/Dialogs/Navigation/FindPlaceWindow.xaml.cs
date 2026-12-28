@@ -112,7 +112,7 @@ namespace GeoStudio.UI.Dialogs
             TxtMatchCount.Text = "Searching OpenStreetMap Nominatim geocoder...";
             try
             {
-                string url = $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(query)}&format=json&limit=8";
+                string url = ProjectPaths.Urls.NominatimSearch(query, 8);
                 string json = await SharedHttpClient.GetStringAsync(url);
 
                 using var doc = JsonDocument.Parse(json);

@@ -3,14 +3,38 @@
 Centralized QGIS, GDAL, PROJ, and PDAL environment configuration.
 """
 
+import json
 import os
 import sys
 import shutil
 
-DEFAULT_QGIS_ROOTS = (
-    r"C:\Program Files\QGIS 3.40.14",
-    r"C:\OSGeo4W",
-)
+
+def _load_qgis_roots() -> tuple[str, ...]:
+    fallback = (
+        r"C:\Program Files\QGIS 3.40.14",
+        r"C:\OSGeo4W",
+    )
+    search = os.path.dirname(os.path.abspath(__file__))
+    for _ in range(6):
+        cand = os.path.join(search, "Config", "paths.json")
+        if os.path.isfile(cand):
+            try:
+                with open(cand, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                roots = data.get("qgis", {}).get("roots")
+                if isinstance(roots, list) and roots:
+                    return tuple(roots)
+            except Exception:
+                pass
+            break
+        parent = os.path.dirname(search)
+        if parent == search:
+            break
+        search = parent
+    return fallback
+
+
+DEFAULT_QGIS_ROOTS = _load_qgis_roots()
 
 
 def find_qgis_root() -> str | None:

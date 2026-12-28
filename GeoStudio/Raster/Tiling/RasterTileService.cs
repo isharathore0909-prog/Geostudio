@@ -20,7 +20,7 @@ namespace GeoStudio.Raster
     /// </summary>
     public static class RasterTileService
     {
-        public const string Host = "tiles.geostudio.local";
+        public static string Host => ProjectPaths.Hosts.Tiles;
         private const double R = 20037508.342789244;
         private const int T = 256;
 
