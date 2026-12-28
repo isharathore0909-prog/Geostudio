@@ -28,16 +28,19 @@
     <None Update="WebView\MapEngine\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="WebView\Viewer3D\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Update="Python\PythonPipeline\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Python\PythonPipeline\tasks\hydrology_tasks.py;Python\PythonPipeline\tasks\recharge_recommendation_tasks.py;Python\PythonPipeline\tasks\landsat_tasks.py;Python\PythonPipeline\tasks\lulc_tasks.py;Python\PythonPipeline\tasks\toposheet_tasks.py">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
     <None Update="Config\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Plugins\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="PluginRepo\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <Resource Include="Resources\Icons\*.png">

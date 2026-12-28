@@ -21,7 +21,13 @@
 
             <!-- 2. Content & Metadata Details -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,16,0">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="#0F172A"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" Foreground="#0F172A"/>
+                    <TextBlock Text="{Binding Version, StringFormat=' v{0}'}" FontSize="10.5" Foreground="#64748B" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" Background="{Binding StatusBadgeColor}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusBadgeText}" FontSize="9" FontWeight="Bold" Foreground="#FFFFFF"/>
+                    </Border>
+                </StackPanel>
 
                 <TextBlock Text="{Binding Description}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,4,0,6" MaxHeight="34" TextTrimming="CharacterEllipsis"/>
 
@@ -33,10 +39,24 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- 3. Action Button -->
+            <!-- 3. Action Controls -->
             <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                <CheckBox x:Name="ChkEnabled" Content="Enabled" IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                          Click="ChkEnabled_Click" FontSize="10.5" Foreground="#334155" Margin="0,0,0,5"
+                          HorizontalAlignment="Right">
+                    <CheckBox.Style>
+                        <Style TargetType="CheckBox">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </CheckBox.Style>
+                </CheckBox>
                 <!-- Install / Uninstall Button -->
-                <Button x:Name="BtnAction" Click="BtnAction_Click" Height="28" Width="105" Cursor="Hand"
+                <Button x:Name="BtnAction" Click="BtnAction_Click" Height="28" Width="115" Cursor="Hand"
                         FontWeight="SemiBold" FontSize="11" Content="{Binding ActionButtonText}">
                     <Button.Style>
                         <Style TargetType="Button">

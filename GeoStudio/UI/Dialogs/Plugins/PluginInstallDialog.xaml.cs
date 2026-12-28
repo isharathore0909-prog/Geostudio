@@ -13,17 +13,44 @@ namespace GeoStudio.UI.Dialogs.Plugins
         {
             InitializeComponent();
             _plugin = plugin;
+            _plugin.PropertyChanged += OnPluginPropertyChanged;
             UpdateUi();
+        }
+
+        private void OnPluginPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            Dispatcher.Invoke(UpdateUi);
+        }
+
+        protected override void OnClosed(System.EventArgs e)
+        {
+            _plugin.PropertyChanged -= OnPluginPropertyChanged;
+            base.OnClosed(e);
         }
 
         private void UpdateUi()
         {
-            TxtIcon.Text = _plugin.IconEmoji;
             TxtName.Text = _plugin.Name;
-            TxtCategory.Text = $"{_plugin.Category} • v{_plugin.Version}";
+            TxtCategory.Text = $"{_plugin.Category}  |  v{_plugin.Version}";
             TxtDescription.Text = _plugin.Description;
             TxtSize.Text = $"{_plugin.DownloadSizeMb:F1} MB";
             TxtEngine.Text = _plugin.EngineType;
+
+            if (_plugin.Status == PluginStatus.Installing)
+            {
+                TxtInstallState.Text = string.IsNullOrWhiteSpace(_plugin.StatusMessage)
+                    ? "Installing..."
+                    : _plugin.StatusMessage;
+            }
+            else if (_plugin.IsInstalledOnDisk)
+            {
+                string stateLabel = _plugin.Status == PluginStatus.Disabled ? "Disabled" : "Installed";
+                TxtInstallState.Text = $"{stateLabel} ({_plugin.InstallPath})";
+            }
+            else
+            {
+                TxtInstallState.Text = "Not installed (Available in repository)";
+            }
 
             if (_plugin.IsInstalled)
             {
@@ -43,20 +70,28 @@ namespace GeoStudio.UI.Dialogs.Plugins
             BtnInstall.Content = "Installing...";
             try
             {
-                await PluginManagerService.Instance.InstallPluginAsync(_plugin);
+                bool ok = await PluginManagerService.Instance.InstallPluginAsync(_plugin);
+                if (!ok && !string.IsNullOrWhiteSpace(PluginManagerService.Instance.LastError))
+                {
+                    MessageBox.Show(
+                        PluginManagerService.Instance.LastError,
+                        "Installation Failed",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
                 UpdateUi();
             }
             finally
             {
                 BtnInstall.IsEnabled = true;
-                BtnInstall.Content = "📥 Install Plugin";
+                BtnInstall.Content = "Install Plugin";
             }
         }
 
         private async void BtnUninstall_Click(object sender, RoutedEventArgs e)
         {
             var confirm = MessageBox.Show(
-                $"Are you sure you want to uninstall '{_plugin.Name}'?",
+                $"Are you sure you want to uninstall '{_plugin.Name}' and remove its files from disk?",
                 "Confirm Uninstall",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -72,7 +107,7 @@ namespace GeoStudio.UI.Dialogs.Plugins
             finally
             {
                 BtnUninstall.IsEnabled = true;
-                BtnUninstall.Content = "🗑️ Uninstall";
+                BtnUninstall.Content = "Uninstall Plugin";
             }
         }
 

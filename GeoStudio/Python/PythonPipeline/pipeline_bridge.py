@@ -7,9 +7,11 @@ Communicates progress and JSON results back to the .NET host process.
 
 import os
 import sys
+import json
 import argparse
 import traceback
 import importlib
+import importlib.util
 
 import common
 from common import report_progress, report_result
@@ -64,12 +66,72 @@ TASK_MODULE_MAP = {
 }
 
 
-def _get_task_runner(task_name):
+def _get_task_runner(task_name, owner_id=None):
     if task_name not in TASK_MODULE_MAP:
         return None
     mod_name, func_name = TASK_MODULE_MAP[task_name]
+
+    if owner_id:
+        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        plugin_py_dir = os.path.join(base_dir, "Plugins", owner_id, "python")
+        plugin_mod_file = os.path.join(plugin_py_dir, f"{mod_name}.py")
+        if os.path.exists(plugin_mod_file):
+            if plugin_py_dir not in sys.path:
+                sys.path.insert(0, plugin_py_dir)
+            spec = importlib.util.spec_from_file_location(f"tasks.{mod_name}", plugin_mod_file)
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return getattr(mod, func_name)
+
     mod = importlib.import_module(f"tasks.{mod_name}")
     return getattr(mod, func_name)
+
+
+def _check_plugin_task_allowed(task_name):
+    """If task_name belongs to a plugin in plugin_catalog.json, ensure it is installed on disk and active."""
+    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    catalog_path = os.path.join(base_dir, "Config", "plugin_catalog.json")
+    installed_path = os.path.join(base_dir, "Config", "installed_plugins.json")
+    plugins_dir = os.path.join(base_dir, "Plugins")
+
+    if not os.path.exists(catalog_path):
+        return True, None, None
+
+    try:
+        with open(catalog_path, "r", encoding="utf-8") as f:
+            catalog = json.load(f)
+    except Exception:
+        return True, None, None
+
+    owner_id = None
+    owner_name = None
+    for p in catalog.get("plugins", []):
+        if task_name in (p.get("tasks") or []):
+            owner_id = p.get("id")
+            owner_name = p.get("name") or owner_id
+            break
+
+    if not owner_id:
+        return True, None, None
+
+    manifest_on_disk = os.path.join(plugins_dir, owner_id, "plugin.json")
+    if not os.path.exists(manifest_on_disk):
+        return False, owner_id, f"Plugin '{owner_name}' ({owner_id}) is not installed. Install it from the Extension & Plugin Hub."
+
+    active_ids = set()
+    if os.path.exists(installed_path):
+        try:
+            with open(installed_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                active_ids = {str(x).lower() for x in data.get("active_plugins", [])}
+        except Exception:
+            pass
+
+    if owner_id.lower() not in active_ids:
+        return False, owner_id, f"Plugin '{owner_name}' ({owner_id}) is disabled. Enable it in the Extension & Plugin Hub."
+
+    return True, owner_id, None
 
 
 def main():
@@ -83,7 +145,12 @@ def main():
 
     args = parser.parse_args()
 
-    runner = _get_task_runner(args.task)
+    allowed, owner_id, err_msg = _check_plugin_task_allowed(args.task)
+    if not allowed:
+        report_result(False, {}, err_msg)
+        sys.exit(1)
+
+    runner = _get_task_runner(args.task, owner_id=owner_id)
     if not runner:
         report_result(False, {}, f"Unknown task: {args.task}")
         sys.exit(1)

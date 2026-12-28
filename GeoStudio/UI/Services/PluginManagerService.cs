@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using GeoStudio.Models;
+using GeoStudio.Python;
 
 namespace GeoStudio.UI.Services
 {
@@ -15,68 +19,75 @@ namespace GeoStudio.UI.Services
         private static PluginManagerService? _instance;
         public static PluginManagerService Instance => _instance ??= new PluginManagerService();
 
+        private static readonly HttpClient SharedHttpClient = new() { Timeout = TimeSpan.FromMinutes(3) };
+        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
         public ObservableCollection<PluginManifest> AvailablePlugins { get; } = new();
         public event Action<PluginManifest>? PluginStatusChanged;
+        public string? LastError { get; private set; }
 
-        private static readonly HashSet<string> BuiltInCatalogIds = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "geostudio.hydrology_recharge",
-            "geostudio.landsat_lst",
-            "geostudio.lulc_intelligence",
-            "geostudio.mapping3d",
-            "geostudio.routing_network",
-            "geostudio.satellite_offline"
-        };
-
+        private readonly string _baseDir;
         private readonly string _pluginsDirectory;
+        private readonly string _repoDirectory;
+        private readonly string _catalogFile;
         private readonly string _configFile;
         private readonly HashSet<string> _activePluginIds = new(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string, PluginManifest> _catalogPlugins = new(StringComparer.OrdinalIgnoreCase);
 
         private PluginManagerService()
         {
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            _pluginsDirectory = Path.Combine(baseDir, "Plugins");
-            _configFile = Path.Combine(baseDir, "Config", "installed_plugins.json");
-
-            // Ensure directories exist
-            if (!Directory.Exists(_pluginsDirectory))
-            {
-                // Also check project-relative path if running in debug
-                string altPath = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "Plugins"));
-                if (Directory.Exists(altPath)) _pluginsDirectory = altPath;
-                else Directory.CreateDirectory(_pluginsDirectory);
-            }
-
-            if (!File.Exists(_configFile))
-            {
-                string altConfig = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "Config", "installed_plugins.json"));
-                if (File.Exists(altConfig)) _configFile = altConfig;
-            }
+            _baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            _pluginsDirectory = ResolveDirectory("Plugins", createIfMissing: true);
+            _repoDirectory = ResolveDirectory("PluginRepo", createIfMissing: false);
+            _catalogFile = ResolveFile(Path.Combine("Config", "plugin_catalog.json"));
+            _configFile = ResolveFile(Path.Combine("Config", "installed_plugins.json"));
 
             LoadConfiguration();
             DiscoverPlugins();
         }
 
+        private string ResolveDirectory(string relativeName, bool createIfMissing)
+        {
+            string primary = Path.Combine(_baseDir, relativeName);
+            if (Directory.Exists(primary)) return primary;
+
+            string devFallback = Path.GetFullPath(Path.Combine(_baseDir, "..", "..", "..", relativeName));
+            if (Directory.Exists(devFallback)) return devFallback;
+
+            if (createIfMissing) Directory.CreateDirectory(primary);
+            return primary;
+        }
+
+        private string ResolveFile(string relativePath)
+        {
+            string primary = Path.Combine(_baseDir, relativePath);
+            if (File.Exists(primary)) return primary;
+
+            string devFallback = Path.GetFullPath(Path.Combine(_baseDir, "..", "..", "..", relativePath));
+            if (File.Exists(devFallback)) return devFallback;
+
+            return primary;
+        }
+
         private void LoadConfiguration()
         {
             _activePluginIds.Clear();
-            if (File.Exists(_configFile))
+            if (!File.Exists(_configFile)) return;
+
+            try
             {
-                try
+                string json = File.ReadAllText(_configFile);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("active_plugins", out var activeArr) && activeArr.ValueKind == JsonValueKind.Array)
                 {
-                    string json = File.ReadAllText(_configFile);
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("active_plugins", out var activeArr) && activeArr.ValueKind == JsonValueKind.Array)
+                    foreach (var elem in activeArr.EnumerateArray())
                     {
-                        foreach (var elem in activeArr.EnumerateArray())
-                        {
-                            string? id = elem.GetString();
-                            if (!string.IsNullOrEmpty(id)) _activePluginIds.Add(id);
-                        }
+                        string? id = elem.GetString();
+                        if (!string.IsNullOrEmpty(id)) _activePluginIds.Add(id);
                     }
                 }
-                catch { }
             }
+            catch { }
         }
 
         private void SaveConfiguration()
@@ -96,30 +107,83 @@ namespace GeoStudio.UI.Services
             catch { }
         }
 
+        private void LoadCatalog()
+        {
+            _catalogPlugins.Clear();
+            if (!File.Exists(_catalogFile)) return;
+
+            try
+            {
+                string json = File.ReadAllText(_catalogFile);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("plugins", out var pluginsArr) && pluginsArr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var elem in pluginsArr.EnumerateArray())
+                    {
+                        var manifest = JsonSerializer.Deserialize<PluginManifest>(elem.GetRawText(), JsonOptions);
+                        if (manifest != null && !string.IsNullOrWhiteSpace(manifest.Id))
+                        {
+                            manifest.IsInCatalog = true;
+                            manifest.IsBuiltIn = false;
+                            _catalogPlugins[manifest.Id] = manifest;
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
         public void DiscoverPlugins()
         {
             AvailablePlugins.Clear();
-            if (!Directory.Exists(_pluginsDirectory)) return;
+            LoadCatalog();
 
-            foreach (string dir in Directory.GetDirectories(_pluginsDirectory))
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // 1. Discover physically installed plugins on disk in Plugins/<id>/
+            if (Directory.Exists(_pluginsDirectory))
             {
-                string manifestPath = Path.Combine(dir, "plugin.json");
-                if (File.Exists(manifestPath))
+                foreach (string dir in Directory.GetDirectories(_pluginsDirectory))
                 {
+                    string manifestPath = Path.Combine(dir, "plugin.json");
+                    if (!File.Exists(manifestPath)) continue;
+
                     try
                     {
                         string json = File.ReadAllText(manifestPath);
-                        var manifest = JsonSerializer.Deserialize<PluginManifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                        if (manifest != null && !string.IsNullOrEmpty(manifest.Id))
+                        var manifest = JsonSerializer.Deserialize<PluginManifest>(json, JsonOptions);
+                        if (manifest == null || string.IsNullOrWhiteSpace(manifest.Id)) continue;
+
+                        manifest.InstallPath = dir;
+                        manifest.IsBuiltIn = false;
+                        if (_catalogPlugins.TryGetValue(manifest.Id, out var cat))
                         {
-                            manifest.InstallPath = dir;
-                            manifest.IsBuiltIn = BuiltInCatalogIds.Contains(manifest.Id);
-                            manifest.Status = _activePluginIds.Contains(manifest.Id) ? PluginStatus.Installed : PluginStatus.NotInstalled;
-                            AvailablePlugins.Add(manifest);
+                            manifest.IsInCatalog = true;
+                            if (string.IsNullOrWhiteSpace(manifest.PackagePath)) manifest.PackagePath = cat.PackagePath;
+                            if (string.IsNullOrWhiteSpace(manifest.DownloadUrl)) manifest.DownloadUrl = cat.DownloadUrl;
+                            if (string.IsNullOrWhiteSpace(manifest.Sha256)) manifest.Sha256 = cat.Sha256;
+                            if (manifest.Tasks.Count == 0 && cat.Tasks.Count > 0) manifest.Tasks = new List<string>(cat.Tasks);
                         }
+
+                        manifest.Status = _activePluginIds.Contains(manifest.Id)
+                            ? PluginStatus.Installed
+                            : PluginStatus.Disabled;
+
+                        AvailablePlugins.Add(manifest);
+                        seenIds.Add(manifest.Id);
                     }
                     catch { }
                 }
+            }
+
+            // 2. Add uninstalled catalog plugins (available to download/install, not on disk)
+            foreach (var cat in _catalogPlugins.Values)
+            {
+                if (seenIds.Contains(cat.Id)) continue;
+
+                cat.InstallPath = null;
+                cat.Status = PluginStatus.NotInstalled;
+                AvailablePlugins.Add(cat);
             }
         }
 
@@ -132,57 +196,154 @@ namespace GeoStudio.UI.Services
 
         public async Task<bool> TogglePluginAsync(PluginManifest plugin)
         {
-            if (plugin.Status == PluginStatus.Installed)
+            if (plugin.IsInstalled)
             {
                 return await UninstallPluginAsync(plugin);
             }
+            return await InstallPluginAsync(plugin);
+        }
+
+        public async Task<bool> SetPluginEnabledAsync(PluginManifest plugin, bool enabled)
+        {
+            if (!plugin.IsInstalledOnDisk) return false;
+
+            if (enabled)
+            {
+                _activePluginIds.Add(plugin.Id);
+                plugin.Status = PluginStatus.Installed;
+            }
             else
             {
-                return await InstallPluginAsync(plugin);
+                _activePluginIds.Remove(plugin.Id);
+                plugin.Status = PluginStatus.Disabled;
             }
+
+            SaveConfiguration();
+            PluginStatusChanged?.Invoke(plugin);
+            await Task.CompletedTask;
+            return true;
         }
 
         public async Task<bool> InstallPluginAsync(PluginManifest plugin)
         {
+            LastError = null;
             plugin.Status = PluginStatus.Installing;
-            await Task.Delay(250);
+            plugin.StatusMessage = "Resolving package...";
 
-            _activePluginIds.Add(plugin.Id);
-            SaveConfiguration();
+            string? tempDownloadPath = null;
+            try
+            {
+                string? packageFile = await ResolveOrDownloadPackageAsync(plugin, msg => plugin.StatusMessage = msg);
+                if (string.IsNullOrEmpty(packageFile) || !File.Exists(packageFile))
+                {
+                    LastError = $"Plugin package not found for '{plugin.Id}'.";
+                    plugin.StatusMessage = string.Empty;
+                    plugin.Status = PluginStatus.NotInstalled;
+                    return false;
+                }
 
-            plugin.Status = PluginStatus.Installed;
-            PluginStatusChanged?.Invoke(plugin);
-            return true;
+                if (!string.IsNullOrEmpty(plugin.DownloadUrl) &&
+                    (plugin.DownloadUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                     plugin.DownloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                {
+                    tempDownloadPath = packageFile;
+                }
+
+                if (!string.IsNullOrWhiteSpace(plugin.Sha256) && !VerifySha256(packageFile, plugin.Sha256))
+                {
+                    LastError = $"Package checksum verification failed for '{plugin.Name}'.";
+                    plugin.StatusMessage = string.Empty;
+                    plugin.Status = PluginStatus.NotInstalled;
+                    return false;
+                }
+
+                plugin.StatusMessage = "Extracting files...";
+                var (ok, message, extractedManifest) = await Task.Run(() => ExtractPackageToPluginsDir(packageFile, plugin.Id));
+                if (!ok || extractedManifest == null)
+                {
+                    LastError = message;
+                    plugin.StatusMessage = string.Empty;
+                    plugin.Status = PluginStatus.NotInstalled;
+                    return false;
+                }
+
+                if (plugin.Dependencies.Count > 0 &&
+                    plugin.EngineType.Contains("Python", StringComparison.OrdinalIgnoreCase))
+                {
+                    plugin.StatusMessage = "Checking Python deps...";
+                    var (depsOk, depsErr) = await EnsurePythonDependenciesAsync(plugin.Dependencies, msg => plugin.StatusMessage = msg);
+                    if (!depsOk)
+                    {
+                        // Roll back physical files if dependency installation failed
+                        TryDeleteDirectory(extractedManifest.InstallPath);
+                        LastError = depsErr;
+                        plugin.InstallPath = null;
+                        plugin.StatusMessage = string.Empty;
+                        plugin.Status = PluginStatus.NotInstalled;
+                        return false;
+                    }
+                }
+
+                plugin.InstallPath = extractedManifest.InstallPath;
+                plugin.IsBuiltIn = false;
+                _activePluginIds.Add(plugin.Id);
+                SaveConfiguration();
+
+                plugin.StatusMessage = string.Empty;
+                plugin.Status = PluginStatus.Installed;
+                PluginStatusChanged?.Invoke(plugin);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LastError = ex.Message;
+                plugin.StatusMessage = string.Empty;
+                plugin.Status = PluginStatus.NotInstalled;
+                return false;
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(tempDownloadPath) && File.Exists(tempDownloadPath))
+                {
+                    try { File.Delete(tempDownloadPath); } catch { }
+                }
+            }
         }
 
         public async Task<bool> UninstallPluginAsync(PluginManifest plugin)
         {
+            LastError = null;
             plugin.Status = PluginStatus.Installing;
-            await Task.Delay(200);
+            plugin.StatusMessage = "Uninstalling...";
 
-            _activePluginIds.Remove(plugin.Id);
-            SaveConfiguration();
-
-            plugin.Status = PluginStatus.NotInstalled;
-
-            // If this is a user-installed external plugin package, physically delete its folder on uninstall
-            if (!plugin.IsBuiltIn && !string.IsNullOrEmpty(plugin.InstallPath) && Directory.Exists(plugin.InstallPath))
+            await Task.Run(() =>
             {
-                try
-                {
-                    Directory.Delete(plugin.InstallPath, recursive: true);
-                    AvailablePlugins.Remove(plugin);
-                }
-                catch { }
+                _activePluginIds.Remove(plugin.Id);
+                SaveConfiguration();
+
+                string targetDir = !string.IsNullOrEmpty(plugin.InstallPath)
+                    ? plugin.InstallPath
+                    : Path.Combine(_pluginsDirectory, plugin.Id);
+
+                TryDeleteDirectory(targetDir);
+            });
+
+            plugin.InstallPath = null;
+            plugin.StatusMessage = string.Empty;
+            plugin.Status = PluginStatus.NotInstalled;
+            PluginStatusChanged?.Invoke(plugin);
+
+            if (!plugin.IsInCatalog)
+            {
+                AvailablePlugins.Remove(plugin);
             }
 
-            PluginStatusChanged?.Invoke(plugin);
             return true;
         }
 
         /// <summary>
         /// Physically installs an external plugin from a .zip or .geoplugin archive.
-        /// Extracts to Plugins folder, validates plugin.json, and registers the plugin.
+        /// Extracts to Plugins folder, validates plugin.json, installs Python deps if needed, and activates it.
         /// </summary>
         public async Task<(bool Success, string Message, PluginManifest? Plugin)> InstallFromZipAsync(string zipFilePath)
         {
@@ -191,99 +352,231 @@ namespace GeoStudio.UI.Services
                 return (false, "Plugin package file not found.", null);
             }
 
-            return await Task.Run<(bool Success, string Message, PluginManifest? Plugin)>(() =>
+            var (ok, message, manifest) = await Task.Run(() => ExtractPackageToPluginsDir(zipFilePath, expectedId: null));
+            if (!ok || manifest == null)
             {
-                try
+                return (false, message, null);
+            }
+
+            if (manifest.Dependencies.Count > 0 &&
+                manifest.EngineType.Contains("Python", StringComparison.OrdinalIgnoreCase))
+            {
+                var (depsOk, depsErr) = await EnsurePythonDependenciesAsync(manifest.Dependencies, null);
+                if (!depsOk)
                 {
-                    using var archive = ZipFile.OpenRead(zipFilePath);
-                    
-                    // Look for plugin.json in the archive
-                    var manifestEntry = archive.Entries.FirstOrDefault(e =>
-                        e.Name.Equals("plugin.json", StringComparison.OrdinalIgnoreCase));
-
-                    if (manifestEntry == null)
-                    {
-                        return (false, "Invalid plugin package: missing 'plugin.json' manifest.", null);
-                    }
-
-                    PluginManifest? manifest;
-                    using (var stream = manifestEntry.Open())
-                    using (var reader = new StreamReader(stream))
-                    {
-                        string json = reader.ReadToEnd();
-                        manifest = JsonSerializer.Deserialize<PluginManifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    }
-
-                    if (manifest == null || string.IsNullOrWhiteSpace(manifest.Id))
-                    {
-                        return (false, "Failed to parse plugin.json manifest or missing plugin 'id'.", null);
-                    }
-
-                    string targetDir = Path.Combine(_pluginsDirectory, manifest.Id);
-                    if (Directory.Exists(targetDir))
-                    {
-                        try { Directory.Delete(targetDir, true); } catch { }
-                    }
-                    Directory.CreateDirectory(targetDir);
-
-                    // Determine prefix if plugin files are inside a root folder inside the zip
-                    string entryFullName = manifestEntry.FullName;
-                    string prefix = "";
-                    int lastSlash = entryFullName.LastIndexOfAny(new[] { '/', '\\' });
-                    if (lastSlash >= 0)
-                    {
-                        prefix = entryFullName.Substring(0, lastSlash + 1);
-                    }
-
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (string.IsNullOrEmpty(entry.Name)) continue; // skip directories
-
-                        string relativePath = entry.FullName;
-                        if (!string.IsNullOrEmpty(prefix) && relativePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                        {
-                            relativePath = relativePath.Substring(prefix.Length);
-                        }
-
-                        string destinationPath = Path.GetFullPath(Path.Combine(targetDir, relativePath));
-                        if (!destinationPath.StartsWith(targetDir, StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue; // Prevent Zip Slip vulnerability
-                        }
-
-                        string? fileDir = Path.GetDirectoryName(destinationPath);
-                        if (!string.IsNullOrEmpty(fileDir) && !Directory.Exists(fileDir))
-                        {
-                            Directory.CreateDirectory(fileDir);
-                        }
-
-                        entry.ExtractToFile(destinationPath, overwrite: true);
-                    }
-
-                    manifest.InstallPath = targetDir;
-                    manifest.IsBuiltIn = BuiltInCatalogIds.Contains(manifest.Id);
-                    manifest.Status = PluginStatus.Installed;
-
-                    _activePluginIds.Add(manifest.Id);
-                    SaveConfiguration();
-
-                    // Refresh in-memory list
-                    var existing = AvailablePlugins.FirstOrDefault(p => p.Id.Equals(manifest.Id, StringComparison.OrdinalIgnoreCase));
-                    if (existing != null)
-                    {
-                        AvailablePlugins.Remove(existing);
-                    }
-                    AvailablePlugins.Add(manifest);
-
-                    PluginStatusChanged?.Invoke(manifest);
-
-                    return (true, $"Successfully installed '{manifest.Name}' (v{manifest.Version})!", manifest);
+                    TryDeleteDirectory(manifest.InstallPath);
+                    return (false, $"Extracted plugin, but dependency installation failed: {depsErr}", null);
                 }
-                catch (Exception ex)
+            }
+
+            manifest.IsInCatalog = _catalogPlugins.ContainsKey(manifest.Id);
+            manifest.IsBuiltIn = false;
+            manifest.Status = PluginStatus.Installed;
+
+            _activePluginIds.Add(manifest.Id);
+            SaveConfiguration();
+
+            var existing = AvailablePlugins.FirstOrDefault(p => p.Id.Equals(manifest.Id, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                AvailablePlugins.Remove(existing);
+            }
+            AvailablePlugins.Add(manifest);
+
+            PluginStatusChanged?.Invoke(manifest);
+            return (true, $"Successfully installed '{manifest.Name}' (v{manifest.Version})!", manifest);
+        }
+
+        private async Task<string?> ResolveOrDownloadPackageAsync(PluginManifest plugin, Action<string>? reportStatus)
+        {
+            if (!string.IsNullOrWhiteSpace(plugin.DownloadUrl) &&
+                (plugin.DownloadUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                 plugin.DownloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+            {
+                reportStatus?.Invoke("Downloading...");
+                string tempPath = Path.Combine(Path.GetTempPath(), $"{plugin.Id}_{Guid.NewGuid():N}.geoplugin");
+                using var response = await SharedHttpClient.GetAsync(plugin.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+                await using var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                await response.Content.CopyToAsync(fs);
+                return tempPath;
+            }
+
+            var candidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(plugin.PackagePath))
+            {
+                candidates.Add(Path.IsPathRooted(plugin.PackagePath)
+                    ? plugin.PackagePath
+                    : Path.Combine(_baseDir, plugin.PackagePath));
+                candidates.Add(Path.GetFullPath(Path.Combine(_baseDir, "..", "..", "..", plugin.PackagePath)));
+            }
+            candidates.Add(Path.Combine(_repoDirectory, $"{plugin.Id}.geoplugin"));
+            candidates.Add(Path.Combine(_repoDirectory, $"{plugin.Id}.zip"));
+
+            return candidates.FirstOrDefault(File.Exists);
+        }
+
+        private (bool Success, string Message, PluginManifest? Manifest) ExtractPackageToPluginsDir(string zipFilePath, string? expectedId)
+        {
+            try
+            {
+                using var archive = ZipFile.OpenRead(zipFilePath);
+                var manifestEntry = archive.Entries.FirstOrDefault(e =>
+                    e.Name.Equals("plugin.json", StringComparison.OrdinalIgnoreCase));
+
+                if (manifestEntry == null)
                 {
-                    return (false, $"Error extracting plugin package: {ex.Message}", null);
+                    return (false, "Invalid plugin package: missing 'plugin.json' manifest.", null);
                 }
-            });
+
+                PluginManifest? manifest;
+                using (var stream = manifestEntry.Open())
+                using (var reader = new StreamReader(stream))
+                {
+                    manifest = JsonSerializer.Deserialize<PluginManifest>(reader.ReadToEnd(), JsonOptions);
+                }
+
+                if (manifest == null || string.IsNullOrWhiteSpace(manifest.Id))
+                {
+                    return (false, "Failed to parse plugin.json manifest or missing plugin 'id'.", null);
+                }
+
+                string targetId = string.IsNullOrWhiteSpace(expectedId) ? manifest.Id : expectedId;
+                string targetDir = Path.GetFullPath(Path.Combine(_pluginsDirectory, targetId));
+                TryDeleteDirectory(targetDir);
+                Directory.CreateDirectory(targetDir);
+
+                string entryFullName = manifestEntry.FullName;
+                string prefix = string.Empty;
+                int lastSlash = entryFullName.LastIndexOfAny(new[] { '/', '\\' });
+                if (lastSlash >= 0)
+                {
+                    prefix = entryFullName.Substring(0, lastSlash + 1);
+                }
+
+                foreach (var entry in archive.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+
+                    string relativePath = entry.FullName;
+                    if (!string.IsNullOrEmpty(prefix) && relativePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        relativePath = relativePath.Substring(prefix.Length);
+                    }
+
+                    string destinationPath = Path.GetFullPath(Path.Combine(targetDir, relativePath));
+                    if (!destinationPath.StartsWith(targetDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue; // Prevent Zip Slip
+                    }
+
+                    string? fileDir = Path.GetDirectoryName(destinationPath);
+                    if (!string.IsNullOrEmpty(fileDir) && !Directory.Exists(fileDir))
+                    {
+                        Directory.CreateDirectory(fileDir);
+                    }
+
+                    entry.ExtractToFile(destinationPath, overwrite: true);
+                }
+
+                manifest.InstallPath = targetDir;
+                return (true, "Extracted successfully.", manifest);
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Error extracting plugin package: {ex.Message}", null);
+            }
+        }
+
+        private static async Task<(bool Success, string Error)> EnsurePythonDependenciesAsync(List<string> dependencies, Action<string>? reportStatus)
+        {
+            string pythonExe = PythonPipelineService.ResolvePythonExecutable();
+            var missing = new List<string>();
+
+            foreach (string dep in dependencies.Where(d => !string.IsNullOrWhiteSpace(d)))
+            {
+                // Map common pip names to importable Python modules for fast offline verification
+                string importName = dep.Trim().ToLowerInvariant() switch
+                {
+                    "gdal" => "osgeo.gdal",
+                    "scikit-learn" => "sklearn",
+                    "pillow" => "PIL",
+                    _ => dep.Trim().Replace('-', '_')
+                };
+
+                var (checkExit, _, _) = await RunProcessAsync(pythonExe, $"-c \"import {importName}\"");
+                if (checkExit != 0)
+                {
+                    missing.Add(dep.Trim());
+                }
+            }
+
+            if (missing.Count == 0)
+            {
+                return (true, string.Empty);
+            }
+
+            reportStatus?.Invoke($"Installing {string.Join(", ", missing)}...");
+            string args = $"-m pip install --no-input --disable-pip-version-check {string.Join(" ", missing)}";
+            var (exitCode, _, stderr) = await RunProcessAsync(pythonExe, args, timeoutSeconds: 90);
+            if (exitCode != 0)
+            {
+                return (false, $"pip install failed for [{string.Join(", ", missing)}]: {stderr.Trim()}");
+            }
+
+            return (true, string.Empty);
+        }
+
+        private static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessAsync(string fileName, string arguments, int timeoutSeconds = 30)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            using var proc = new Process { StartInfo = psi };
+            proc.Start();
+
+            Task<string> stdoutTask = proc.StandardOutput.ReadToEndAsync();
+            Task<string> stderrTask = proc.StandardError.ReadToEndAsync();
+
+            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+            try
+            {
+                await proc.WaitForExitAsync(cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                return (-1, string.Empty, $"Command timed out after {timeoutSeconds}s: {fileName} {arguments}");
+            }
+
+            await Task.WhenAll(stdoutTask, stderrTask);
+            return (proc.ExitCode, stdoutTask.Result, stderrTask.Result);
+        }
+
+        private static bool VerifySha256(string filePath, string expectedHash)
+        {
+            using var sha = SHA256.Create();
+            using var stream = File.OpenRead(filePath);
+            byte[] hash = sha.ComputeHash(stream);
+            string actual = BitConverter.ToString(hash).Replace("-", string.Empty);
+            return actual.Equals(expectedHash.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void TryDeleteDirectory(string? path)
+        {
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
+            try
+            {
+                Directory.Delete(path, recursive: true);
+            }
+            catch { }
         }
     }
 }

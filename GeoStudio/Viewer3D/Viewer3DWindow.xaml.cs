@@ -42,8 +42,27 @@ namespace GeoStudio.Viewer3D
         {
             try
             {
+                var plugin = GeoStudio.UI.Services.PluginManagerService.Instance.GetPlugin("geostudio.mapping3d");
+                string? pluginViewerDir = (plugin != null && plugin.IsInstalled && !string.IsNullOrEmpty(plugin.InstallPath))
+                    ? Path.Combine(plugin.InstallPath, "web", "Viewer3D")
+                    : null;
+
+                string viewerDir = (!string.IsNullOrEmpty(pluginViewerDir) && Directory.Exists(pluginViewerDir))
+                    ? pluginViewerDir
+                    : ProjectPaths.Directories.Viewer3D;
+
+                if (!Directory.Exists(viewerDir))
+                {
+                    MessageBox.Show(this,
+                        "View & 3D Studio plugin is not installed.\nInstall it from Plugins → 3D View to use the 3D Viewport.",
+                        "Plugin Required",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    Close();
+                    return;
+                }
+
                 await WebView3D.EnsureCoreWebView2Async();
-                string viewerDir = ProjectPaths.Directories.Viewer3D;
                 WebView3D.CoreWebView2.SetVirtualHostNameToFolderMapping(
                     ProjectPaths.Hosts.Viewer3D,
                     viewerDir,

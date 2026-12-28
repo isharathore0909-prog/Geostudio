@@ -96,7 +96,7 @@
         <StackPanel x:Name="PanelRibbonRaster" Orientation="Horizontal" Visibility="Collapsed">
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/map_layout.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
+                    <Button x:Name="BtnRibbonToposheet" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/map_layout.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip Raster" Tag="/Resources/Icons/clip.png" ToolTip="Clip Raster to Polygon Extent" Click="MenuClipRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="ECW / Compress" Tag="/Resources/Icons/configure.png" ToolTip="Enhanced Compression Wavelet (ECW / JP2 / COG / GeoTIFF) for All Raster Formats" Click="MenuCompressRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Statistics" Tag="/Resources/Icons/identify.png" ToolTip="Histogram &amp; Band Statistics" Click="MenuRasterStats_Click"/>
@@ -123,7 +123,7 @@
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="False Color" Tag="/Resources/Icons/false_color.png" ToolTip="Standard Infrared False-Color Composite (NIR / Red / Green)" Click="MenuFalseColor_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/classify_veg.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
+                    <Button x:Name="BtnRibbonLulc" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/classify_veg.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Flood Map" Tag="/Resources/Icons/ndwi.png" ToolTip="Sentinel-1 SAR Deep Learning Flood Mapping (.pth / Otsu)" Click="MenuFloodMapping_Click"/>
                     <Button x:Name="BtnRibbonLandsatLst" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Landsat LST" Tag="/Resources/Icons/elevation.png" ToolTip="Landsat Calibration &amp; Split-Window Thermal LST" Click="MenuLandsatLst_Click"/>
                 </StackPanel>

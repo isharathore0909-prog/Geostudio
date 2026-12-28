@@ -1,0 +1,159 @@
+{
+  "repositoryName": "GeoStudio Official Plugin Repository",
+  "schemaVersion": "1.0",
+  "plugins": [
+    {
+      "id": "geostudio.hydrology_recharge",
+      "name": "Hydrology, CGWB Recharge & BOQ Studio",
+      "version": "2.0.0",
+      "author": "GeoStudio Core Team",
+      "category": "Hydrology & Water Engineering",
+      "iconEmoji": "💧",
+      "description": "Wang & Liu sink filling, D8 basin delineation, CGWB 2007 artificial recharge siting, Rajasthan WRD BSR cost estimation, and crop planning.",
+      "downloadSizeMb": 42.0,
+      "engineType": "Python",
+      "dependencies": [
+        "numpy",
+        "scipy"
+      ],
+      "associatedRibbonPanels": [
+        "GroupRibbonWaterResources",
+        "BtnRibbonWatershed"
+      ],
+      "tasks": [
+        "watershed",
+        "hydrology",
+        "recommend_recharge"
+      ],
+      "packagePath": "PluginRepo/geostudio.hydrology_recharge.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.landsat_lst",
+      "name": "Hyperspectral, Landsat & Thermal LST Studio",
+      "version": "1.5.0",
+      "author": "GeoStudio Core Team",
+      "category": "Remote Sensing & Thermal",
+      "iconEmoji": "🌈",
+      "description": "USGS Landsat Collection 2 Level 1 radiometric scaling, TOA radiance/reflectance, solar zenith correction, and Sobrino/Du split-window LST.",
+      "downloadSizeMb": 48.0,
+      "engineType": "Python",
+      "dependencies": [
+        "rasterio",
+        "spectral"
+      ],
+      "associatedRibbonPanels": [
+        "BtnRibbonLandsatLst"
+      ],
+      "tasks": [
+        "landsat_lst",
+        "split_window_lst"
+      ],
+      "packagePath": "PluginRepo/geostudio.landsat_lst.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.lulc_intelligence",
+      "name": "LULC Intelligence & Classification Studio",
+      "version": "1.0.0",
+      "author": "GeoStudio Core Team",
+      "category": "Remote Sensing & Land Cover",
+      "iconEmoji": "🌍",
+      "description": "Multi-sensor Land Use / Land Cover intelligence integrating Copernicus Sentinel-2 MSI (10m), Google Dynamic World priors, SRTM DEM slope, and GEDI canopy structure into a 22-class refined raster with GDAL color mapping.",
+      "downloadSizeMb": 32.0,
+      "engineType": "Python",
+      "dependencies": [
+        "gdal",
+        "scipy",
+        "numpy"
+      ],
+      "associatedRibbonPanels": [
+        "BtnRibbonLulc"
+      ],
+      "tasks": [
+        "lulc",
+        "lulc_intelligence"
+      ],
+      "packagePath": "PluginRepo/geostudio.lulc_intelligence.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.mapping3d",
+      "name": "View & 3D Studio (3D Viewer + Multi-Viewer)",
+      "version": "1.0.0",
+      "author": "GeoStudio Core Team",
+      "category": "3D & Multi-View",
+      "iconEmoji": "🌐",
+      "description": "Offline WebGL 3D terrain mesh viewport, synchronized Multi-Viewer (N-pane grid), and interactive Swipe Compare.",
+      "downloadSizeMb": 65.0,
+      "engineType": "WebGL / C#",
+      "dependencies": [],
+      "associatedRibbonPanels": [
+        "Tab3D",
+        "BtnRibbonMultiViewer",
+        "BtnRibbonSwipeCompare"
+      ],
+      "tasks": [],
+      "packagePath": "PluginRepo/geostudio.mapping3d.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.routing_network",
+      "name": "Road Routing & CSR Network Engine",
+      "version": "3.0.0",
+      "author": "GeoStudio Core Team",
+      "category": "Network & Transportation",
+      "iconEmoji": "🛣️",
+      "description": "Ultra-fast C# .NET 8 CSR road graph A* routing with turn-by-turn pathfinding, haversine heuristics, and GeoJSON route generation.",
+      "downloadSizeMb": 28.0,
+      "engineType": "C# Native",
+      "dependencies": [],
+      "associatedRibbonPanels": [
+        "GroupRibbonNetworks"
+      ],
+      "tasks": [],
+      "packagePath": "PluginRepo/geostudio.routing_network.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.satellite_offline",
+      "name": "Satellite View & Offline Hub",
+      "version": "1.2.0",
+      "author": "GeoStudio Core Team",
+      "category": "Imagery",
+      "iconEmoji": "🛰️",
+      "description": "High-resolution offline tile storage, area download cacher, and multi-temporal swipe comparison tool.",
+      "downloadSizeMb": 22.0,
+      "engineType": "WebView2 Bridge",
+      "dependencies": [],
+      "associatedRibbonPanels": [],
+      "tasks": [],
+      "packagePath": "PluginRepo/geostudio.satellite_offline.geoplugin",
+      "downloadUrl": ""
+    },
+    {
+      "id": "geostudio.toposheet_tool",
+      "name": "Survey of India (SOI) Toposheet Georeferencer & Cropper",
+      "version": "1.0.0",
+      "author": "GeoStudio Core Team",
+      "category": "Raster & Remote Sensing",
+      "iconEmoji": "🗺️",
+      "description": "Complete 7-step workflow: Ingest scanned toposheets (JPG/PNG/TIFF), rectify using SOI grid indexing or GCPs, assign coordinate systems (WGS84, UTM, Everest), crop to administrative boundaries or neatline, and export to GeoTIFF & Global Mapper (.gms).",
+      "downloadSizeMb": 5.0,
+      "engineType": "Python",
+      "dependencies": [
+        "gdal",
+        "numpy"
+      ],
+      "associatedRibbonPanels": [
+        "BtnRibbonToposheet"
+      ],
+      "tasks": [
+        "toposheet_georeference",
+        "soi_calc"
+      ],
+      "packagePath": "PluginRepo/geostudio.toposheet_tool.geoplugin",
+      "downloadUrl": ""
+    }
+  ]
+}

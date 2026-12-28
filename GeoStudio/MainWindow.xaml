@@ -103,7 +103,7 @@
                                      Checked="RibbonTab_Checked" Tag="Satellite"/>
                         <RadioButton x:Name="TabProcessing" Content="Processing" Style="{StaticResource RustGisTabRadio}" 
                                      Checked="RibbonTab_Checked" Tag="Processing"/>
-                        <RadioButton x:Name="Tab3D" Content="3D" Style="{StaticResource RustGisTabRadio}" 
+                        <RadioButton x:Name="Tab3D" Content="3D" Visibility="Collapsed" Style="{StaticResource RustGisTabRadio}" 
                                      Checked="RibbonTab_Checked" Tag="3D"/>
                         <RadioButton x:Name="TabSettings" Content="Settings" Style="{StaticResource RustGisTabRadio}" 
                                      Checked="RibbonTab_Checked" Tag="Settings"/>
