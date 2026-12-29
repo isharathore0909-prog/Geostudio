@@ -156,7 +156,11 @@ namespace GeoStudio.UI.Dialogs.Layout
             _mapWebView.Visibility = _isMapActivated ? Visibility.Visible : Visibility.Hidden;
             _mapInnerGrid.Children.Add(_mapWebView);
 
-            _mapSnapshotImage ??= new System.Windows.Controls.Image { Stretch = Stretch.Fill };
+            if (_mapSnapshotImage == null)
+            {
+                _mapSnapshotImage = new System.Windows.Controls.Image { Stretch = Stretch.Fill };
+                RenderOptions.SetBitmapScalingMode(_mapSnapshotImage, BitmapScalingMode.HighQuality);
+            }
             if (_mapSnapshotImage.Parent is Panel oldImgParent)
             {
                 oldImgParent.Children.Remove(_mapSnapshotImage);
@@ -346,6 +350,27 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null || _mapSnapshotImage == null) return;
             try
             {
+                try
+                {
+                    string raw = await _mapWebView.CoreWebView2.ExecuteScriptAsync(
+                        "window.captureHighResMapDataUrl ? window.captureHighResMapDataUrl(2.5) : null");
+                    string? dataUrl = JsonSerializer.Deserialize<string?>(raw);
+                    if (!string.IsNullOrEmpty(dataUrl) && dataUrl.StartsWith("data:image/png;base64,", StringComparison.Ordinal))
+                    {
+                        byte[] bytes = Convert.FromBase64String(dataUrl["data:image/png;base64,".Length..]);
+                        using var msHigh = new MemoryStream(bytes);
+                        var bmpHigh = new System.Windows.Media.Imaging.BitmapImage();
+                        bmpHigh.BeginInit();
+                        bmpHigh.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmpHigh.StreamSource = msHigh;
+                        bmpHigh.EndInit();
+                        bmpHigh.Freeze();
+                        _mapSnapshotImage.Source = bmpHigh;
+                        return;
+                    }
+                }
+                catch { }
+
                 using var ms = new MemoryStream();
                 await _mapWebView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms);
                 if (ms.Length == 0) return;

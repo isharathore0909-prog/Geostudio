@@ -75,6 +75,11 @@ namespace GeoStudio.UI.Dialogs.Layout
                 _mapWebView.Dispose();
                 _mapWebView = null;
             }
+
+            if (_mainWindow.IsLoaded)
+            {
+                _mainWindow.PostMessageToMap(new { action = "refresh" });
+            }
         }
 
         private void MapLayoutWindow_Loaded(object sender, RoutedEventArgs e)

@@ -8,7 +8,7 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
   }
   ctx.clearRect(0, 0, w, h);
   if ((!state.ptBuf || state.ptBuf.length === 0) &&
-      (!state.lineBuf || state.lineBuf.length === 0) &&
+      (!state.rawLines || state.rawLines.length === 0) &&
       state.polyBatches.length === 0) {
     return canvas;
   }
@@ -173,32 +173,44 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
 
   ctx.globalAlpha = layerOpacity;
 
-  const drawLineArray = (buf, strokeCol) => {
-    if (!buf || buf.length === 0) return;
+  const drawLineItems = (items, strokeCol) => {
+    if (!items || items.length === 0) return;
     ctx.strokeStyle = strokeCol;
     ctx.lineWidth = Math.max(1, activeStrokeWidth * dpr);
-    ctx.beginPath();
-    const minSegPx = 0.75 * dpr;
-    for (let i = 0; i < buf.length; i += 4) {
-      const x1 = buf[i], y1 = buf[i + 1], x2 = buf[i + 2], y2 = buf[i + 3];
-      if ((x1 < minX && x2 < minX) || (x1 > maxX && x2 > maxX) ||
-          (y1 < minY && y2 < minY) || (y1 > maxY && y2 > maxY)) continue;
-      const px1 = halfW + (x1 + dxOrigin) * invResDpr;
-      const py1 = halfH - (y1 + dyOrigin) * invResDpr;
-      const px2 = halfW + (x2 + dxOrigin) * invResDpr;
-      const py2 = halfH - (y2 + dyOrigin) * invResDpr;
-      if (Math.abs(px2 - px1) + Math.abs(py2 - py1) < minSegPx) continue;
-      ctx.moveTo(px1, py1);
-      ctx.lineTo(px2, py2);
+    const minVertStepPx = 0.75 * dpr;
+    const CHUNK = 400;
+    for (let start = 0; start < items.length; start += CHUNK) {
+      const end = Math.min(items.length, start + CHUNK);
+      ctx.beginPath();
+      let hasPath = false;
+      for (let lIdx = start; lIdx < end; lIdx++) {
+        const line = items[lIdx];
+        if (line.maxX < minX || line.minX > maxX || line.maxY < minY || line.minY > maxY) continue;
+        const c = line.coords;
+        if (c.length < 4) continue;
+        let lastPx = halfW + (c[0] + dxOrigin) * invResDpr;
+        let lastPy = halfH - (c[1] + dyOrigin) * invResDpr;
+        ctx.moveTo(lastPx, lastPy);
+        for (let k = 2; k < c.length; k += 2) {
+          const px = halfW + (c[k] + dxOrigin) * invResDpr;
+          const py = halfH - (c[k + 1] + dyOrigin) * invResDpr;
+          const isLast = (k + 2 >= c.length);
+          if (!isLast && Math.abs(px - lastPx) + Math.abs(py - lastPy) < minVertStepPx) continue;
+          ctx.lineTo(px, py);
+          lastPx = px;
+          lastPy = py;
+        }
+        hasPath = true;
+      }
+      if (hasPath) ctx.stroke();
     }
-    ctx.stroke();
   };
   if (state.lineBatches.length > 0) {
     for (let b = 0; b < state.lineBatches.length; b++) {
-      drawLineArray(state.lineBatches[b].coords, state.lineBatches[b].color);
+      drawLineItems(state.lineBatches[b].items, state.lineBatches[b].color);
     }
-  } else if (state.lineBuf && state.lineBuf.length > 0) {
-    drawLineArray(state.lineBuf, activeStrokeColor);
+  } else if (state.rawLines && state.rawLines.length > 0) {
+    drawLineItems(state.rawLines, activeStrokeColor);
   }
 
   const drawPointArray = (buf, fillCol) => {

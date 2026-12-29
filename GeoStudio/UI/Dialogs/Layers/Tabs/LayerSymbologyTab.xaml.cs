@@ -46,6 +46,7 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
         {
             if (_layer == null) return;
             _isTabInitializing = true;
+            _hasSymbologyChanges = false;
             try
             {
                 _classes.Clear();
@@ -83,11 +84,13 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
         private string _tabFillHex = "#10B981";
         private string _tabStrokeHex = "#10B981";
         private bool _isTabInitializing = false;
+        private bool _hasSymbologyChanges = false;
 
         private void InitVectorControls()
         {
             if (_layer == null) return;
             _isTabInitializing = true;
+            _hasSymbologyChanges = false;
             try
             {
                 _tabStrokeHex = !string.IsNullOrEmpty(_layer.ColorHex) ? _layer.ColorHex : "#10B981";
@@ -96,9 +99,9 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
                     : _tabStrokeHex;
 
                 if (SliderTabStrokeWidth != null)
-                    SliderTabStrokeWidth.Value = _layer.StrokeWidth > 0 ? _layer.StrokeWidth : 1.6;
+                    SliderTabStrokeWidth.Value = _layer.StrokeWidth >= 0 ? _layer.StrokeWidth : 1.6;
                 if (SliderTabFillOpacity != null)
-                    SliderTabFillOpacity.Value = Math.Round((_layer.FillOpacity > 0 ? _layer.FillOpacity : 0.28) * 100);
+                    SliderTabFillOpacity.Value = Math.Round(Math.Clamp(_layer.FillOpacity, 0.0, 1.0) * 100);
 
                 string dash = _layer.DashPattern ?? "solid";
                 if (ComboTabDashStyle != null)
@@ -205,6 +208,7 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
         private void ApplyLiveVectorStyle()
         {
             if (_layer == null || _layer.Type != LayerType.Vector || _main == null) return;
+            _hasSymbologyChanges = true;
             double strokeWidth = SliderTabStrokeWidth != null ? SliderTabStrokeWidth.Value : 1.6;
             double fillOpacity = SliderTabFillOpacity != null ? SliderTabFillOpacity.Value / 100.0 : 0.28;
             string dashTag = (ComboTabDashStyle?.SelectedItem as ComboBoxItem)?.Tag as string ?? "solid";
@@ -248,6 +252,7 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
 
         public void ApplyChanges(LayerItem layer, MainWindow? main)
         {
+            if (!_hasSymbologyChanges) return;
             if (layer.Type == LayerType.Vector)
             {
                 ApplyLiveVectorStyle();
@@ -260,6 +265,7 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
 
         public void LoadDefaultPreset()
         {
+            _hasSymbologyChanges = true;
             _classes.Clear();
             var preset = RasterSymbologyService.GetLulc22Preset();
             if (preset != null)
@@ -319,6 +325,7 @@ namespace GeoStudio.UI.Dialogs.Layers.Tabs
         private void ApplyLiveRasterStyle()
         {
             if (_layer == null || _main == null || _layer.Type == LayerType.Vector) return;
+            _hasSymbologyChanges = true;
             string mode = (ComboRenderType?.SelectedItem as ComboBoxItem)?.Tag as string ?? "paletted";
             string ramp = (ComboColorRamp?.SelectedItem as ComboBoxItem)?.Tag as string ?? "Viridis";
 

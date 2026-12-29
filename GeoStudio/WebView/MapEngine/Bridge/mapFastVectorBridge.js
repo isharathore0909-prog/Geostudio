@@ -9,8 +9,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
     ptBuf: null,
     ptFeatIdx: null,
     ptBatches: [],
-    lineBuf: null,
-    lineFeatIdx: null,
+    rawLines: [],
     lineBatches: [],
     rawPolys: [],
     polyBatches: [],
@@ -124,7 +123,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
     fastLayer.set('swapLatLon', swapLatLon);
     fastLayer.set('isMercatorInput', isMercatorInput);
 
-    const pts = [], ptsFeat = [], segs = [], segsFeat = [], polys = [];
+    const pts = [], ptsFeat = [], lines = [], polys = [];
     let dataMinX = Infinity, dataMinY = Infinity, dataMaxX = -Infinity, dataMaxY = -Infinity;
     const trackXY = (x, y) => {
       if (x < dataMinX) dataMinX = x;
@@ -148,27 +147,42 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
 
     const pushRing = (ring, fIdx) => {
       if (!ring || ring.length < 2) return;
-      const step = ring.length > 400 ? Math.ceil(ring.length / 400) : 1;
-      let prev = toMercator(ring[0]);
-      for (let k = step; k < ring.length; k += step) {
-        const cur = toMercator(ring[k]);
-        if (prev && cur) {
-          const x1 = prev[0] - state.originX, y1 = prev[1] - state.originY;
-          const x2 = cur[0] - state.originX, y2 = cur[1] - state.originY;
-          segs.push(x1, y1, x2, y2);
-          segsFeat.push(fIdx);
-          trackXY(x1, y1);
-          trackXY(x2, y2);
+      const step = ring.length > 600 ? Math.ceil(ring.length / 600) : 1;
+      let coords = [];
+      let lMinX = Infinity, lMinY = Infinity, lMaxX = -Infinity, lMaxY = -Infinity;
+      const flushLine = () => {
+        if (coords.length >= 4) {
+          trackXY(lMinX, lMinY);
+          trackXY(lMaxX, lMaxY);
+          lines.push({ coords: new Float32Array(coords), minX: lMinX, minY: lMinY, maxX: lMaxX, maxY: lMaxY, fIdx });
         }
-        if (cur) prev = cur;
+        coords = [];
+        lMinX = Infinity; lMinY = Infinity; lMaxX = -Infinity; lMaxY = -Infinity;
+      };
+      for (let k = 0; k < ring.length; k += step) {
+        const pt = toMercator(ring[k]);
+        if (!pt) { flushLine(); continue; }
+        const x = pt[0] - state.originX;
+        const y = pt[1] - state.originY;
+        coords.push(x, y);
+        if (x < lMinX) lMinX = x;
+        if (x > lMaxX) lMaxX = x;
+        if (y < lMinY) lMinY = y;
+        if (y > lMaxY) lMaxY = y;
       }
       if (step > 1 && (ring.length - 1) % step !== 0) {
         const last = toMercator(ring[ring.length - 1]);
-        if (prev && last) {
-          segs.push(prev[0] - state.originX, prev[1] - state.originY, last[0] - state.originX, last[1] - state.originY);
-          segsFeat.push(fIdx);
+        if (last) {
+          const x = last[0] - state.originX;
+          const y = last[1] - state.originY;
+          coords.push(x, y);
+          if (x < lMinX) lMinX = x;
+          if (x > lMaxX) lMaxX = x;
+          if (y < lMinY) lMinY = y;
+          if (y > lMaxY) lMaxY = y;
         }
       }
+      flushLine();
     };
 
     const pushPolyRing = (ring, fillColor, fIdx) => {
@@ -241,8 +255,8 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
 
     state.rawFeatsRef = feats;
     state.rawPolys = polys;
+    state.rawLines = lines;
     if (pts.length > 0) { state.ptBuf = new Float32Array(pts); state.ptFeatIdx = new Int32Array(ptsFeat); }
-    if (segs.length > 0) { state.lineBuf = new Float32Array(segs); state.lineFeatIdx = new Int32Array(segsFeat); }
     buildDefaultFastBatches(state);
     const pendingStyle = fastLayer.get('_pendingStyleMsg');
     if (pendingStyle) applyFastVectorStyle(fastLayer, state, pendingStyle);
@@ -250,7 +264,7 @@ function createFastHeavyVectorLayer(msg, layerId, layerName, baseColor, layerZIn
     if (!didFitBounds && Number.isFinite(dataMinX) && Number.isFinite(dataMaxX) && dataMaxX > dataMinX && dataMaxY > dataMinY) {
       mapView.fit([dataMinX + state.originX, dataMinY + state.originY, dataMaxX + state.originX, dataMaxY + state.originY], { padding: [50, 50, 50, 50], duration: 500 });
     }
-    if (polys.length === 0 && segs.length === 0 && pts.length === 0) {
+    if (polys.length === 0 && lines.length === 0 && pts.length === 0) {
       postToHost({ action: 'statusMessage', message: `Warning: No drawable geometries found in ${layerName} (${featureTotal} features)` });
     }
 

@@ -16,6 +16,48 @@ namespace GeoStudio
 {
     public partial class MainWindow
     {
+        private static readonly string[] DefaultVectorPalette = new[]
+        {
+            "#10B981", // Emerald
+            "#3B82F6", // Blue
+            "#EF4444", // Red
+            "#F59E0B", // Amber
+            "#8B5CF6", // Violet
+            "#06B6D4", // Cyan
+            "#EC4899", // Pink
+            "#F97316", // Orange
+            "#84CC16", // Lime
+            "#6366F1", // Indigo
+            "#14B8A6", // Teal
+            "#E11D48"  // Rose
+        };
+        private static int _nextVectorColorIndex = 0;
+
+        private string PickNextVectorColor()
+        {
+            var used = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var l in Layers)
+            {
+                if (l.Type == LayerType.Vector && !string.IsNullOrEmpty(l.ColorHex))
+                    used.Add(l.ColorHex);
+            }
+
+            for (int offset = 0; offset < DefaultVectorPalette.Length; offset++)
+            {
+                int idx = (_nextVectorColorIndex + offset) % DefaultVectorPalette.Length;
+                string candidate = DefaultVectorPalette[idx];
+                if (!used.Contains(candidate))
+                {
+                    _nextVectorColorIndex = (idx + 1) % DefaultVectorPalette.Length;
+                    return candidate;
+                }
+            }
+
+            string fallback = DefaultVectorPalette[_nextVectorColorIndex % DefaultVectorPalette.Length];
+            _nextVectorColorIndex = (_nextVectorColorIndex + 1) % DefaultVectorPalette.Length;
+            return fallback;
+        }
+
         internal void BtnAddVector_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog
@@ -56,7 +98,7 @@ namespace GeoStudio
 
             string layerId = !string.IsNullOrEmpty(existingLayerId) ? existingLayerId : Guid.NewGuid().ToString("N");
             string layerName = Path.GetFileNameWithoutExtension(filePath);
-            string colorHex = customColor ?? (isContourDetected ? "#D97706" : "#10B981");
+            string colorHex = customColor ?? (isContourDetected ? "#D97706" : PickNextVectorColor());
 
             if (TxtBenchmarkStatus != null)
                 TxtBenchmarkStatus.Text = isGeoJson ? "Parsing GeoJSON geometries..." : "Converting vector geometries for GPU canvas...";

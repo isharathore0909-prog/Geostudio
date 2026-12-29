@@ -134,7 +134,7 @@ function createInitialVectorStyleFn(baseColor, isContour, intervalVal) {
     if (!geom) return null;
     const geomType = geom.getType();
 
-    if (isContour || feature.get('ELEV') !== undefined) {
+    if ((isContour || (geomType.includes('Line') && feature.get('ELEV') !== undefined)) && !geomType.includes('Point')) {
       const elev = feature.get('ELEV');
       if (elev === undefined || elev === null) return intermediateStyle;
       const elevNum = Math.round(Number(elev) * 10) / 10;

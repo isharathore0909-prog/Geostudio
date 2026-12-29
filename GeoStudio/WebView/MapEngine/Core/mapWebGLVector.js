@@ -17,7 +17,10 @@
   const webGlDatasets = new Map();
 
   function initWebGL() {
-    if (gl) return true;
+    if (gl && !gl.isContextLost()) return true;
+    gl = null;
+    polyProgram = null;
+    lineProgram = null;
     glCanvas = document.createElement('canvas');
     glCanvas.style.position = 'absolute';
     glCanvas.style.left = '0';
@@ -25,6 +28,17 @@
     glCanvas.style.width = '100%';
     glCanvas.style.height = '100%';
     glCanvas.style.pointerEvents = 'none';
+    glCanvas.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+    }, false);
+    glCanvas.addEventListener('webglcontextrestored', function () {
+      gl = glCanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }) ||
+           glCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+      if (gl && compileWebGLPrograms()) {
+        reuploadAllDatasets();
+        if (typeof map !== 'undefined' && map) map.render();
+      }
+    }, false);
     gl = glCanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }) ||
          glCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
 
@@ -32,6 +46,12 @@
       console.warn('[WebGL Vector] WebGL not supported on this platform, falling back to Canvas.');
       return false;
     }
+
+    return compileWebGLPrograms();
+  }
+
+  function compileWebGLPrograms() {
+    if (!gl || gl.isContextLost()) return false;
 
     // Vertex Shader: high-precision GPU matrix transformation
     const vsSource = `
@@ -81,6 +101,26 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     return true;
+  }
+
+  function reuploadAllDatasets() {
+    if (!gl || gl.isContextLost()) return;
+    webGlDatasets.forEach((dataset) => {
+      if (dataset.polyVertsData && dataset.polyVertsData.length > 0) {
+        dataset.polyVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, dataset.polyVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, dataset.polyVertsData, gl.STATIC_DRAW);
+      } else {
+        dataset.polyVbo = null;
+      }
+      if (dataset.lineVertsData && dataset.lineVertsData.length > 0) {
+        dataset.lineVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, dataset.lineVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, dataset.lineVertsData, gl.STATIC_DRAW);
+      } else {
+        dataset.lineVbo = null;
+      }
+    });
   }
 
   function createShader(glCtx, type, source) {
@@ -196,20 +236,23 @@
     }
 
     // Upload to WebGL buffers
+    const polyVertsData = polyVerts.length > 0 ? new Float32Array(polyVerts) : null;
+    const lineVertsData = lineVerts.length > 0 ? new Float32Array(lineVerts) : null;
+
     let polyVbo = null, polyCount = 0;
-    if (polyVerts.length > 0) {
+    if (polyVertsData) {
       polyVbo = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, polyVbo);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(polyVerts), gl.STATIC_DRAW);
-      polyCount = polyVerts.length / 6;
+      gl.bufferData(gl.ARRAY_BUFFER, polyVertsData, gl.STATIC_DRAW);
+      polyCount = polyVertsData.length / 6;
     }
 
     let lineVbo = null, lineCount = 0;
-    if (lineVerts.length > 0) {
+    if (lineVertsData) {
       lineVbo = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, lineVbo);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineVerts), gl.STATIC_DRAW);
-      lineCount = lineVerts.length / 6;
+      gl.bufferData(gl.ARRAY_BUFFER, lineVertsData, gl.STATIC_DRAW);
+      lineCount = lineVertsData.length / 6;
     }
 
     if (polyCount === 0 && lineCount === 0) {
@@ -230,8 +273,10 @@
     webGlDatasets.set(layerId, {
       polyVbo: polyVbo,
       polyCount: polyCount,
+      polyVertsData: polyVertsData,
       lineVbo: lineVbo,
       lineCount: lineCount,
+      lineVertsData: lineVertsData,
       originX: originX,
       originY: originY,
       visible: currentVisible,
@@ -293,7 +338,15 @@
 
   // Pure WebGL GPU Render Pass called inside OpenLayers Frame Loop
   function renderWebGLVectorLayers(frameState, allowedIdsSet, ignoreDatasetVisibility) {
-    if (!gl || webGlDatasets.size === 0) return null;
+    if (webGlDatasets.size === 0) return null;
+    if (!gl || gl.isContextLost()) {
+      if (initWebGL()) {
+        reuploadAllDatasets();
+      } else {
+        return null;
+      }
+    }
+    if (!gl || gl.isContextLost()) return null;
 
     const width = frameState.size[0] * frameState.pixelRatio;
     const height = frameState.size[1] * frameState.pixelRatio;
@@ -405,6 +458,16 @@
         const rendered = renderWebGLVectorLayers(frameState, allowedSet, false);
         if (rendered) {
           paneCtx.drawImage(rendered, 0, 0, w, h);
+        } else if (typeof map !== 'undefined' && map) {
+          // If WebGL context failed or was lost unrecoverably, restore the underlying OpenLayers vector layer
+          allowedSet.forEach(id => {
+            const ds = webGlDatasets.get(id);
+            if (!ds || !ds.visible) return;
+            const fallback = map.getLayers().getArray().find(l => l && l.get && l.get('id') === id);
+            if (fallback && !fallback.getVisible()) {
+              fallback.setVisible(true);
+            }
+          });
         }
         return paneCanvas;
       },

@@ -392,13 +392,16 @@ if (window.IS_MULTI_VIEWER_CHILD) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
 
-        const canvases = document.querySelectorAll('#map .ol-layer canvas');
+        const canvases = document.querySelectorAll('#map .ol-layers canvas');
         let drawn = 0;
         for (let i = 0; i < canvases.length; i++) {
           const c = canvases[i];
           if (c.width <= 0 || c.height <= 0) continue;
-          const parentOpacity = c.parentElement && c.parentElement.style.opacity !== ''
-            ? Number(c.parentElement.style.opacity) : 1;
+          if (c.style.display === 'none') continue;
+          const parent = c.parentElement;
+          if (parent && parent.classList && parent.classList.contains('ol-layer') && parent.style.display === 'none') continue;
+          const rawOpacity = c.style.opacity !== '' ? c.style.opacity : (parent && parent.classList && parent.classList.contains('ol-layer') ? parent.style.opacity : '');
+          const parentOpacity = rawOpacity !== '' ? Number(rawOpacity) : 1;
           if (parentOpacity <= 0) continue;
 
           ctx.save();

@@ -21,7 +21,7 @@ function applyFastVectorStyle(fastLayer, state, styleMsg) {
   if (!styleMsg) return;
   fastLayer.set('_pendingStyleMsg', styleMsg);
   if (state.rawPolys.length === 0 &&
-      (!state.lineBuf || state.lineBuf.length === 0) &&
+      (!state.rawLines || state.rawLines.length === 0) &&
       (!state.ptBuf || state.ptBuf.length === 0)) {
     return;
   }
@@ -122,17 +122,17 @@ function applyFastVectorStyle(fastLayer, state, styleMsg) {
     }
     state.polyBatches = Array.from(pMap, ([color, items]) => ({ color, strokeColor: color, useUniformFill: false, items }));
 
-    if (state.lineBuf && state.lineFeatIdx && state.lineFeatIdx.length > 0) {
+    if (state.rawLines && state.rawLines.length > 0) {
       const lMap = new Map();
-      for (let i = 0; i < state.lineFeatIdx.length; i++) {
-        const col = featColorCache[state.lineFeatIdx[i]];
+      for (let i = 0; i < state.rawLines.length; i++) {
+        const l = state.rawLines[i];
+        const col = featColorCache[l.fIdx];
         if (!col) continue;
         let arr = lMap.get(col);
         if (!arr) { arr = []; lMap.set(col, arr); }
-        const base = i * 4;
-        arr.push(state.lineBuf[base], state.lineBuf[base + 1], state.lineBuf[base + 2], state.lineBuf[base + 3]);
+        arr.push(l);
       }
-      state.lineBatches = Array.from(lMap, ([color, arr]) => ({ color, coords: new Float32Array(arr) }));
+      state.lineBatches = Array.from(lMap, ([color, items]) => ({ color, items }));
     } else {
       state.lineBatches = [];
     }
