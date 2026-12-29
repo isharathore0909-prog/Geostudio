@@ -43,6 +43,7 @@ namespace GeoStudio.Models
         private bool _useGpuAcceleration = true;
         private System.Collections.Generic.List<string> _attributeFields = new();
         private string _vectorRenderType = "single";
+        private string _geometryType = string.Empty;
         private string? _geoJsonCachePath;
         private System.Collections.ObjectModel.ObservableCollection<GeoStudio.PointCloud.LidarClassItemViewModel> _lidarClasses = new();
         private bool _isLidarTreeExpanded = false;
@@ -140,6 +141,12 @@ namespace GeoStudio.Models
         {
             get => _vectorRenderType;
             set { _vectorRenderType = value; OnPropertyChanged(); }
+        }
+
+        public string GeometryType
+        {
+            get => _geometryType;
+            set { _geometryType = value; OnPropertyChanged(); }
         }
 
         public string? GeoJsonCachePath

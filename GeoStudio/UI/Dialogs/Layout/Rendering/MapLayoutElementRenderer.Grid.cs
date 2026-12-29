@@ -33,43 +33,51 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 double lonMin = MercatorToLon(cx - halfW), lonMax = MercatorToLon(cx + halfW);
                 double latMin = MercatorToLat(cy - halfH), latMax = MercatorToLat(cy + halfH);
-                double step = model.GridInterval;
+                double step = model.GridInterval > 0 ? model.GridInterval : 1.0;
 
-                if (step > 0 && (lonMax - lonMin) / step is >= 1 and <= 16 && (latMax - latMin) / step is >= 1 and <= 16)
+                // Safety cap: prevent UI freeze if user types a tiny interval on a huge extent
+                double maxSpan = Math.Max(lonMax - lonMin, latMax - latMin);
+                while (maxSpan / step > 60.0) step *= 2.0;
+
+                double startLon = Math.Ceiling(lonMin / step) * step;
+                for (double lon = startLon; lon <= lonMax + 1e-9; lon += step)
                 {
-                    for (double lon = Math.Ceiling(lonMin / step) * step; lon < lonMax; lon += step)
-                    {
-                        double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
-                        if (xPx > 2 && xPx < w - 2)
-                            AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon, model.Language), lineBrush, labelBrush, labelBg, dash);
-                    }
-                    for (double lat = Math.Ceiling(latMin / step) * step; lat < latMax; lat += step)
-                    {
-                        double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
-                        if (yPx > 2 && yPx < h - 2)
-                            AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat, model.Language), lineBrush, labelBrush, labelBg, dash);
-                    }
-                    return gridCanvas;
+                    double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
+                    if (xPx > 2 && xPx < w - 2)
+                        AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon, model.Language), lineBrush, labelBrush, labelBg, dash);
                 }
+                double startLat = Math.Ceiling(latMin / step) * step;
+                for (double lat = startLat; lat <= latMax + 1e-9; lat += step)
+                {
+                    double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
+                    if (yPx > 2 && yPx < h - 2)
+                        AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat, model.Language), lineBrush, labelBrush, labelBg, dash);
+                }
+                return gridCanvas;
             }
-            else if (model.GridStyle == MapGridStyle.MetricGrid && model.GridInterval > 1 && (2 * halfW) / model.GridInterval is >= 1 and <= 16)
+            else if (model.GridStyle == MapGridStyle.MetricGrid)
             {
                 double xMin = cx - halfW, xMax = cx + halfW;
                 double yMin = cy - halfH, yMax = cy + halfH;
-                double step = model.GridInterval;
+                double step = model.GridInterval > 0 ? model.GridInterval : 1000.0;
+
+                double maxSpan = Math.Max(xMax - xMin, yMax - yMin);
+                while (maxSpan / step > 60.0) step *= 2.0;
 
                 string mUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
-                for (double wx = Math.Ceiling(xMin / step) * step; wx < xMax; wx += step)
+                double startX = Math.Ceiling(xMin / step) * step;
+                for (double wx = startX; wx <= xMax + 1e-6; wx += step)
                 {
                     double xPx = ((wx - xMin) / Math.Max(1e-6, xMax - xMin)) * w;
                     if (xPx > 2 && xPx < w - 2)
-                        AddGridVertical(gridCanvas, model, xPx, h, $"{wx:0}{mUnit}", lineBrush, labelBrush, labelBg, null);
+                        AddGridVertical(gridCanvas, model, xPx, h, $"{wx:0.##}{mUnit}", lineBrush, labelBrush, labelBg, null);
                 }
-                for (double wy = Math.Ceiling(yMin / step) * step; wy < yMax; wy += step)
+                double startY = Math.Ceiling(yMin / step) * step;
+                for (double wy = startY; wy <= yMax + 1e-6; wy += step)
                 {
                     double yPx = ((yMax - wy) / Math.Max(1e-6, yMax - yMin)) * h;
                     if (yPx > 2 && yPx < h - 2)
-                        AddGridHorizontal(gridCanvas, model, yPx, w, $"{wy:0}{mUnit}", lineBrush, labelBrush, labelBg, null);
+                        AddGridHorizontal(gridCanvas, model, yPx, w, $"{wy:0.##}{mUnit}", lineBrush, labelBrush, labelBg, null);
                 }
                 return gridCanvas;
             }

@@ -119,9 +119,10 @@ function handleAddVectorLayer(msg) {
   vLayer._styleFn = styleFn;
 
   map.addLayer(vLayer);
-  if (msg.bounds) applyBoundsFit();
+  if (msg.bounds && !(typeof IS_LAYOUT_MODE !== 'undefined' && IS_LAYOUT_MODE)) applyBoundsFit();
 
   function applyBoundsFit() {
+    if (typeof IS_LAYOUT_MODE !== 'undefined' && IS_LAYOUT_MODE) return;
     if (msg.bounds) {
       const minX = Math.min(msg.bounds[0], msg.bounds[2]);
       const maxX = Math.max(msg.bounds[0], msg.bounds[2]);
@@ -181,7 +182,8 @@ function handleAddVectorLayer(msg) {
 
       const isContourDataset = isContour || (feats && feats.length > 0 && feats[0].get('ELEV') !== undefined);
       const isTooLargeForUiEarcut = (msg.fileSizeBytes && msg.fileSizeBytes > 25 * 1024 * 1024);
-      if (window.GeoStudioWebGLVector && !isTooLargeForUiEarcut && feats.length > 500 && feats.length <= 20000 && msg.url && !hasPointGeoms && !isContourDataset) {
+      const skipWebGl = (typeof IS_LAYOUT_MODE !== 'undefined' && IS_LAYOUT_MODE) || !!vLayer.get('customStyled');
+      if (!skipWebGl && window.GeoStudioWebGLVector && !isTooLargeForUiEarcut && feats.length > 500 && feats.length <= 20000 && msg.url && !hasPointGeoms && !isContourDataset) {
         fetch(msg.url).then(r => {
           const contentLen = Number(r.headers && r.headers.get ? r.headers.get('content-length') : 0);
           if (contentLen > 25 * 1024 * 1024) return null;

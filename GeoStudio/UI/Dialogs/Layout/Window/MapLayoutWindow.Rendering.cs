@@ -237,7 +237,11 @@ namespace GeoStudio.UI.Dialogs.Layout
                     _isMapWebViewReady = true;
                     ReplayMapLayersAndCamera();
                     RefreshDynamicElements();
-                    _ = ScheduleMapSnapshotCaptureAsync(400);
+                    _ = ScheduleMapSnapshotCaptureAsync(150);
+                }
+                else if (action == "layerBenchmark" || action == "layoutRenderComplete")
+                {
+                    if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(40);
                 }
                 else if (action == "viewerCameraChanged")
                 {
@@ -300,7 +304,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 {
                     RefreshMapGridOverlay(model);
                 }
-                else if (model.Kind is LayoutItemKind.Text or LayoutItemKind.ScaleBar or LayoutItemKind.Legend)
+                else if (model.Kind is LayoutItemKind.Text or LayoutItemKind.ScaleBar)
                 {
                     RefreshElementVisual(model);
                 }
@@ -324,7 +328,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             _mapFrameContainer.Children.Add(_mapGridOverlay);
         }
 
-        private async Task ScheduleMapSnapshotCaptureAsync(int delayMs = 250)
+        private async Task ScheduleMapSnapshotCaptureAsync(int delayMs = 150)
         {
             int version = ++_snapshotVersion;
             await Task.Delay(delayMs);
@@ -332,7 +336,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             await CaptureMapSnapshotAsync();
 
             // Follow-up capture so async tile/raster renders at a new scale are not missed
-            await Task.Delay(800);
+            await Task.Delay(600);
             if (version != _snapshotVersion || _isMapActivated) return;
             await CaptureMapSnapshotAsync();
         }

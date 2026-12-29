@@ -71,6 +71,81 @@ namespace GeoStudio.UI.Dialogs.Vector
             catch { }
         }
 
+        public static string DetectGeometryType(string? geoJsonCachePath, string filePath)
+        {
+            string? path = !string.IsNullOrEmpty(geoJsonCachePath) && File.Exists(geoJsonCachePath) ? geoJsonCachePath : filePath;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return string.Empty;
+
+            if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".geojson", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    // Read only the first 64 KB to find the first feature's geometry type without parsing huge files
+                    using var fs = File.OpenRead(path);
+                    int toRead = (int)Math.Min(65536, fs.Length);
+                    byte[] buf = new byte[toRead];
+                    int read = fs.Read(buf, 0, toRead);
+                    string head = System.Text.Encoding.UTF8.GetString(buf, 0, read);
+                    int geomIdx = head.IndexOf("\"geometry\"", StringComparison.OrdinalIgnoreCase);
+                    if (geomIdx >= 0)
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(
+                            head.Substring(geomIdx, Math.Min(512, head.Length - geomIdx)),
+                            "\"type\"\\s*:\\s*\"([^\"]+)\"",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        if (m.Success)
+                        {
+                            string norm = NormalizeGeometryType(m.Groups[1].Value);
+                            if (!string.IsNullOrEmpty(norm)) return norm;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            try
+            {
+                GeoStudio.Raster.GdalCacheManager.Initialize();
+                using var ds = OSGeo.OGR.Ogr.Open(path, 0);
+                if (ds == null || ds.GetLayerCount() == 0) return string.Empty;
+                using var layer = ds.GetLayerByIndex(0);
+                var flatType = OSGeo.OGR.Ogr.GT_Flatten(layer.GetGeomType());
+                if (flatType == OSGeo.OGR.wkbGeometryType.wkbPoint || flatType == OSGeo.OGR.wkbGeometryType.wkbMultiPoint)
+                    return "Point";
+                if (flatType == OSGeo.OGR.wkbGeometryType.wkbLineString || flatType == OSGeo.OGR.wkbGeometryType.wkbMultiLineString)
+                    return "Line";
+                if (flatType == OSGeo.OGR.wkbGeometryType.wkbPolygon || flatType == OSGeo.OGR.wkbGeometryType.wkbMultiPolygon)
+                    return "Polygon";
+
+                OSGeo.OGR.Feature? feat;
+                int checkedCount = 0;
+                while ((feat = layer.GetNextFeature()) != null && checkedCount++ < 10)
+                {
+                    using (feat)
+                    {
+                        var g = feat.GetGeometryRef();
+                        if (g != null)
+                        {
+                            string norm = NormalizeGeometryType(g.GetGeometryName());
+                            if (!string.IsNullOrEmpty(norm)) return norm;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return string.Empty;
+        }
+
+        private static string NormalizeGeometryType(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            if (raw.Contains("Point", StringComparison.OrdinalIgnoreCase)) return "Point";
+            if (raw.Contains("Line", StringComparison.OrdinalIgnoreCase)) return "Line";
+            if (raw.Contains("Polygon", StringComparison.OrdinalIgnoreCase)) return "Polygon";
+            return string.Empty;
+        }
+
         public static List<string> DiscoverAttributes(string? geoJsonCachePath, string filePath)
         {
             var fields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -17,8 +17,9 @@ function toRgba(colorStr, alpha) {
 }
 
 function createPointImageStyle(shape, radius, fillColor, strokeColor, strokeWidth) {
-  const fill = new ol.style.Fill({ color: fillColor });
-  const stroke = new ol.style.Stroke({ color: strokeColor || '#ffffff', width: Math.max(1.0, strokeWidth || 1.5) });
+  const fill = new ol.style.Fill({ color: fillColor || 'rgba(0,0,0,0)' });
+  const sw = typeof strokeWidth === 'number' ? strokeWidth : 1.5;
+  const stroke = sw > 0 ? new ol.style.Stroke({ color: strokeColor || '#ffffff', width: sw }) : undefined;
   const r = Math.max(2, radius || 6);
   const s = (shape || 'circle').toLowerCase();
   if (s === 'square') return new ol.style.RegularShape({ fill, stroke, points: 4, radius: r * 1.15, angle: Math.PI / 4 });
@@ -35,22 +36,23 @@ function buildFeatureGeometryStyle(geomType, featColor, pointRadius, strokeWidth
   const sCap = o.strokeCap || 'round';
   const sJoin = o.strokeJoin || 'round';
   const markerShape = o.markerShape || 'circle';
+  const noFill = !!o.noFill || fillOpacity <= 0;
 
   if (geomType.includes('Point')) {
     return new ol.style.Style({
-      image: createPointImageStyle(markerShape, pointRadius, featColor, o.pointStrokeColor || '#ffffff', Math.max(1.0, strokeWidth * 0.8)),
+      image: createPointImageStyle(markerShape, pointRadius, noFill ? 'rgba(0,0,0,0)' : featColor, o.pointStrokeColor || '#ffffff', strokeWidth),
       zIndex: 50
     });
   }
   if (geomType.includes('Line')) {
     return new ol.style.Style({
-      stroke: new ol.style.Stroke({ color: featColor, width: strokeWidth, lineDash: lineDash, lineJoin: sJoin, lineCap: sCap }),
+      stroke: strokeWidth > 0 ? new ol.style.Stroke({ color: featColor, width: strokeWidth, lineDash: lineDash, lineJoin: sJoin, lineCap: sCap }) : undefined,
       zIndex: 25
     });
   }
   return new ol.style.Style({
-    stroke: new ol.style.Stroke({ color: sColor, width: Math.max(0.5, strokeWidth), lineDash: lineDash, lineJoin: sJoin, lineCap: sCap }),
-    fill: new ol.style.Fill({ color: toRgba(featColor, fillOpacity) }),
+    stroke: strokeWidth > 0 ? new ol.style.Stroke({ color: sColor, width: strokeWidth, lineDash: lineDash, lineJoin: sJoin, lineCap: sCap }) : undefined,
+    fill: noFill ? undefined : new ol.style.Fill({ color: toRgba(featColor, fillOpacity) }),
     zIndex: 12
   });
 }

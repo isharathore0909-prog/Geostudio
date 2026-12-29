@@ -9,7 +9,14 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="🗂️" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"/>
                 <ComboBox Grid.Column="1" x:Name="ComboVectorRenderType" Style="{StaticResource QgisComboBox}" Height="26" FontWeight="SemiBold" SelectionChanged="ComboVectorRenderType_SelectionChanged">
-                    <ComboBoxItem Content="Single Symbol" Tag="single" IsSelected="True"/><ComboBoxItem Content="Categorized" Tag="categorized"/><ComboBoxItem Content="Graduated" Tag="graduated"/><ComboBoxItem Content="Rule-based" Tag="rule"/><ComboBoxItem Content="Merged Features" Tag="merged"/><ComboBoxItem Content="Inverted Polygons" Tag="inverted"/><ComboBoxItem Content="2.5 D" Tag="2.5d"/><ComboBoxItem Content="No Symbols" Tag="nosymbol"/>
+                    <ComboBoxItem Content="Single Symbol" Tag="single" IsSelected="True"/>
+                    <ComboBoxItem Content="Categorized" Tag="categorized"/>
+                    <ComboBoxItem Content="Graduated" Tag="graduated"/>
+                    <ComboBoxItem Content="Rule-based" Tag="rule"/>
+                    <ComboBoxItem x:Name="ItemMergedFeatures" Content="Merged Features" Tag="merged"/>
+                    <ComboBoxItem x:Name="ItemInvertedPolygons" Content="Inverted Polygons" Tag="inverted"/>
+                    <ComboBoxItem x:Name="Item25D" Content="2.5 D" Tag="2.5d"/>
+                    <ComboBoxItem Content="No Symbols" Tag="nosymbol"/>
                 </ComboBox>
             </Grid>
         </Border>
@@ -22,18 +29,19 @@
                     <Border Grid.Column="0" Width="64" Height="64" Background="#F1F5F9" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="3">
                         <Grid x:Name="GridBigSymbolPreview" ClipToBounds="True">
                             <Polygon x:Name="PreviewPolygon" Points="6,50 18,12 48,16 58,50" Fill="#10B981" Opacity="0.28"/>
-                            <Polyline x:Name="PreviewPolyline" Points="6,50 18,12 48,16 58,50" Stroke="#10B981" StrokeThickness="1.6"/>
-                            <Ellipse x:Name="PreviewPoint" Width="10" Height="10" Fill="#10B981" Stroke="#FFFFFF" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Polygon x:Name="PreviewPolygonOutline" Points="6,50 18,12 48,16 58,50" Fill="Transparent" Stroke="#10B981" StrokeThickness="1.6"/>
+                            <Polyline x:Name="PreviewPolyline" Points="8,52 24,22 40,42 56,12" Stroke="#10B981" StrokeThickness="2.0" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                            <Path x:Name="PreviewPoint" Fill="#10B981" Stroke="#FFFFFF" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Border x:Name="BorderTreeFillIcon" Width="14" Height="14" Background="#10B981" BorderBrush="#10B981" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Feature Geometry (Fill &amp; Stroke)" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="TxtSymbolTitle" Text="Polygon Symbol (Simple Fill)" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Border x:Name="BorderTreeSubFillIcon" Width="12" Height="12" Background="#10B981" BorderBrush="#10B981" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Simple Solid Layer" FontSize="11" Foreground="#64748B"/>
+                            <TextBlock x:Name="TxtSymbolSubtitle" Text="Simple Fill Symbol Layer" FontSize="11" Foreground="#64748B"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -41,10 +49,11 @@
 
             <Border Background="#FAFAFA" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="12,8" Margin="0,0,0,8">
                 <StackPanel>
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Fill Color" Style="{StaticResource QgisParamLabel}"/>
-                        <Button Grid.Column="1" x:Name="BtnWideFillColor" Height="26" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0,0,8,0" Click="BtnPickFillColor_Click">
+                    <!-- Row 1: Fill Color + No Fill (Boundary Only) -->
+                    <Grid x:Name="RowFillColor" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" x:Name="LblFillColor" Text="Fill Color" Style="{StaticResource QgisParamLabel}"/>
+                        <Button Grid.Column="1" x:Name="BtnWideFillColor" Height="26" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0,0,10,0" Click="BtnPickFillColor_Click">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" x:Name="SwatchWideFill" Width="32" Height="17" Background="#10B981" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="2" VerticalAlignment="Center"/>
@@ -52,8 +61,22 @@
                                 <TextBlock Grid.Column="2" Text="▾" FontSize="11" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
                             </Grid>
                         </Button>
-                        <TextBlock Grid.Column="2" Text="Stroke" Style="{StaticResource QgisParamLabel}"/>
-                        <Button Grid.Column="3" x:Name="BtnWideStrokeColor" Height="26" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="4,2" Click="BtnPickStrokeColor_Click">
+                        <CheckBox Grid.Column="2" x:Name="ChkNoFill" Content="No Fill (Boundary Only)" VerticalAlignment="Center" FontSize="11" Foreground="#334155" Cursor="Hand" Checked="ChkNoFill_Changed" Unchecked="ChkNoFill_Changed"/>
+                    </Grid>
+
+                    <!-- Row 2: Fill Opacity (Polygon only) -->
+                    <Grid x:Name="RowFillOpacity" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Fill Opacity" Style="{StaticResource QgisParamLabel}"/>
+                        <Slider Grid.Column="1" x:Name="SliderVectorFillOpacity" Minimum="0" Maximum="100" Value="28" VerticalAlignment="Center" Margin="0,0,6,0" ValueChanged="VectorParam_ValueChanged"/>
+                        <TextBox Grid.Column="2" x:Name="TxtVectorFillOpacity" Text="{Binding Value, ElementName=SliderVectorFillOpacity, StringFormat={}{0:F0}%}" Style="{StaticResource QgisTextBox}" IsReadOnly="True" HorizontalContentAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Row 3: Outline / Line Color + Width -->
+                    <Grid x:Name="RowStroke" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="58"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" x:Name="LblStrokeColor" Text="Outline" Style="{StaticResource QgisParamLabel}"/>
+                        <Button Grid.Column="1" x:Name="BtnWideStrokeColor" Height="26" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0,0,8,0" Click="BtnPickStrokeColor_Click">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" x:Name="SwatchWideStroke" Width="32" Height="17" Background="#10B981" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="2" VerticalAlignment="Center"/>
@@ -61,17 +84,13 @@
                                 <TextBlock Grid.Column="2" Text="▾" FontSize="11" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
                             </Grid>
                         </Button>
+                        <TextBlock Grid.Column="2" x:Name="LblStrokeWidth" Text="Width" Style="{StaticResource QgisParamLabel}"/>
+                        <Slider Grid.Column="3" x:Name="SliderVectorStrokeWidth" Minimum="0" Maximum="8.0" Value="1.6" TickFrequency="0.2" VerticalAlignment="Center" Margin="0,0,6,0" ValueChanged="VectorParam_ValueChanged"/>
+                        <TextBox Grid.Column="4" x:Name="TxtVectorStrokeWidth" Text="{Binding Value, ElementName=SliderVectorStrokeWidth, StringFormat={}{0:F1}mm}" Style="{StaticResource QgisTextBox}" IsReadOnly="True" HorizontalContentAlignment="Center"/>
                     </Grid>
-                    <Grid Margin="0,0,0,6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Opacity" Style="{StaticResource QgisParamLabel}"/>
-                        <Slider Grid.Column="1" x:Name="SliderVectorFillOpacity" Minimum="0" Maximum="100" Value="28" VerticalAlignment="Center" Margin="0,0,6,0" ValueChanged="VectorParam_ValueChanged"/>
-                        <TextBox Grid.Column="2" x:Name="TxtVectorFillOpacity" Text="{Binding Value, ElementName=SliderVectorFillOpacity, StringFormat={}{0:F0}%}" Style="{StaticResource QgisTextBox}" IsReadOnly="True" HorizontalContentAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Grid.Column="3" Text="Width" Style="{StaticResource QgisParamLabel}"/>
-                        <Slider Grid.Column="4" x:Name="SliderVectorStrokeWidth" Minimum="0.2" Maximum="8.0" Value="1.6" TickFrequency="0.2" VerticalAlignment="Center" Margin="0,0,6,0" ValueChanged="VectorParam_ValueChanged"/>
-                        <TextBox Grid.Column="5" x:Name="TxtVectorStrokeWidth" Text="{Binding Value, ElementName=SliderVectorStrokeWidth, StringFormat={}{0:F1}mm}" Style="{StaticResource QgisTextBox}" IsReadOnly="True" HorizontalContentAlignment="Center"/>
-                    </Grid>
-                    <Grid Margin="0,0,0,6">
+
+                    <!-- Row 4: Dash Style + Unit (Polygon & Line) -->
+                    <Grid x:Name="RowDashUnit" Margin="0,0,0,6">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Style" Style="{StaticResource QgisParamLabel}"/>
                         <ComboBox Grid.Column="1" x:Name="ComboVectorDashStyle" Style="{StaticResource QgisComboBox}" Margin="0,0,8,0" SelectionChanged="ComboVectorDashStyle_SelectionChanged">
@@ -82,7 +101,9 @@
                             <ComboBoxItem Content="Millimeters" IsSelected="True"/><ComboBoxItem Content="Pixels"/><ComboBoxItem Content="Points"/>
                         </ComboBox>
                     </Grid>
-                    <Grid>
+
+                    <!-- Row 5: Point Marker Shape + Size (Point only) -->
+                    <Grid x:Name="RowMarker">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Marker" Style="{StaticResource QgisParamLabel}"/>
                         <ComboBox Grid.Column="1" x:Name="ComboVectorMarkerShape" Style="{StaticResource QgisComboBox}" Margin="0,0,8,0" SelectionChanged="ComboVectorMarkerShape_SelectionChanged">

@@ -23,6 +23,10 @@ namespace GeoStudio.UI.Dialogs.Vector
         public string StrokeHex { get; set; } = "#1D4ED8";
         public double StrokeWidth { get; set; } = 1.5;
         public double Opacity { get; set; } = 100;
+        public bool NoFill { get; set; }
+        public string DashPattern { get; set; } = "solid";
+        public string MarkerShape { get; set; } = "circle";
+        public double PointSize { get; set; } = 6.0;
     }
 
     public class VectorCategoryItem : INotifyPropertyChanged
@@ -70,6 +74,7 @@ namespace GeoStudio.UI.Dialogs.Vector
         private string _invertedMaskColor = "#1E293B";
         private string _25dRoofColor = "#3B82F6";
         private string _25dWallColor = "#1E3A8A";
+        private string _geometryType = string.Empty; // "Point", "Line", "Polygon", or ""
 
         private readonly ObservableCollection<VectorCategoryItem> _vectorCategories = new();
         private readonly ObservableCollection<VectorGraduatedItem> _vectorGraduated = new();
@@ -89,6 +94,10 @@ namespace GeoStudio.UI.Dialogs.Vector
             try
             {
                 var cfg = layer.VectorSymbology ??= new VectorSymbologyConfig();
+                if (string.IsNullOrEmpty(layer.GeometryType))
+                    layer.GeometryType = VectorClassificationHelper.DetectGeometryType(layer.GeoJsonCachePath, layer.FilePath);
+                _geometryType = layer.GeometryType;
+
                 _currentStrokeHex = !string.IsNullOrEmpty(layer.ColorHex) ? layer.ColorHex : "#10B981";
                 _currentFillHex = !string.IsNullOrEmpty(layer.FillColorHex) && !layer.FillColorHex.Equals("#FFFFFF", StringComparison.OrdinalIgnoreCase)
                     ? layer.FillColorHex : _currentStrokeHex;
@@ -96,8 +105,10 @@ namespace GeoStudio.UI.Dialogs.Vector
                 _25dRoofColor = cfg.RoofColor25D ?? "#3B82F6";
                 _25dWallColor = cfg.WallColor25D ?? "#1E3A8A";
 
-                SliderVectorStrokeWidth.Value = layer.StrokeWidth > 0 ? layer.StrokeWidth : 1.6;
-                SliderVectorFillOpacity.Value = Math.Round((layer.FillOpacity >= 0 ? layer.FillOpacity : 0.28) * 100);
+                SliderVectorStrokeWidth.Value = layer.StrokeWidth >= 0 ? layer.StrokeWidth : 1.6;
+                double initFillPct = Math.Round((layer.FillOpacity >= 0 ? layer.FillOpacity : 0.28) * 100);
+                SliderVectorFillOpacity.Value = initFillPct > 0 ? initFillPct : 28;
+                ChkNoFill.IsChecked = layer.FillOpacity <= 0.001;
                 SliderVectorLayerOpacity.Value = Math.Round(layer.Opacity * 100);
                 SliderVectorPointSize.Value = layer.PointRadius > 0 ? layer.PointRadius : 6.0;
                 Slider25DAngle.Value = cfg.Angle25D > 0 ? cfg.Angle25D : 70.0;
@@ -116,8 +127,10 @@ namespace GeoStudio.UI.Dialogs.Vector
                 foreach (ComboBoxItem item in ComboVectorLayerBlend.Items)
                     if (string.Equals(item.Content?.ToString(), cfg.BlendMode, StringComparison.OrdinalIgnoreCase)) { ComboVectorLayerBlend.SelectedItem = item; break; }
 
+                ConfigureGeometryUI();
+
                 _stylePresets.Clear();
-                foreach (var p in GetDefaultPresets()) _stylePresets.Add(p);
+                foreach (var p in GetPresetsForGeometry(_geometryType)) _stylePresets.Add(p);
                 ItemsProjectStyles.ItemsSource = _stylePresets;
 
                 _vectorCategories.Clear();
@@ -143,10 +156,94 @@ namespace GeoStudio.UI.Dialogs.Vector
                 if (!string.IsNullOrEmpty(cfg.HeightField25D) && fields.Contains(cfg.HeightField25D)) Combo25DHeightField.SelectedItem = cfg.HeightField25D;
 
                 string mode = !string.IsNullOrEmpty(layer.VectorRenderType) ? layer.VectorRenderType : "single";
+                if ((_geometryType == "Point" || _geometryType == "Line") && (mode == "merged" || mode == "inverted" || mode == "2.5d"))
+                    mode = "single";
                 SelectByTag(ComboVectorRenderType, mode);
                 UpdateRenderPanels(mode);
             }
             finally { _isUpdating = false; }
+            UpdateVectorPreview();
+        }
+
+        private void ConfigureGeometryUI()
+        {
+            bool isPoint = _geometryType == "Point";
+            bool isLine = _geometryType == "Line";
+            bool isPolygon = _geometryType == "Polygon";
+            bool isUnknown = string.IsNullOrEmpty(_geometryType);
+
+            var polyOnlyVis = (isPoint || isLine) ? Visibility.Collapsed : Visibility.Visible;
+            ItemMergedFeatures.Visibility = polyOnlyVis;
+            ItemInvertedPolygons.Visibility = polyOnlyVis;
+            Item25D.Visibility = polyOnlyVis;
+
+            // Preview visibility
+            PreviewPolygon.Visibility = (isPolygon || isUnknown) ? Visibility.Visible : Visibility.Collapsed;
+            PreviewPolygonOutline.Visibility = (isPolygon || isUnknown) ? Visibility.Visible : Visibility.Collapsed;
+            PreviewPolyline.Visibility = isLine ? Visibility.Visible : Visibility.Collapsed;
+            PreviewPoint.Visibility = (isPoint || isUnknown) ? Visibility.Visible : Visibility.Collapsed;
+
+            // Parameter rows visibility
+            RowFillColor.Visibility = isLine ? Visibility.Collapsed : Visibility.Visible;
+            RowFillOpacity.Visibility = (isPolygon || isUnknown) ? Visibility.Visible : Visibility.Collapsed;
+            RowDashUnit.Visibility = isPoint ? Visibility.Collapsed : Visibility.Visible;
+            RowMarker.Visibility = (isPoint || isUnknown) ? Visibility.Visible : Visibility.Collapsed;
+
+            if (isPoint)
+            {
+                LblFillColor.Text = "Color";
+                LblStrokeColor.Text = "Outline";
+                LblStrokeWidth.Text = "Out. Width";
+                ChkNoFill.Content = "No Fill (Hollow)";
+                ChkNoFill.Visibility = Visibility.Visible;
+                TxtSymbolTitle.Text = "Point Symbol (Simple Marker)";
+                TxtSymbolSubtitle.Text = "Simple Marker Symbol Layer";
+            }
+            else if (isLine)
+            {
+                LblStrokeColor.Text = "Line Color";
+                LblStrokeWidth.Text = "Width";
+                ChkNoFill.Visibility = Visibility.Collapsed;
+                TxtSymbolTitle.Text = "Line Symbol (Simple Line)";
+                TxtSymbolSubtitle.Text = "Simple Line Symbol Layer";
+            }
+            else if (isPolygon)
+            {
+                LblFillColor.Text = "Fill Color";
+                LblStrokeColor.Text = "Outline";
+                LblStrokeWidth.Text = "Width";
+                ChkNoFill.Content = "No Fill (Boundary Only)";
+                ChkNoFill.Visibility = Visibility.Visible;
+                TxtSymbolTitle.Text = "Polygon Symbol (Simple Fill)";
+                TxtSymbolSubtitle.Text = "Simple Fill Symbol Layer";
+            }
+            else
+            {
+                LblFillColor.Text = "Fill Color";
+                LblStrokeColor.Text = "Stroke";
+                LblStrokeWidth.Text = "Width";
+                ChkNoFill.Content = "No Fill (Boundary Only)";
+                ChkNoFill.Visibility = Visibility.Visible;
+                TxtSymbolTitle.Text = "Feature Geometry (Fill & Stroke)";
+                TxtSymbolSubtitle.Text = "Simple Solid Layer";
+            }
+
+            SyncNoFillState();
+        }
+
+        private void SyncNoFillState()
+        {
+            bool noFill = ChkNoFill.IsChecked == true && _geometryType != "Line";
+            BtnWideFillColor.IsEnabled = !noFill;
+            BtnWideFillColor.Opacity = noFill ? 0.5 : 1.0;
+            SliderVectorFillOpacity.IsEnabled = !noFill;
+            TxtVectorFillOpacity.IsEnabled = !noFill;
+        }
+
+        private void ChkNoFill_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdating) return;
+            SyncNoFillState();
             UpdateVectorPreview();
         }
 
@@ -272,23 +369,62 @@ namespace GeoStudio.UI.Dialogs.Vector
         private void Btn25DWall_Click(object sender, RoutedEventArgs e) { if (PromptColor(_25dWallColor) is string c) { _25dWallColor = c; Btn25DWallColor.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); } }
         private string? PromptColor(string current) => ColorDialogHelper.PromptColorHex(current, Window.GetWindow(this));
 
-        private static List<QgisStylePreset> GetDefaultPresets() => new()
+        private static List<QgisStylePreset> GetPresetsForGeometry(string geomType)
         {
-            new() { Name = "topography", FillHex = "#EA580C", StrokeHex = "#9A3412", StrokeWidth = 1.8, Opacity = 40, BackgroundBrush = new SolidColorBrush(Color.FromRgb(234, 88, 12)) },
-            new() { Name = "water blue", FillHex = "#38BDF8", StrokeHex = "#0284C7", StrokeWidth = 1.5, Opacity = 45, BackgroundBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)) },
-            new() { Name = "forest green", FillHex = "#22C55E", StrokeHex = "#15803D", StrokeWidth = 1.5, Opacity = 35, BackgroundBrush = new SolidColorBrush(Color.FromRgb(34, 197, 94)) },
-            new() { Name = "outline red", FillHex = "#FFFFFF", StrokeHex = "#DC2626", StrokeWidth = 2.0, Opacity = 0, BackgroundBrush = Brushes.White, BorderBrush = Brushes.Crimson, BorderThickness = new(2) },
-            new() { Name = "plasma purple", FillHex = "#A855F7", StrokeHex = "#6B21A8", StrokeWidth = 1.5, Opacity = 35, BackgroundBrush = new SolidColorBrush(Color.FromRgb(147, 51, 234)) },
-            new() { Name = "slate gray", FillHex = "#CBD5E1", StrokeHex = "#334155", StrokeWidth = 1.5, Opacity = 40, BackgroundBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)) }
-        };
+            if (geomType == "Point")
+            {
+                return new()
+                {
+                    new() { Name = "red pin", FillHex = "#EF4444", StrokeHex = "#FFFFFF", StrokeWidth = 1.5, Opacity = 100, MarkerShape = "circle", PointSize = 8, BackgroundBrush = new SolidColorBrush(Color.FromRgb(239, 68, 68)), BorderBrush = Brushes.White, BorderThickness = new(2) },
+                    new() { Name = "blue dot", FillHex = "#3B82F6", StrokeHex = "#FFFFFF", StrokeWidth = 1.5, Opacity = 100, MarkerShape = "circle", PointSize = 6, BackgroundBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246)), BorderBrush = Brushes.White, BorderThickness = new(1.5) },
+                    new() { Name = "green sq", FillHex = "#10B981", StrokeHex = "#065F46", StrokeWidth = 1.2, Opacity = 100, MarkerShape = "square", PointSize = 7, BackgroundBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129)), BorderBrush = new SolidColorBrush(Color.FromRgb(6, 95, 70)), BorderThickness = new(1.5) },
+                    new() { Name = "hollow ring", FillHex = "#FFFFFF", StrokeHex = "#DC2626", StrokeWidth = 2.0, Opacity = 0, NoFill = true, MarkerShape = "circle", PointSize = 8, BackgroundBrush = Brushes.Transparent, BorderBrush = Brushes.Crimson, BorderThickness = new(2.5) },
+                    new() { Name = "gold star", FillHex = "#F59E0B", StrokeHex = "#78350F", StrokeWidth = 1.2, Opacity = 100, MarkerShape = "star", PointSize = 9, BackgroundBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11)), BorderBrush = new SolidColorBrush(Color.FromRgb(120, 53, 15)), BorderThickness = new(1.2) },
+                    new() { Name = "black cross", FillHex = "#0F172A", StrokeHex = "#FFFFFF", StrokeWidth = 1.0, Opacity = 100, MarkerShape = "cross", PointSize = 8, BackgroundBrush = new SolidColorBrush(Color.FromRgb(15, 23, 42)), BorderBrush = Brushes.White, BorderThickness = new(1) }
+                };
+            }
+            if (geomType == "Line")
+            {
+                return new()
+                {
+                    new() { Name = "highway red", FillHex = "#DC2626", StrokeHex = "#DC2626", StrokeWidth = 2.4, DashPattern = "solid", BackgroundBrush = new SolidColorBrush(Color.FromRgb(220, 38, 38)), BorderBrush = new SolidColorBrush(Color.FromRgb(153, 27, 27)), BorderThickness = new(1) },
+                    new() { Name = "river blue", FillHex = "#0284C7", StrokeHex = "#0284C7", StrokeWidth = 1.8, DashPattern = "solid", BackgroundBrush = new SolidColorBrush(Color.FromRgb(2, 132, 199)), BorderBrush = new SolidColorBrush(Color.FromRgb(3, 105, 161)), BorderThickness = new(1) },
+                    new() { Name = "contour", FillHex = "#92400E", StrokeHex = "#92400E", StrokeWidth = 1.2, DashPattern = "solid", BackgroundBrush = new SolidColorBrush(Color.FromRgb(146, 64, 14)), BorderBrush = new SolidColorBrush(Color.FromRgb(120, 53, 15)), BorderThickness = new(1) },
+                    new() { Name = "trail dash", FillHex = "#475569", StrokeHex = "#475569", StrokeWidth = 1.6, DashPattern = "dashed", BackgroundBrush = new SolidColorBrush(Color.FromRgb(71, 85, 105)), BorderBrush = Brushes.SlateGray, BorderThickness = new(1) },
+                    new() { Name = "admin line", FillHex = "#0F172A", StrokeHex = "#0F172A", StrokeWidth = 2.0, DashPattern = "dashdot", BackgroundBrush = new SolidColorBrush(Color.FromRgb(15, 23, 42)), BorderBrush = Brushes.Black, BorderThickness = new(1) },
+                    new() { Name = "road gold", FillHex = "#EAB308", StrokeHex = "#EAB308", StrokeWidth = 2.0, DashPattern = "solid", BackgroundBrush = new SolidColorBrush(Color.FromRgb(234, 179, 8)), BorderBrush = new SolidColorBrush(Color.FromRgb(161, 98, 7)), BorderThickness = new(1) }
+                };
+            }
+            return new()
+            {
+                new() { Name = "boundary blk", FillHex = "#FFFFFF", StrokeHex = "#1E293B", StrokeWidth = 1.8, Opacity = 0, NoFill = true, BackgroundBrush = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(30, 41, 59)), BorderThickness = new(2) },
+                new() { Name = "outline red", FillHex = "#FFFFFF", StrokeHex = "#DC2626", StrokeWidth = 2.0, Opacity = 0, NoFill = true, BackgroundBrush = Brushes.White, BorderBrush = Brushes.Crimson, BorderThickness = new(2) },
+                new() { Name = "outline blue", FillHex = "#FFFFFF", StrokeHex = "#2563EB", StrokeWidth = 1.8, Opacity = 0, NoFill = true, BackgroundBrush = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235)), BorderThickness = new(2) },
+                new() { Name = "topography", FillHex = "#EA580C", StrokeHex = "#9A3412", StrokeWidth = 1.8, Opacity = 40, BackgroundBrush = new SolidColorBrush(Color.FromRgb(234, 88, 12)) },
+                new() { Name = "water blue", FillHex = "#38BDF8", StrokeHex = "#0284C7", StrokeWidth = 1.5, Opacity = 45, BackgroundBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248)) },
+                new() { Name = "forest green", FillHex = "#22C55E", StrokeHex = "#15803D", StrokeWidth = 1.5, Opacity = 35, BackgroundBrush = new SolidColorBrush(Color.FromRgb(34, 197, 94)) },
+                new() { Name = "slate gray", FillHex = "#CBD5E1", StrokeHex = "#334155", StrokeWidth = 1.5, Opacity = 40, BackgroundBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)) }
+            };
+        }
 
         private void BtnPresetStyle_Click(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement fe && fe.DataContext is QgisStylePreset p)
             {
-                _currentFillHex = p.FillHex; _currentStrokeHex = p.StrokeHex;
-                SliderVectorStrokeWidth.Value = p.StrokeWidth;
-                SliderVectorFillOpacity.Value = p.Opacity;
+                _isUpdating = true;
+                try
+                {
+                    _currentFillHex = p.FillHex;
+                    _currentStrokeHex = p.StrokeHex;
+                    SliderVectorStrokeWidth.Value = p.StrokeWidth;
+                    ChkNoFill.IsChecked = p.NoFill || p.Opacity <= 0;
+                    if (!p.NoFill && p.Opacity > 0) SliderVectorFillOpacity.Value = p.Opacity;
+                    if (!string.IsNullOrEmpty(p.DashPattern)) SelectByTag(ComboVectorDashStyle, p.DashPattern);
+                    if (!string.IsNullOrEmpty(p.MarkerShape)) SelectByTag(ComboVectorMarkerShape, p.MarkerShape);
+                    if (p.PointSize > 0) SliderVectorPointSize.Value = p.PointSize;
+                    SyncNoFillState();
+                }
+                finally { _isUpdating = false; }
                 UpdateVectorPreview();
             }
         }
@@ -297,12 +433,21 @@ namespace GeoStudio.UI.Dialogs.Vector
         private void BtnPickStrokeColor_Click(object sender, RoutedEventArgs e) { if (PromptColor(_currentStrokeHex) is string c) { _currentStrokeHex = c; UpdateVectorPreview(); } }
         private void BtnSaveSymbol_Click(object sender, RoutedEventArgs e)
         {
+            bool noFill = ChkNoFill.IsChecked == true;
             _stylePresets.Add(new QgisStylePreset
             {
-                Name = $"custom {_stylePresets.Count + 1}", FillHex = _currentFillHex, StrokeHex = _currentStrokeHex,
-                StrokeWidth = SliderVectorStrokeWidth.Value, Opacity = SliderVectorFillOpacity.Value,
-                BackgroundBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_currentFillHex)),
-                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_currentStrokeHex)), BorderThickness = new Thickness(1.5)
+                Name = $"custom {_stylePresets.Count + 1}",
+                FillHex = _currentFillHex,
+                StrokeHex = _currentStrokeHex,
+                StrokeWidth = SliderVectorStrokeWidth.Value,
+                Opacity = noFill ? 0 : SliderVectorFillOpacity.Value,
+                NoFill = noFill,
+                DashPattern = (ComboVectorDashStyle.SelectedItem as ComboBoxItem)?.Tag as string ?? "solid",
+                MarkerShape = (ComboVectorMarkerShape.SelectedItem as ComboBoxItem)?.Tag as string ?? "circle",
+                PointSize = SliderVectorPointSize.Value,
+                BackgroundBrush = noFill ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString(_currentFillHex)),
+                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_currentStrokeHex)),
+                BorderThickness = new Thickness(1.5)
             });
         }
 
@@ -318,26 +463,90 @@ namespace GeoStudio.UI.Dialogs.Vector
             {
                 var sc = (Color)ColorConverter.ConvertFromString(_currentStrokeHex);
                 var fc = (Color)ColorConverter.ConvertFromString(_currentFillHex);
-                SwatchWideFill.Background = new SolidColorBrush(fc); TxtWideFillHex.Text = _currentFillHex.ToUpperInvariant();
-                SwatchWideStroke.Background = new SolidColorBrush(sc); TxtWideStrokeHex.Text = _currentStrokeHex.ToUpperInvariant();
-                BorderTreeFillIcon.Background = new SolidColorBrush(fc); BorderTreeFillIcon.BorderBrush = new SolidColorBrush(sc);
-                BorderTreeSubFillIcon.Background = new SolidColorBrush(fc); BorderTreeSubFillIcon.BorderBrush = new SolidColorBrush(sc);
-                PreviewPolygon.Fill = new SolidColorBrush(Color.FromArgb((byte)(SliderVectorFillOpacity.Value / 100.0 * 255), fc.R, fc.G, fc.B));
-                PreviewPolyline.Stroke = new SolidColorBrush(sc);
-                PreviewPolyline.StrokeThickness = Math.Min(4.0, SliderVectorStrokeWidth.Value);
+                bool noFill = ChkNoFill.IsChecked == true && _geometryType != "Line";
+
+                SwatchWideFill.Background = noFill ? Brushes.Transparent : new SolidColorBrush(fc);
+                TxtWideFillHex.Text = noFill ? "No Color" : _currentFillHex.ToUpperInvariant();
+                SwatchWideStroke.Background = new SolidColorBrush(sc);
+                TxtWideStrokeHex.Text = _currentStrokeHex.ToUpperInvariant();
+
+                var treeFill = (_geometryType == "Line") ? new SolidColorBrush(sc) : (noFill ? (Brush)Brushes.Transparent : new SolidColorBrush(fc));
+                BorderTreeFillIcon.Background = treeFill; BorderTreeFillIcon.BorderBrush = new SolidColorBrush(sc);
+                BorderTreeSubFillIcon.Background = treeFill; BorderTreeSubFillIcon.BorderBrush = new SolidColorBrush(sc);
+
+                if (_geometryType == "Polygon")
+                {
+                    TxtSymbolTitle.Text = noFill ? "Polygon Symbol (Boundary Only)" : "Polygon Symbol (Simple Fill)";
+                    TxtSymbolSubtitle.Text = noFill ? "Hollow Outline Layer" : "Simple Fill Symbol Layer";
+                }
+
+                double sw = SliderVectorStrokeWidth.Value;
                 string dash = (ComboVectorDashStyle.SelectedItem as ComboBoxItem)?.Tag as string ?? "solid";
-                PreviewPolyline.StrokeDashArray = dash switch { "dashed" => new DoubleCollection { 4, 2 }, "dotted" => new DoubleCollection { 1, 2 }, "dashdot" => new DoubleCollection { 4, 2, 1, 2 }, _ => null };
-                PreviewPoint.Fill = new SolidColorBrush(fc); PreviewPoint.Stroke = new SolidColorBrush(sc);
-                double pt = Math.Clamp(SliderVectorPointSize.Value, 4.0, 20.0);
-                PreviewPoint.Width = pt; PreviewPoint.Height = pt;
+                DoubleCollection? dashArr = dash switch
+                {
+                    "dashed" => new DoubleCollection { 4, 2 },
+                    "dotted" => new DoubleCollection { 1, 2 },
+                    "dashdot" => new DoubleCollection { 4, 2, 1, 2 },
+                    _ => null
+                };
+
+                PreviewPolygon.Fill = noFill
+                    ? Brushes.Transparent
+                    : new SolidColorBrush(Color.FromArgb((byte)(SliderVectorFillOpacity.Value / 100.0 * 255), fc.R, fc.G, fc.B));
+                PreviewPolygonOutline.Stroke = sw > 0 ? new SolidColorBrush(sc) : Brushes.Transparent;
+                PreviewPolygonOutline.StrokeThickness = Math.Min(4.5, sw);
+                PreviewPolygonOutline.StrokeDashArray = dashArr;
+
+                PreviewPolyline.Stroke = sw > 0 ? new SolidColorBrush(sc) : Brushes.Transparent;
+                PreviewPolyline.StrokeThickness = Math.Min(5.0, Math.Max(0.8, sw));
+                PreviewPolyline.StrokeDashArray = dashArr;
+
+                string shape = (ComboVectorMarkerShape.SelectedItem as ComboBoxItem)?.Tag as string ?? "circle";
+                double pt = Math.Clamp(SliderVectorPointSize.Value * 1.6, 8.0, 34.0);
+                PreviewPoint.Data = BuildMarkerGeometry(shape, pt);
+                PreviewPoint.Fill = noFill ? Brushes.Transparent : new SolidColorBrush(fc);
+                PreviewPoint.Stroke = sw > 0 ? new SolidColorBrush(sc) : Brushes.Transparent;
+                PreviewPoint.StrokeThickness = Math.Min(3.0, sw);
             }
             catch { }
+        }
+
+        private static Geometry BuildMarkerGeometry(string shape, double size)
+        {
+            double r = size * 0.5;
+            switch (shape.ToLowerInvariant())
+            {
+                case "square":
+                    return new RectangleGeometry(new Rect(0, 0, size, size));
+                case "diamond":
+                    return Geometry.Parse($"M {r},0 L {size},{r} L {r},{size} L 0,{r} Z");
+                case "triangle":
+                    return Geometry.Parse($"M {r},0 L {size},{size} L 0,{size} Z");
+                case "cross":
+                    double t = Math.Max(2.0, size * 0.28), a = (size - t) * 0.5, b = (size + t) * 0.5;
+                    return Geometry.Parse($"M {a},0 L {b},0 L {b},{a} L {size},{a} L {size},{b} L {b},{b} L {b},{size} L {a},{size} L {a},{b} L 0,{b} L 0,{a} L {a},{a} Z");
+                case "star":
+                    var pts = new PointCollection();
+                    for (int i = 0; i < 10; i++)
+                    {
+                        double rad = (i % 2 == 0) ? r : r * 0.44;
+                        double ang = -Math.PI / 2 + i * Math.PI / 5;
+                        pts.Add(new Point(r + rad * Math.Cos(ang), r + rad * Math.Sin(ang)));
+                    }
+                    var fig = new PathFigure(pts[0], pts.Skip(1).Select(p => new LineSegment(p, true)), true);
+                    return new PathGeometry(new[] { fig });
+                default:
+                    return new EllipseGeometry(new Point(r, r), r, r);
+            }
         }
 
         public void ApplySymbology()
         {
             if (_layer == null || _main == null) return;
-            double sw = SliderVectorStrokeWidth.Value, fo = SliderVectorFillOpacity.Value / 100.0, lo = SliderVectorLayerOpacity.Value / 100.0, pr = SliderVectorPointSize.Value;
+            bool noFill = ChkNoFill.IsChecked == true && _geometryType != "Line";
+            double sw = SliderVectorStrokeWidth.Value;
+            double fo = noFill ? 0.0 : (SliderVectorFillOpacity.Value / 100.0);
+            double lo = SliderVectorLayerOpacity.Value / 100.0, pr = SliderVectorPointSize.Value;
             string dash = (ComboVectorDashStyle.SelectedItem as ComboBoxItem)?.Tag as string ?? "solid";
             string shape = (ComboVectorMarkerShape.SelectedItem as ComboBoxItem)?.Tag as string ?? "circle";
             string mode = (ComboVectorRenderType.SelectedItem as ComboBoxItem)?.Tag as string ?? "single";
@@ -376,7 +585,7 @@ namespace GeoStudio.UI.Dialogs.Vector
                 rules = _vectorRules.Select(r => new { label = r.Label, expression = r.Expression, color = r.ColorHex, visible = r.IsVisible }).ToArray(),
                 maskColor = _invertedMaskColor, maskOpacity = cfg.InvertedMaskOpacity, heightField = h25d, angle = a25d,
                 roofColor = _25dRoofColor, wallColor = _25dWallColor, color = _currentStrokeHex, strokeColor = _currentStrokeHex,
-                fillColor = _currentFillHex, strokeWidth = sw, fillOpacity = fo, dashPattern = dash, markerShape = shape,
+                fillColor = _currentFillHex, noFill, strokeWidth = sw, fillOpacity = fo, dashPattern = dash, markerShape = shape,
                 pointRadius = pr, blendMode = blend, opacity = lo
             });
         }

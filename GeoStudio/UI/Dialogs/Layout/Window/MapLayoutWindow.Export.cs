@@ -54,7 +54,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             };
             if (dlg.ShowDialog() != true) return;
 
-            var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
+            var snapshotImg = await AttachWebViewSnapshotForRenderAsync(dpi);
             try
             {
                 var rtb = RenderPaperToBitmap(dpi);
@@ -89,7 +89,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             Cursor = System.Windows.Input.Cursors.Wait;
 
             RenderTargetBitmap rtb;
-            var snapshotImg = await AttachWebViewSnapshotForRenderAsync();
+            var snapshotImg = await AttachWebViewSnapshotForRenderAsync(dpi);
             try
             {
                 rtb = RenderPaperToBitmap(dpi);
@@ -110,7 +110,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             string tempDir = Path.Combine(Path.GetTempPath(), "GeoStudioPrint_" + Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(tempDir);
-            string pngPath = Path.Combine(tempDir, "layout.png");
+            string imgPath = Path.Combine(tempDir, "layout.bmp");
             string htmlPath = Path.Combine(tempDir, "print.html");
 
             string wMm = PageWidthMm.ToString("0.##", CultureInfo.InvariantCulture);
@@ -126,7 +126,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 </style>
 </head>
 <body>
-  <img src='layout.png'/>
+  <img src='layout.bmp'/>
   <script>
     window.onafterprint = function() {{
       try {{ window.chrome.webview.postMessage('afterprint'); }} catch(e) {{}}
@@ -135,12 +135,12 @@ namespace GeoStudio.UI.Dialogs.Layout
 </body>
 </html>";
 
-            // Encode the frozen 300 DPI bitmap & write HTML on a background thread while WebView2 initializes
+            // Use uncompressed BMP for instant lossless encoding (avoids multi-second PNG zlib compression at 300+ DPI)
             Task prepareFilesTask = Task.Run(() =>
             {
-                var encoder = new PngBitmapEncoder();
+                var encoder = new BmpBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(rtb));
-                using (var fs = File.Create(pngPath)) encoder.Save(fs);
+                using (var fs = File.Create(imgPath)) encoder.Save(fs);
                 File.WriteAllText(htmlPath, html);
             });
 
@@ -238,14 +238,47 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
         }
 
-        private async Task<Image?> AttachWebViewSnapshotForRenderAsync()
+        private async Task<Image?> AttachWebViewSnapshotForRenderAsync(double dpi = 96.0)
         {
             if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return null;
 
+            double scale = Math.Clamp(dpi / 96.0, 1.0, 3.5);
+            if (scale > 1.05 && _mapInnerGrid != null)
+            {
+                try
+                {
+                    string raw = await _mapWebView.CoreWebView2.ExecuteScriptAsync(
+                        $"window.captureHighResMapDataUrl ? window.captureHighResMapDataUrl({scale.ToString("0.###", CultureInfo.InvariantCulture)}) : null");
+                    string? dataUrl = System.Text.Json.JsonSerializer.Deserialize<string?>(raw);
+                    if (!string.IsNullOrEmpty(dataUrl) && dataUrl.StartsWith("data:image/png;base64,", StringComparison.Ordinal))
+                    {
+                        byte[] bytes = Convert.FromBase64String(dataUrl["data:image/png;base64,".Length..]);
+                        using var msHigh = new MemoryStream(bytes);
+                        var bmpHigh = new BitmapImage();
+                        bmpHigh.BeginInit();
+                        bmpHigh.CacheOption = BitmapCacheOption.OnLoad;
+                        bmpHigh.StreamSource = msHigh;
+                        bmpHigh.EndInit();
+                        bmpHigh.Freeze();
+
+                        var hiImg = new Image { Source = bmpHigh, Stretch = Stretch.Fill };
+                        RenderOptions.SetBitmapScalingMode(hiImg, BitmapScalingMode.HighQuality);
+                        _mapInnerGrid.Children.Insert(_mapInnerGrid.Children.Count, hiImg);
+                        _mapWebView.Visibility = Visibility.Hidden;
+                        PaperHost.UpdateLayout();
+                        return hiImg;
+                    }
+                }
+                catch { }
+            }
+
             if (!_isMapActivated)
             {
-                await CaptureMapSnapshotAsync();
-                PaperHost.UpdateLayout();
+                if (_mapSnapshotImage?.Source == null)
+                {
+                    await CaptureMapSnapshotAsync();
+                    PaperHost.UpdateLayout();
+                }
                 return null;
             }
 

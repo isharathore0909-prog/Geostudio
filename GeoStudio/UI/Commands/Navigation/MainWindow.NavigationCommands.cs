@@ -240,8 +240,17 @@ namespace GeoStudio
                     _layerIpcHistory[targetId] = list;
                 }
 
-                // Avoid unbounded growth on repeated style/overview updates
-                if (list.Count > 40) list.RemoveRange(1, list.Count - 20);
+                // Replace previous idempotent state-update messages of the same action so replay is minimal & fast
+                if (action is "updateVectorLayerStyle" or "updateRasterLayerStyle" or "updateRasterLayerRendering" or
+                    "toggleLayerGpu" or "setPointSize" or "setLidarColorBy" or "filterLidarClasses")
+                {
+                    string actionPattern = $"\"action\":\"{action}\"";
+                    list.RemoveAll(m => m.Contains(actionPattern, StringComparison.Ordinal));
+                }
+                else if (list.Count > 40)
+                {
+                    list.RemoveRange(1, list.Count - 20);
+                }
                 list.Add(json);
             }
             catch { }

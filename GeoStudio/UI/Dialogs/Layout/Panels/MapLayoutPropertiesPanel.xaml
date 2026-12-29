@@ -97,7 +97,7 @@
                             <ComboBoxItem Content="Metric Grid"/>
                         </ComboBox>
                         <TextBlock Text="Grid Interval (° or m)" Style="{StaticResource PropLabel}"/>
-                        <TextBox x:Name="PropGridInterval" Style="{StaticResource PropBox}" Margin="0,0,0,6" LostFocus="PropMapFrame_Changed"/>
+                        <TextBox x:Name="PropGridInterval" Style="{StaticResource PropBox}" Margin="0,0,0,6" LostFocus="PropMapFrame_Changed" KeyDown="PropGridTextBox_KeyDown"/>
                         <CheckBox x:Name="PropShowGridLines" Content="Show Gridlines" FontSize="11.5" Margin="0,2" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
                         <CheckBox x:Name="PropShowGridLabels" Content="Show Coordinate Labels" FontSize="11.5" Margin="0,2,0,6" Checked="PropMapFrame_Changed" Unchecked="PropMapFrame_Changed"/>
 

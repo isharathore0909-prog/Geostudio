@@ -366,6 +366,57 @@ if (window.IS_MULTI_VIEWER_CHILD) {
       postToHost({ action: 'viewerPointerLeave' });
     });
   }
+
+  if (IS_LAYOUT_MODE) {
+    let layoutRenderTimer = null;
+    map.on('rendercomplete', () => {
+      if (layoutRenderTimer) clearTimeout(layoutRenderTimer);
+      layoutRenderTimer = setTimeout(() => {
+        postToHost({ action: 'layoutRenderComplete' });
+      }, 30);
+    });
+
+    window.captureHighResMapDataUrl = function (scale) {
+      const s = Math.max(1, Math.min(4, Number(scale) || 1));
+      const size = map.getSize();
+      if (!size || size[0] <= 0 || size[1] <= 0) return null;
+      const origRatio = map.pixelRatio_;
+      try {
+        map.pixelRatio_ = s;
+        map.renderSync();
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = Math.round(size[0] * s);
+        outCanvas.height = Math.round(size[1] * s);
+        const ctx = outCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+        const canvases = document.querySelectorAll('#map .ol-layer canvas');
+        let drawn = 0;
+        for (let i = 0; i < canvases.length; i++) {
+          const c = canvases[i];
+          if (c.width <= 0 || c.height <= 0) continue;
+          const parentOpacity = c.parentElement && c.parentElement.style.opacity !== ''
+            ? Number(c.parentElement.style.opacity) : 1;
+          if (parentOpacity <= 0) continue;
+
+          ctx.save();
+          ctx.globalAlpha = isNaN(parentOpacity) ? 1 : parentOpacity;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(c, 0, 0, outCanvas.width, outCanvas.height);
+          ctx.restore();
+          drawn++;
+        }
+        return drawn > 0 ? outCanvas.toDataURL('image/png') : null;
+      } catch (e) {
+        return null;
+      } finally {
+        map.pixelRatio_ = origRatio;
+        map.renderSync();
+      }
+    };
+  }
 }
 
 function boundsToExtent3857(bounds) {

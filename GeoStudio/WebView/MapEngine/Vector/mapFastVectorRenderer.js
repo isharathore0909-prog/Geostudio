@@ -36,8 +36,10 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
   const isCustomStyled = !!fastLayer.get('customStyled');
   const customFillColor = fastLayer.get('fillColor');
   const customFillOpacity = fastLayer.get('fillOpacity');
+  const isNoFill = !!fastLayer.get('noFill') || (isCustomStyled && typeof customFillOpacity === 'number' && customFillOpacity <= 0);
   const activeStrokeColor = fastLayer.get('strokeColor') || fastLayer.get('baseColor') || baseColor;
-  const activeStrokeWidth = fastLayer.get('strokeWidth') || 1.3;
+  const rawStrokeWidth = fastLayer.get('strokeWidth');
+  const activeStrokeWidth = typeof rawStrokeWidth === 'number' ? rawStrokeWidth : 1.3;
   const activeLineCap = fastLayer.get('strokeCap') || 'round';
   const activeLineJoin = fastLayer.get('strokeJoin') || 'round';
   const activeDash = fastLayer.get('lineDash') || [];
@@ -76,7 +78,7 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
   }
 
   if (state.polyBatches.length > 0 && activeRenderMode !== 'inverted') {
-    const fillAlpha = (isCustomStyled && typeof customFillOpacity === 'number') ? customFillOpacity : 0.45;
+    const fillAlpha = isNoFill ? 0 : ((isCustomStyled && typeof customFillOpacity === 'number') ? customFillOpacity : 0.45);
     const minSpanPx = 0.4 * dpr;
     const minVertStepPx = 0.5 * dpr;
     const is25D = activeRenderMode === '2.5d';
@@ -121,10 +123,14 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
           hasPath = true;
         }
         if (hasPath) {
-          ctx.globalAlpha = layerOpacity * (is25D ? 0.8 : fillAlpha);
-          ctx.fill();
-          ctx.globalAlpha = layerOpacity * 0.9;
-          ctx.stroke();
+          if (is25D || fillAlpha > 0) {
+            ctx.globalAlpha = layerOpacity * (is25D ? 0.8 : fillAlpha);
+            ctx.fill();
+          }
+          if (activeStrokeWidth > 0) {
+            ctx.globalAlpha = layerOpacity * 0.9;
+            ctx.stroke();
+          }
 
           if (is25D) {
             ctx.save();
@@ -203,6 +209,12 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
     const seen = new Uint8Array(gw * gh);
     const r = Math.max(2, (isCustomStyled ? activePointRadius : 3) * dpr);
     ctx.fillStyle = fillCol;
+    ctx.strokeStyle = activeStrokeColor;
+    ctx.lineWidth = Math.max(0.8, activeStrokeWidth * dpr);
+    const paintShape = () => {
+      if (!isNoFill) ctx.fill();
+      if (isCustomStyled && activeStrokeWidth > 0) ctx.stroke();
+    };
     for (let i = 0; i < buf.length; i += 2) {
       const x = buf[i], y = buf[i + 1];
       if (x < minX || x > maxX || y < minY || y > maxY) continue;
@@ -215,7 +227,9 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
       if (seen[idx]) continue;
       seen[idx] = 1;
       if (activeMarkerShape === 'square') {
-        ctx.fillRect(px - r * 0.5, py - r * 0.5, r, r);
+        ctx.beginPath();
+        ctx.rect(px - r * 0.5, py - r * 0.5, r, r);
+        paintShape();
       } else if (activeMarkerShape === 'diamond') {
         ctx.beginPath();
         ctx.moveTo(px, py - r * 0.7);
@@ -223,18 +237,33 @@ function renderFastVectorLayer(ctx, canvas, frameState, fastLayer, state, baseCo
         ctx.lineTo(px, py + r * 0.7);
         ctx.lineTo(px - r * 0.7, py);
         ctx.closePath();
-        ctx.fill();
+        paintShape();
       } else if (activeMarkerShape === 'triangle') {
         ctx.beginPath();
         ctx.moveTo(px, py - r * 0.7);
         ctx.lineTo(px + r * 0.65, py + r * 0.55);
         ctx.lineTo(px - r * 0.65, py + r * 0.55);
         ctx.closePath();
-        ctx.fill();
+        paintShape();
+      } else if (activeMarkerShape === 'star') {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const rad = (k % 2 === 0) ? r * 0.75 : r * 0.34;
+          const ang = -Math.PI / 2 + k * Math.PI / 5;
+          const sx = px + rad * Math.cos(ang), sy = py + rad * Math.sin(ang);
+          if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        paintShape();
+      } else if (activeMarkerShape === 'cross') {
+        ctx.beginPath();
+        ctx.moveTo(px - r * 0.65, py); ctx.lineTo(px + r * 0.65, py);
+        ctx.moveTo(px, py - r * 0.65); ctx.lineTo(px, py + r * 0.65);
+        ctx.stroke();
       } else {
         ctx.beginPath();
         ctx.arc(px, py, r * 0.55, 0, Math.PI * 2);
-        ctx.fill();
+        paintShape();
       }
     }
   };

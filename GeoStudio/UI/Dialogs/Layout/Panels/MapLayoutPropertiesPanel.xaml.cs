@@ -417,7 +417,8 @@ namespace GeoStudio.UI.Dialogs.Layout
                 PropGridInterval.Text = _selectedElement.GridInterval.ToString("0.####");
                 _isUpdatingUi = false;
             }
-            else if (double.TryParse(PropGridInterval.Text, out double interval) && interval > 0)
+            else if ((double.TryParse(PropGridInterval.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double interval)
+                      || double.TryParse(PropGridInterval.Text, out interval)) && interval > 0)
             {
                 _selectedElement.GridInterval = interval;
             }
@@ -434,6 +435,15 @@ namespace GeoStudio.UI.Dialogs.Layout
             _selectedElement.IsBold = PropGridBold.IsChecked == true;
             _selectedElement.IsItalic = PropGridItalic.IsChecked == true;
             MapGridChanged?.Invoke(_selectedElement);
+        }
+
+        private void PropGridTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                PropMapFrame_Changed(sender, e);
+                e.Handled = true;
+            }
         }
 
         private void PropText_Changed(object sender, RoutedEventArgs e)

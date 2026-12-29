@@ -4,13 +4,30 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using GeoStudio.Models;
+using GeoStudio.UI.Dialogs.Vector;
 
 namespace GeoStudio.UI.Dialogs.Layout
 {
     internal static partial class MapLayoutElementRenderer
     {
-        private sealed record LegendEntry(bool IsHeading, bool IsIndented, string Label, string ColorHex, Brush? SwatchBrush, bool HasRamp, double MinElev, double MaxElev, double HeightPx);
+        private sealed record LegendEntry(
+            bool IsHeading,
+            bool IsIndented,
+            string Label,
+            string ColorHex,
+            Brush? SwatchBrush,
+            bool HasRamp,
+            double MinElev,
+            double MaxElev,
+            double HeightPx,
+            string GeometryType = "",
+            string StrokeHex = "",
+            double FillOpacity = 1.0,
+            double StrokeWidth = 1.2,
+            string DashPattern = "solid",
+            string MarkerShape = "circle");
 
         public static List<LayerItem> GetOrderedLegendLayers(LayoutElementModel model, IEnumerable<LayerItem> allLayers)
         {
@@ -185,6 +202,27 @@ namespace GeoStudio.UI.Dialogs.Layout
             foreach (var layer in layers)
             {
                 string layerLabel = model.LegendLabelOverrides.TryGetValue(layer.Id, out var ov) && !string.IsNullOrWhiteSpace(ov) ? ov : layer.Name;
+                string geomType = string.Empty;
+                string strokeHex = "#10B981";
+                string fillHex = "#10B981";
+                double fillOpacity = 1.0;
+                double strokeWidth = 1.2;
+                string dashPattern = "solid";
+                string markerShape = "circle";
+
+                if (layer.Type == LayerType.Vector)
+                {
+                    if (string.IsNullOrEmpty(layer.GeometryType))
+                        layer.GeometryType = VectorClassificationHelper.DetectGeometryType(layer.GeoJsonCachePath, layer.FilePath);
+                    geomType = layer.GeometryType;
+                    strokeHex = !string.IsNullOrWhiteSpace(layer.ColorHex) ? layer.ColorHex : "#10B981";
+                    fillHex = !string.IsNullOrWhiteSpace(layer.FillColorHex) ? layer.FillColorHex : strokeHex;
+                    fillOpacity = layer.FillOpacity;
+                    strokeWidth = layer.StrokeWidth;
+                    dashPattern = layer.DashPattern ?? "solid";
+                    markerShape = layer.VectorSymbology?.MarkerShape ?? "circle";
+                }
+
                 var classes = model.ShowSymbologyClasses ? ExtractLayerClasses(layer) : null;
                 if (classes is { Count: > 0 })
                 {
@@ -196,18 +234,21 @@ namespace GeoStudio.UI.Dialogs.Layout
                     foreach (var (lbl, hex) in classes)
                     {
                         double rowH = Math.Max(patchH, EstimateTextHeight(lbl, itemFs, textAvail, model.WrapLegendLabels)) + model.LegendItemGap;
-                        entries.Add(new LegendEntry(false, indent, lbl, hex, ParseBrush(hex, Color.FromRgb(34, 197, 94)), false, 0, 0, rowH));
+                        entries.Add(new LegendEntry(
+                            false, indent, lbl, hex, ParseBrush(hex, Color.FromRgb(34, 197, 94)), false, 0, 0, rowH,
+                            geomType, hex, layer.Type == LayerType.Vector ? fillOpacity : 1.0, strokeWidth, dashPattern, markerShape));
                     }
                     continue;
                 }
 
                 bool hasRamp = model.ShowElevationRamp && (layer.IsElevation || layer.Type == LayerType.Elevation || !string.IsNullOrWhiteSpace(layer.ShaderMode)) && layer.MaxElevation > layer.MinElevation;
-                string defaultHex = layer.Type == LayerType.Vector && !string.IsNullOrWhiteSpace(layer.ColorHex) ? layer.ColorHex : GetLayerDefaultHex(layer.Type);
+                string defaultHex = layer.Type == LayerType.Vector ? fillHex : GetLayerDefaultHex(layer.Type);
                 double avail = Math.Max(24, colWidthPx - model.LegendPatchWidth - 8);
                 entries.Add(new LegendEntry(
                     false, false, layerLabel, defaultHex, ParseBrush(defaultHex, Color.FromRgb(34, 197, 94)),
                     hasRamp, layer.MinElevation, layer.MaxElevation,
-                    Math.Max(patchH, EstimateTextHeight(layerLabel, itemFs, avail, model.WrapLegendLabels)) + model.LegendItemGap + (hasRamp ? 20 : 0)));
+                    Math.Max(patchH, EstimateTextHeight(layerLabel, itemFs, avail, model.WrapLegendLabels)) + model.LegendItemGap + (hasRamp ? 20 : 0),
+                    geomType, strokeHex, fillOpacity, strokeWidth, dashPattern, markerShape));
             }
             return entries;
         }
@@ -259,14 +300,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             var (swatchW, swatchH, corner) = GetPatchMetrics(model);
-            var swatch = new Border
-            {
-                Width = swatchW, Height = swatchH, CornerRadius = new CornerRadius(corner),
-                Margin = new Thickness(0, 1, 6, 0), VerticalAlignment = VerticalAlignment.Center,
-                Background = entry.SwatchBrush ?? ColorBrush(34, 197, 94),
-                BorderBrush = model.LegendPatchShape == LegendPatchShape.Line ? Brushes.Transparent : ColorBrush(71, 85, 105),
-                BorderThickness = new Thickness(model.LegendPatchShape == LegendPatchShape.Line ? 0 : 0.6)
-            };
+            var swatch = BuildLegendSwatch(model, entry, swatchW, swatchH, corner);
             Grid.SetColumn(swatch, 0);
             rowGrid.Children.Add(swatch);
 
@@ -301,6 +335,139 @@ namespace GeoStudio.UI.Dialogs.Layout
                 itemPanel.Children.Add(rangeRow);
             }
             return itemPanel;
+        }
+
+        private static FrameworkElement BuildLegendSwatch(LayoutElementModel model, LegendEntry entry, double swatchW, double swatchH, double corner)
+        {
+            var margin = new Thickness(0, 1, 6, 0);
+            DoubleCollection? dashArr = entry.DashPattern switch
+            {
+                "dashed" or "dash" => new DoubleCollection { 3.5, 2 },
+                "dotted" or "dot" => new DoubleCollection { 1, 2 },
+                "dashdot" => new DoubleCollection { 3.5, 1.5, 1, 1.5 },
+                _ => null
+            };
+
+            if (string.Equals(entry.GeometryType, "Point", StringComparison.OrdinalIgnoreCase))
+            {
+                double size = Math.Clamp(Math.Min(swatchW, swatchH) * 0.85, 6.0, 12.0);
+                var fillBrush = entry.FillOpacity <= 0.001
+                    ? Brushes.Transparent
+                    : (entry.SwatchBrush ?? ColorBrush(16, 185, 129));
+                var strokeBrush = entry.StrokeWidth > 0 && !string.IsNullOrWhiteSpace(entry.StrokeHex)
+                    ? ParseBrush(entry.StrokeHex, Color.FromRgb(15, 23, 42))
+                    : Brushes.Transparent;
+
+                var path = new Path
+                {
+                    Data = BuildLegendMarkerGeometry(entry.MarkerShape, size),
+                    Fill = fillBrush,
+                    Stroke = strokeBrush,
+                    StrokeThickness = entry.StrokeWidth > 0 ? Math.Clamp(entry.StrokeWidth * 0.75, 0.8, 1.8) : 0,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                var host = new Grid { Width = swatchW, Height = swatchH, Margin = margin, VerticalAlignment = VerticalAlignment.Center };
+                host.Children.Add(path);
+                return host;
+            }
+
+            if (string.Equals(entry.GeometryType, "Line", StringComparison.OrdinalIgnoreCase))
+            {
+                double midY = swatchH * 0.5;
+                var strokeBrush = !string.IsNullOrWhiteSpace(entry.StrokeHex)
+                    ? ParseBrush(entry.StrokeHex, Color.FromRgb(16, 185, 129))
+                    : (entry.SwatchBrush ?? ColorBrush(16, 185, 129));
+
+                var line = new Polyline
+                {
+                    Points = new PointCollection { new(0, midY + 2), new(swatchW * 0.35, midY - 2), new(swatchW * 0.65, midY + 2), new(swatchW, midY - 2) },
+                    Stroke = strokeBrush,
+                    StrokeThickness = Math.Clamp(entry.StrokeWidth, 1.0, 3.2),
+                    StrokeDashArray = dashArr,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                var host = new Grid { Width = swatchW, Height = swatchH, Margin = margin, VerticalAlignment = VerticalAlignment.Center };
+                host.Children.Add(line);
+                return host;
+            }
+
+            if (string.Equals(entry.GeometryType, "Polygon", StringComparison.OrdinalIgnoreCase))
+            {
+                Brush fillBrush = Brushes.Transparent;
+                if (entry.FillOpacity > 0.001)
+                {
+                    var baseBrush = entry.SwatchBrush ?? ColorBrush(16, 185, 129);
+                    if (baseBrush is SolidColorBrush scb)
+                    {
+                        byte a = (byte)Math.Round(Math.Clamp(entry.FillOpacity, 0.0, 1.0) * 255);
+                        fillBrush = new SolidColorBrush(Color.FromArgb(a, scb.Color.R, scb.Color.G, scb.Color.B));
+                    }
+                    else
+                    {
+                        fillBrush = baseBrush;
+                    }
+                }
+
+                var strokeBrush = entry.StrokeWidth > 0 && !string.IsNullOrWhiteSpace(entry.StrokeHex)
+                    ? ParseBrush(entry.StrokeHex, Color.FromRgb(71, 85, 105))
+                    : Brushes.Transparent;
+
+                return new Rectangle
+                {
+                    Width = swatchW,
+                    Height = swatchH,
+                    RadiusX = corner,
+                    RadiusY = corner,
+                    Margin = margin,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Fill = fillBrush,
+                    Stroke = strokeBrush,
+                    StrokeThickness = entry.StrokeWidth > 0 ? Math.Clamp(entry.StrokeWidth * 0.85, 0.8, 2.2) : 0,
+                    StrokeDashArray = dashArr
+                };
+            }
+
+            return new Border
+            {
+                Width = swatchW, Height = swatchH, CornerRadius = new CornerRadius(corner),
+                Margin = margin, VerticalAlignment = VerticalAlignment.Center,
+                Background = entry.SwatchBrush ?? ColorBrush(34, 197, 94),
+                BorderBrush = model.LegendPatchShape == LegendPatchShape.Line ? Brushes.Transparent : ColorBrush(71, 85, 105),
+                BorderThickness = new Thickness(model.LegendPatchShape == LegendPatchShape.Line ? 0 : 0.6)
+            };
+        }
+
+        private static Geometry BuildLegendMarkerGeometry(string shape, double size)
+        {
+            double r = size * 0.5;
+            switch ((shape ?? "circle").ToLowerInvariant())
+            {
+                case "square":
+                    return new RectangleGeometry(new Rect(0, 0, size, size));
+                case "diamond":
+                    return Geometry.Parse($"M {r},0 L {size},{r} L {r},{size} L 0,{r} Z");
+                case "triangle":
+                    return Geometry.Parse($"M {r},0 L {size},{size} L 0,{size} Z");
+                case "cross":
+                    double t = Math.Max(1.6, size * 0.28), a = (size - t) * 0.5, b = (size + t) * 0.5;
+                    return Geometry.Parse($"M {a},0 L {b},0 L {b},{a} L {size},{a} L {size},{b} L {b},{b} L {b},{size} L {a},{size} L {a},{b} L 0,{b} L 0,{a} L {a},{a} Z");
+                case "star":
+                    var pts = new PointCollection();
+                    for (int i = 0; i < 10; i++)
+                    {
+                        double rad = (i % 2 == 0) ? r : r * 0.44;
+                        double ang = -Math.PI / 2 + i * Math.PI / 5;
+                        pts.Add(new Point(r + rad * Math.Cos(ang), r + rad * Math.Sin(ang)));
+                    }
+                    var fig = new PathFigure(pts[0], pts.Skip(1).Select(p => new LineSegment(p, true)), true);
+                    return new PathGeometry(new[] { fig });
+                default:
+                    return new EllipseGeometry(new Point(r, r), r, r);
+            }
         }
 
         private static string GetLayerDefaultHex(LayerType type) => type switch

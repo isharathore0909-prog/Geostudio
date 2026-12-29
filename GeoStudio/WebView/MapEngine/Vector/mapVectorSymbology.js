@@ -24,20 +24,22 @@ function handleUpdateVectorLayerStyle(msg) {
   const strokeColor = msg.strokeColor || color;
   const fillColor = msg.fillColor || color;
   const strokeWidth = typeof msg.strokeWidth === 'number' ? msg.strokeWidth : (parseFloat(msg.strokeWidth) || 2.0);
-  const fillOpacity = typeof msg.fillOpacity === 'number' ? msg.fillOpacity : (parseFloat(msg.fillOpacity) || 0.35);
+  const noFill = !!msg.noFill || (typeof msg.fillOpacity === 'number' && msg.fillOpacity <= 0);
+  const fillOpacity = noFill ? 0 : (typeof msg.fillOpacity === 'number' ? msg.fillOpacity : (parseFloat(msg.fillOpacity) || 0.35));
   const pointRadius = typeof msg.pointRadius === 'number' ? msg.pointRadius : (parseFloat(msg.pointRadius) || 6.0);
   const dashPattern = msg.dashPattern || 'solid';
   const markerShape = msg.markerShape || 'circle';
   const strokeCap = msg.strokeCap || 'round';
   const strokeJoin = msg.strokeJoin || 'round';
   const blendMode = msg.blendMode || 'Normal';
-  const styleOpts = { markerShape, strokeCap, strokeJoin, strokeColor, pointStrokeColor: '#ffffff' };
+  const styleOpts = { markerShape, strokeCap, strokeJoin, strokeColor, pointStrokeColor: strokeColor, noFill };
 
   layer.set('baseColor', color);
   layer.set('strokeColor', strokeColor);
   layer.set('fillColor', fillColor);
   layer.set('strokeWidth', strokeWidth);
   layer.set('fillOpacity', fillOpacity);
+  layer.set('noFill', noFill);
   layer.set('pointRadius', pointRadius);
   layer.set('dashPattern', dashPattern);
   layer.set('markerShape', markerShape);
@@ -192,9 +194,14 @@ function handleUpdateVectorLayerStyle(msg) {
     const mergedStroke = new ol.style.Style({ stroke: new ol.style.Stroke({ color: strokeColor, width: strokeWidth, lineJoin: strokeJoin, lineCap: strokeCap }), zIndex: 11 });
     updatedStyleFn = () => [mergedStroke, mergedFill];
   } else {
-    const ptStyle = new ol.style.Style({ image: createPointImageStyle(markerShape, pointRadius, fillColor, strokeColor, Math.max(1.0, strokeWidth)), zIndex: 50 });
-    const lnStyle = new ol.style.Style({ stroke: new ol.style.Stroke({ color: strokeColor, width: strokeWidth, lineDash, lineJoin: strokeJoin, lineCap: strokeCap }), zIndex: 25 });
-    const polyStyle = new ol.style.Style({ stroke: new ol.style.Stroke({ color: strokeColor, width: strokeWidth, lineDash, lineJoin: strokeJoin, lineCap: strokeCap }), fill: new ol.style.Fill({ color: toRgba(fillColor, fillOpacity) }), zIndex: 12 });
+    const ptFill = noFill ? 'rgba(0,0,0,0)' : fillColor;
+    const ptStyle = new ol.style.Style({ image: createPointImageStyle(markerShape, pointRadius, ptFill, strokeColor, strokeWidth), zIndex: 50 });
+    const lnStyle = new ol.style.Style({ stroke: strokeWidth > 0 ? new ol.style.Stroke({ color: strokeColor, width: strokeWidth, lineDash, lineJoin: strokeJoin, lineCap: strokeCap }) : undefined, zIndex: 25 });
+    const polyStyle = new ol.style.Style({
+      stroke: strokeWidth > 0 ? new ol.style.Stroke({ color: strokeColor, width: strokeWidth, lineDash, lineJoin: strokeJoin, lineCap: strokeCap }) : undefined,
+      fill: noFill ? undefined : new ol.style.Fill({ color: toRgba(fillColor, fillOpacity) }),
+      zIndex: 12
+    });
     updatedStyleFn = function (feature) {
       const geom = feature.getGeometry();
       if (!geom) return null;
