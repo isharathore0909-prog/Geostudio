@@ -18,10 +18,53 @@ namespace GeoStudio.Python
         private static string? _cachedPythonExe;
         private static string? _bridgeScriptPath;
 
+        private static readonly string CustomConfigPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "GeoStudio", "Config", "python_engine.json");
+
+        public static string? GetCustomPythonExecutable()
+        {
+            try
+            {
+                if (!File.Exists(CustomConfigPath)) return null;
+                using var doc = JsonDocument.Parse(File.ReadAllText(CustomConfigPath));
+                if (doc.RootElement.TryGetProperty("pythonExe", out var prop))
+                {
+                    string? p = prop.GetString();
+                    if (!string.IsNullOrWhiteSpace(p) && File.Exists(p)) return p;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static void SetCustomPythonExecutable(string? pythonExePath)
+        {
+            _cachedPythonExe = null;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(pythonExePath))
+                {
+                    if (File.Exists(CustomConfigPath)) File.Delete(CustomConfigPath);
+                    return;
+                }
+
+                string? dir = Path.GetDirectoryName(CustomConfigPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllText(CustomConfigPath, JsonSerializer.Serialize(new { pythonExe = pythonExePath }));
+                _cachedPythonExe = pythonExePath;
+            }
+            catch { }
+        }
+
         public static string ResolvePythonExecutable()
         {
             if (!string.IsNullOrEmpty(_cachedPythonExe) && File.Exists(_cachedPythonExe))
                 return _cachedPythonExe;
+
+            // Priority 0: User-selected custom Python executable
+            string? custom = GetCustomPythonExecutable();
+            if (!string.IsNullOrEmpty(custom)) return _cachedPythonExe = custom;
 
             // Priority 1: Project's local virtual environment / runtime
             string localVenv = ProjectPaths.Python.LocalVenvExe;

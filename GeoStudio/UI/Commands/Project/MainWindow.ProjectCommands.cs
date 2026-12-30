@@ -400,17 +400,11 @@ namespace GeoStudio
 
         internal void MenuPythonStatus_Click(object sender, RoutedEventArgs e)
         {
-            string py = PythonPipelineService.ResolvePythonExecutable();
-            string br = PythonPipelineService.ResolveBridgeScriptPath();
-            MessageBox.Show(
-                $"Python Pipeline Status:\n\n" +
-                $"• Python Executable: {py}\n" +
-                $"• Bridge Script: {br}\n" +
-                $"• Bundled PythonEngine: d:\\GEO MAP\\GeoStudio\\PythonEngine\n" +
-                $"• Standalone Offline Mode: ENABLED",
-                "Python Pipeline Bridge Status",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            var win = new UI.Dialogs.Common.PythonEngineManagerWindow(_pythonConsoleInitialized ? PythonConsoleControl : null)
+            {
+                Owner = this
+            };
+            win.ShowDialog();
         }
 
         internal void MenuDocs_Click(object sender, RoutedEventArgs e) =>

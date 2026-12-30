@@ -1,0 +1,222 @@
+<Window x:Class="GeoStudio.UI.Dialogs.Common.PythonEngineManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Python Engine Manager"
+        Width="860" Height="640" MinWidth="700" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBgBrush}">
+
+    <Window.Resources>
+        <Style x:Key="EngBtn" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ButtonBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <!-- 0: Environment & Controls -->
+            <RowDefinition Height="Auto"/>
+            <!-- 1: Package Installer -->
+            <RowDefinition Height="Auto"/>
+            <!-- 2: Tabs (Installed Packages | Readiness) -->
+            <RowDefinition Height="*"/>
+            <!-- 3: Activity / Pip Output Log -->
+            <RowDefinition Height="120"/>
+            <!-- 4: Bottom Status & Close -->
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ========================================================= -->
+        <!-- ROW 0: PYTHON ENVIRONMENT & QUICK CONTROLS                -->
+        <!-- ========================================================= -->
+        <Border Grid.Row="0" Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="PYTHON ENVIRONMENT" FontSize="10.5" FontWeight="Bold"
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,6"/>
+
+                <Grid Grid.Row="1" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtPythonPath" Grid.Column="0" IsReadOnly="True"
+                             FontFamily="Consolas" FontSize="11.5" Padding="6,4"
+                             Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" Margin="0,0,6,0"/>
+                    <Button Grid.Column="1" Content="Browse..." Style="{StaticResource EngBtn}" Click="BtnBrowsePython_Click"/>
+                    <Button Grid.Column="2" Content="Reset Default" Style="{StaticResource EngBtn}" Margin="0" Click="BtnResetPython_Click"/>
+                </Grid>
+
+                <WrapPanel Grid.Row="2" Orientation="Horizontal">
+                    <Button x:Name="BtnTestEngine" Content="Test Engine" Style="{StaticResource EngBtn}" FontWeight="SemiBold" Click="BtnTestEngine_Click"/>
+                    <Button x:Name="BtnRestartConsole" Content="Restart Console" Style="{StaticResource EngBtn}" Click="BtnRestartConsole_Click"/>
+                    <Button x:Name="BtnClearCache" Content="Clear __pycache__" Style="{StaticResource EngBtn}" Click="BtnClearCache_Click"/>
+                    <Button x:Name="BtnExportReqs" Content="Export requirements.txt" Style="{StaticResource EngBtn}" Margin="0" Click="BtnExportReqs_Click"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- ========================================================= -->
+        <!-- ROW 1: PACKAGE INSTALLER (ONLINE PIP + OFFLINE .WHL)      -->
+        <!-- ========================================================= -->
+        <Border Grid.Row="1" Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Install Library:" FontSize="11.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="TxtPackageInstall" Grid.Column="1" FontSize="11.5" Padding="6,4"
+                         Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1"
+                         ToolTip="Enter package name (e.g. matplotlib, scikit-learn, pandas)"
+                         Margin="0,0,6,0" KeyDown="TxtPackageInstall_KeyDown"/>
+                <Button x:Name="BtnPipInstall" Grid.Column="2" Content="Install (pip)" Style="{StaticResource EngBtn}"
+                        FontWeight="SemiBold" Click="BtnPipInstall_Click"/>
+                <Button x:Name="BtnInstallWheel" Grid.Column="3" Content="Install .whl (Offline)" Style="{StaticResource EngBtn}"
+                        Margin="0" Click="BtnInstallWheel_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- ========================================================= -->
+        <!-- ROW 2: TABS (INSTALLED PACKAGES & READINESS)              -->
+        <!-- ========================================================= -->
+        <TabControl Grid.Row="2" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" Margin="0,0,0,8">
+            <!-- TAB 1: INSTALLED PACKAGES -->
+            <TabItem Header="Installed Packages">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox x:Name="TxtPackageSearch" Grid.Column="0" FontSize="11.5" Padding="6,4"
+                                 Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                 BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1"
+                                 Margin="0,0,6,0" TextChanged="TxtPackageSearch_TextChanged"
+                                 ToolTip="Filter installed packages..."/>
+                        <Button x:Name="BtnRefreshPackages" Grid.Column="1" Content="Refresh" Style="{StaticResource EngBtn}" Click="BtnRefreshPackages_Click"/>
+                        <Button x:Name="BtnUpdatePackage" Grid.Column="2" Content="Update" Style="{StaticResource EngBtn}" Click="BtnUpdatePackage_Click"/>
+                        <Button x:Name="BtnUninstallPackage" Grid.Column="3" Content="Uninstall" Style="{StaticResource EngBtn}" Margin="0" Click="BtnUninstallPackage_Click"/>
+                    </Grid>
+
+                    <DataGrid x:Name="PackagesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                              RowHeight="24" FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Package" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="160"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: GEOSPATIAL & ALGORITHM READINESS -->
+            <TabItem Header="Geospatial &amp; Algorithm Readiness">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TxtReadinessSummary" Grid.Column="0" Text="Click Refresh Check to inspect geospatial modules and pipeline algorithms."
+                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="Refresh Check" Style="{StaticResource EngBtn}" Margin="0" Click="BtnTestEngine_Click"/>
+                    </Grid>
+
+                    <DataGrid x:Name="ReadinessGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                              RowHeight="24" FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Component / Library" Binding="{Binding Name}" Width="200"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110"/>
+                            <DataGridTextColumn Header="Version / Details" Binding="{Binding Details}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- ========================================================= -->
+        <!-- ROW 3: ACTIVITY / PIP LOG                                 -->
+        <!-- ========================================================= -->
+        <Border Grid.Row="3" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" Margin="0,0,0,8">
+            <TextBox x:Name="TxtLog" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                     Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                     BorderThickness="0" Padding="6" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     TextWrapping="NoWrap"/>
+        </Border>
+
+        <!-- ========================================================= -->
+        <!-- ROW 4: STATUS & CLOSE                                     -->
+        <!-- ========================================================= -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtStatus" Grid.Column="0" Text="Ready" FontSize="11"
+                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Close" Style="{StaticResource EngBtn}" Margin="0" Click="BtnClose_Click"/>
+        </Grid>
+    </Grid>
+</Window>
