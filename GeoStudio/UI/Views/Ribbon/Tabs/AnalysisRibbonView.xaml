@@ -19,9 +19,9 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Contours" Tag="/Resources/Icons/elevation.png" ToolTip="Generate Vector Contours" Click="MenuContour_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Contours" Tag="/Resources/Icons/contours.png" ToolTip="Generate Vector Contours" Click="MenuContour_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Cut / Fill" Tag="/Resources/Icons/cut_fill.png" ToolTip="Cut &amp; Fill Volumetrics" Click="MenuCutFill_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Volumetrics" Tag="/Resources/Icons/profile.png" ToolTip="Volumetric Analysis &amp; Stage-Storage Capacity" Click="MenuVolumetric_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Volumetrics" Tag="/Resources/Icons/volumetrics.png" ToolTip="Volumetric Analysis &amp; Stage-Storage Capacity" Click="MenuVolumetric_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Viewshed" Tag="/Resources/Icons/viewshed.png" ToolTip="3D Viewshed &amp; Line-of-Sight Visibility" Click="MenuViewshed_Click"/>
                     <Button x:Name="BtnRibbonWatershed" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Watershed" Tag="/Resources/Icons/watershed.png" ToolTip="Hydrological Watershed Delineation" Click="MenuWatershed_Click"/>
                 </StackPanel>
@@ -39,7 +39,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Full&#x0a;Extent" Tag="/Resources/Icons/zoom_full.png" ToolTip="Zoom to Full Extent" Click="BtnZoomFull_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Refresh" Tag="/Resources/Icons/refresh.png" ToolTip="Refresh Canvas Display" Click="BtnRefresh_Click"/>
                     <Button x:Name="BtnRibbonSwipeCompare" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Swipe&#x0a;Compare" Tag="/Resources/Icons/swipe.png" ToolTip="Interactive Swipe &amp; Compare Surfaces" Click="BtnSplit_Click"/>
-                    <Button x:Name="BtnRibbonMultiViewer" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Multi&#x0a;Viewer" Tag="/Resources/Icons/layers.png" ToolTip="Synchronized Multi-Viewer (N side-by-side / grid panes)" Click="BtnMultiViewer_Click"/>
+                    <Button x:Name="BtnRibbonMultiViewer" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Multi&#x0a;Viewer" Tag="/Resources/Icons/multi_viewer.png" ToolTip="Synchronized Multi-Viewer (N side-by-side / grid panes)" Click="BtnMultiViewer_Click"/>
                     <Button x:Name="BtnBlendMode" Style="{StaticResource RustGisLargeBtn}" Content="Blending ▾" Tag="/Resources/Icons/blend_mode.png" ToolTip="Layer Blend Mode (Multiply, Screen, Overlay...)" Click="BtnBlend_Click">
                         <Button.ContextMenu>
                             <ContextMenu>

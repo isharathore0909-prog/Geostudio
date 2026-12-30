@@ -40,9 +40,9 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="LiDAR DTM" Tag="/Resources/Icons/elevation.png" ToolTip="Generate DTM from Point Cloud" Click="MenuLidarDtm_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="LiDAR DTM" Tag="/Resources/Icons/lidar_dtm.png" ToolTip="Generate DTM from Point Cloud" Click="MenuLidarDtm_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="CHM Canopy" Tag="/Resources/Icons/classify_veg.png" ToolTip="Generate Canopy Height Model" Click="MenuLidarChm_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Tree Tops" Tag="/Resources/Icons/classify_veg.png" ToolTip="Individual Tree Detection &amp; Heights (Whitebox)" Click="BtnLidarDetectTrees_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Tree Tops" Tag="/Resources/Icons/tree_tops.png" ToolTip="Individual Tree Detection &amp; Heights (Whitebox)" Click="BtnLidarDetectTrees_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Thinning" Tag="/Resources/Icons/thin.png" ToolTip="Intelligent Point Thinning" Click="BtnLidarThin_Click"/>
                 </StackPanel>
                 <TextBlock Text="Surfaces &amp; Filters" Style="{StaticResource RustGisGroupLabel}"/>
@@ -54,12 +54,12 @@
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip" Tag="/Resources/Icons/clip.png" ToolTip="Clip Vector Layer" Click="MenuClipVector_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Buffer" Tag="/Resources/Icons/select_radius.png" ToolTip="Fixed-distance Buffer" Click="MenuBuffer_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Convex Hull" Tag="/Resources/Icons/select_poly.png" ToolTip="Minimum Convex Hull" Click="MenuConvexHull_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Centroids" Tag="/Resources/Icons/vertex_tool.png" ToolTip="Calculate Polygon Centroids" Click="MenuCentroids_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Buffer" Tag="/Resources/Icons/buffer.png" ToolTip="Fixed-distance Buffer" Click="MenuBuffer_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Convex Hull" Tag="/Resources/Icons/convex_hull.png" ToolTip="Minimum Convex Hull" Click="MenuConvexHull_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Centroids" Tag="/Resources/Icons/centroids.png" ToolTip="Calculate Polygon Centroids" Click="MenuCentroids_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Dissolve" Tag="/Resources/Icons/merge.png" ToolTip="Dissolve Vector Geometries" Click="MenuDissolve_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Voronoi" Tag="/Resources/Icons/select_rect.png" ToolTip="Voronoi Polygons / Delaunay" Click="MenuVoronoi_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Kriging" Tag="/Resources/Icons/elevation.png" ToolTip="Spatial Interpolation &amp; Kriging (CSV, Excel, Vector Points)" Click="MenuSpatialInterpolation_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Voronoi" Tag="/Resources/Icons/voronoi.png" ToolTip="Voronoi Polygons / Delaunay" Click="MenuVoronoi_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Kriging" Tag="/Resources/Icons/kriging.png" ToolTip="Spatial Interpolation &amp; Kriging (CSV, Excel, Vector Points)" Click="MenuSpatialInterpolation_Click"/>
                 </StackPanel>
                 <TextBlock Text="Geoprocessing" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -85,7 +85,7 @@
                 <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Routing" Tag="/Resources/Icons/select_radius.png" ToolTip="Road Network Shortest/Fastest Path Routing (.NET 8)" Click="MenuRoadRouting_Click"/>
+                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Routing" Tag="/Resources/Icons/routing.png" ToolTip="Road Network Shortest/Fastest Path Routing (.NET 8)" Click="MenuRoadRouting_Click"/>
                     </StackPanel>
                     <TextBlock Text="Networks" Style="{StaticResource RustGisGroupLabel}"/>
                 </StackPanel>
@@ -96,10 +96,10 @@
         <StackPanel x:Name="PanelRibbonRaster" Orientation="Horizontal" Visibility="Collapsed">
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button x:Name="BtnRibbonToposheet" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/map_layout.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip Raster" Tag="/Resources/Icons/clip.png" ToolTip="Clip Raster to Polygon Extent" Click="MenuClipRaster_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="ECW / Compress" Tag="/Resources/Icons/configure.png" ToolTip="Enhanced Compression Wavelet (ECW / JP2 / COG / GeoTIFF) for All Raster Formats" Click="MenuCompressRaster_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Statistics" Tag="/Resources/Icons/identify.png" ToolTip="Histogram &amp; Band Statistics" Click="MenuRasterStats_Click"/>
+                    <Button x:Name="BtnRibbonToposheet" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/toposheet.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip Raster" Tag="/Resources/Icons/clip_raster.png" ToolTip="Clip Raster to Polygon Extent" Click="MenuClipRaster_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="ECW / Compress" Tag="/Resources/Icons/compress_raster.png" ToolTip="Enhanced Compression Wavelet (ECW / JP2 / COG / GeoTIFF) for All Raster Formats" Click="MenuCompressRaster_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Statistics" Tag="/Resources/Icons/raster_stats.png" ToolTip="Histogram &amp; Band Statistics" Click="MenuRasterStats_Click"/>
                 </StackPanel>
                 <TextBlock Text="Raster Tools" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -123,9 +123,9 @@
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="False Color" Tag="/Resources/Icons/false_color.png" ToolTip="Standard Infrared False-Color Composite (NIR / Red / Green)" Click="MenuFalseColor_Click"/>
-                    <Button x:Name="BtnRibbonLulc" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/classify_veg.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Flood Map" Tag="/Resources/Icons/ndwi.png" ToolTip="Sentinel-1 SAR Deep Learning Flood Mapping (.pth / Otsu)" Click="MenuFloodMapping_Click"/>
-                    <Button x:Name="BtnRibbonLandsatLst" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Landsat LST" Tag="/Resources/Icons/elevation.png" ToolTip="Landsat Calibration &amp; Split-Window Thermal LST" Click="MenuLandsatLst_Click"/>
+                    <Button x:Name="BtnRibbonLulc" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="LULC Map" Tag="/Resources/Icons/lulc_map.png" ToolTip="Land Use &amp; Land Cover (LULC) Intelligence &amp; Multi-Sensor Refinement" Click="MenuLulcIntelligence_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Flood Map" Tag="/Resources/Icons/flood_map.png" ToolTip="Sentinel-1 SAR Deep Learning Flood Mapping (.pth / Otsu)" Click="MenuFloodMapping_Click"/>
+                    <Button x:Name="BtnRibbonLandsatLst" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Landsat LST" Tag="/Resources/Icons/landsat_lst.png" ToolTip="Landsat Calibration &amp; Split-Window Thermal LST" Click="MenuLandsatLst_Click"/>
                 </StackPanel>
                 <TextBlock Text="Composites &amp; Mapping" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -134,11 +134,11 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="SAR Calibrate" Tag="/Resources/Icons/control_center.png" ToolTip="SAR Radiometric Calibration (Sentinel-1 Sigma0 / Gamma0 / Beta0)" Click="MenuRadarCalibration_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Terrain Correct" Tag="/Resources/Icons/elevation.png" ToolTip="SAR Ellipsoid Geocoding &amp; DEM Range-Doppler Terrain Correction" Click="MenuSarTerrainCorrection_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Noise Removal" Tag="/Resources/Icons/blend_mode.png" ToolTip="Sentinel-1 Thermal Noise Removal (noise-*.xml Range + Azimuth LUTs)" Click="MenuThermalNoise_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="SAR Calibrate" Tag="/Resources/Icons/sar_calibrate.png" ToolTip="SAR Radiometric Calibration (Sentinel-1 Sigma0 / Gamma0 / Beta0)" Click="MenuRadarCalibration_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Terrain Correct" Tag="/Resources/Icons/terrain_correct.png" ToolTip="SAR Ellipsoid Geocoding &amp; DEM Range-Doppler Terrain Correction" Click="MenuSarTerrainCorrection_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Noise Removal" Tag="/Resources/Icons/noise_removal.png" ToolTip="Sentinel-1 Thermal Noise Removal (noise-*.xml Range + Azimuth LUTs)" Click="MenuThermalNoise_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Speckle Filter" Tag="/Resources/Icons/shader.png" ToolTip="Adaptive SAR &amp; Raster Speckle Filter (Enhanced Lee, Frost, Kuan, Local Sigma)" Click="MenuSpeckleFilter_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Scatter Plot" Tag="/Resources/Icons/identify.png" ToolTip="SAR Scatter Plot &amp; Backscatter Correlation (VV vs VH, Linear/dB, 2D Density &amp; Regression)" Click="MenuSarScatterPlot_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Scatter Plot" Tag="/Resources/Icons/scatter_plot.png" ToolTip="SAR Scatter Plot &amp; Backscatter Correlation (VV vs VH, Linear/dB, 2D Density &amp; Regression)" Click="MenuSarScatterPlot_Click"/>
                 </StackPanel>
                 <TextBlock Text="SAR Processing" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -149,8 +149,8 @@
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Toolbox" Tag="/Resources/Icons/control_center.png" ToolTip="Processing Toolbox" Click="MenuProcessingToolbox_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Python" Tag="/Resources/Icons/control_center.png" ToolTip="Interactive Python Console" Click="MenuPythonConsole_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Engine" Tag="/Resources/Icons/configure.png" ToolTip="Python Engine Status" Click="MenuPythonStatus_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Python" Tag="/Resources/Icons/python_console.png" ToolTip="Interactive Python Console" Click="MenuPythonConsole_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Engine" Tag="/Resources/Icons/python_engine.png" ToolTip="Python Engine Status" Click="MenuPythonStatus_Click"/>
                 </StackPanel>
                 <TextBlock Text="Workflows" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -159,8 +159,8 @@
                 <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Recharge BOQ" Tag="/Resources/Icons/identify.png" ToolTip="Artificial Recharge Recommendation &amp; Rajasthan BSR BOQ" Click="MenuRechargeBoq_Click"/>
-                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Crop Planner" Tag="/Resources/Icons/classify_veg.png" ToolTip="Water-Budget Crop &amp; Horticulture Planning" Click="MenuCropPlanner_Click"/>
+                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Recharge BOQ" Tag="/Resources/Icons/recharge_boq.png" ToolTip="Artificial Recharge Recommendation &amp; Rajasthan BSR BOQ" Click="MenuRechargeBoq_Click"/>
+                        <Button Style="{StaticResource RustGisLargeBtn}" Content="Crop Planner" Tag="/Resources/Icons/crop_planner.png" ToolTip="Water-Budget Crop &amp; Horticulture Planning" Click="MenuCropPlanner_Click"/>
                     </StackPanel>
                     <TextBlock Text="Water Resources" Style="{StaticResource RustGisGroupLabel}"/>
                 </StackPanel>
@@ -180,11 +180,11 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Hydrology" Tag="/Resources/Icons/classify_veg.png" ToolTip="💧 Hydrology, Recharge Siting &amp; BOQ Costing" Click="BtnPluginHydrology_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Landsat" Tag="/Resources/Icons/elevation.png" ToolTip="🌈 Hyperspectral, Landsat &amp; Thermal LST" Click="BtnPluginLandsat_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Routing" Tag="/Resources/Icons/select_radius.png" ToolTip="🛣️ Road Routing &amp; Network Analysis" Click="BtnPluginRouting_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Hydrology" Tag="/Resources/Icons/plugin_hydrology.png" ToolTip="💧 Hydrology, Recharge Siting &amp; BOQ Costing" Click="BtnPluginHydrology_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Landsat" Tag="/Resources/Icons/plugin_landsat.png" ToolTip="🌈 Hyperspectral, Landsat &amp; Thermal LST" Click="BtnPluginLandsat_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Routing" Tag="/Resources/Icons/routing.png" ToolTip="🛣️ Road Routing &amp; Network Analysis" Click="BtnPluginRouting_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="3D View" Tag="/Resources/Icons/view_3d.png" ToolTip="🌐 3D Mapping &amp; Terrain Viewport" Click="BtnPlugin3D_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Satellite" Tag="/Resources/Icons/false_color.png" ToolTip="🛰️ Satellite View &amp; Offline Storage" Click="BtnPluginSatellite_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Satellite" Tag="/Resources/Icons/plugin_satellite.png" ToolTip="🛰️ Satellite View &amp; Offline Storage" Click="BtnPluginSatellite_Click"/>
                 </StackPanel>
                 <TextBlock Text="Extensions" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -194,8 +194,8 @@
         <StackPanel x:Name="PanelRibbonHelp" Orientation="Horizontal" Visibility="Collapsed">
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="User Guide" Tag="/Resources/Icons/coord_capture.png" ToolTip="Offline Documentation" Click="MenuDocs_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="About" Tag="/Resources/Icons/view_3d.png" ToolTip="About GeoStudio" Click="MenuAbout_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="User Guide" Tag="/Resources/Icons/user_guide.png" ToolTip="Offline Documentation" Click="MenuDocs_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="About" Tag="/Resources/Icons/about.png" ToolTip="About GeoStudio" Click="MenuAbout_Click"/>
                 </StackPanel>
                 <TextBlock Text="Help" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>

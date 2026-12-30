@@ -10,7 +10,7 @@
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Raster / DEM" Tag="/Resources/Icons/add_raster.png" ToolTip="Load 100GB+ BigTIFF, GeoTIFF, DEM" Click="BtnAddRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="LiDAR / LAS" Tag="/Resources/Icons/load_las.png" ToolTip="Load ASPRS LiDAR Point Cloud (LAS / LAZ)" Click="BtnAddLidar_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="CSV Points" Tag="/Resources/Icons/add_csv.png" ToolTip="Load Delimited Text (CSV Points)" Click="BtnAddVector_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Database" Tag="/Resources/Icons/add_wms.png" ToolTip="Spatial Database Connection" Click="BtnDatabase_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Database" Tag="/Resources/Icons/database.png" ToolTip="Spatial Database Connection" Click="BtnDatabase_Click"/>
                 </StackPanel>
                 <TextBlock Text="Layers" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -19,7 +19,7 @@
 
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Remove" Tag="/Resources/Icons/delete.png" ToolTip="Remove Selected Layer" Click="MenuRemoveLayer_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Remove" Tag="/Resources/Icons/remove_layer.png" ToolTip="Remove Selected Layer" Click="MenuRemoveLayer_Click"/>
                 </StackPanel>
                 <TextBlock Text="Manage" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
@@ -74,9 +74,9 @@
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Toggle&#x0a;Editing" Tag="/Resources/Icons/toggle_edit.png" ToolTip="Toggle Editing Session" Click="BtnToggleEdit_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Point" Tag="/Resources/Icons/vertex_tool.png" ToolTip="Digitize Point Feature" Click="BtnDigitizePoint_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Line" Tag="/Resources/Icons/digitizer.png" ToolTip="Digitize Polyline Feature" Click="BtnDigitizeLine_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Polygon" Tag="/Resources/Icons/select_poly.png" ToolTip="Digitize Polygon Feature" Click="BtnDigitizePolygon_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Point" Tag="/Resources/Icons/add_point.png" ToolTip="Digitize Point Feature" Click="BtnDigitizePoint_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Line" Tag="/Resources/Icons/add_line.png" ToolTip="Digitize Polyline Feature" Click="BtnDigitizeLine_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Add&#x0a;Polygon" Tag="/Resources/Icons/add_poly.png" ToolTip="Digitize Polygon Feature" Click="BtnDigitizePolygon_Click"/>
                 </StackPanel>
                 <TextBlock Text="Create Features" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
