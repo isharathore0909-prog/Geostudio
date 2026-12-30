@@ -8,6 +8,7 @@
         xmlns:sidebar="clr-namespace:GeoStudio.UI.Views.Sidebar"
         xmlns:project="clr-namespace:GeoStudio.UI.Views.Project"
         xmlns:toolbox="clr-namespace:GeoStudio.UI.Toolbox"
+        xmlns:console="clr-namespace:GeoStudio.UI.Console"
         mc:Ignorable="d"
         Title="GeoStudio v1.0.0 — Standalone GIS" Height="860" Width="1380"
         WindowStartupLocation="CenterScreen"
@@ -158,50 +159,68 @@
             <!-- SPLITTER -->
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#E2E8F0" Cursor="SizeWE"/>
 
-            <!-- CENTRAL MAP CANVAS -->
+            <!-- CENTRAL MAP CANVAS + RIGHT-DOCKED PYTHON CONSOLE -->
             <Grid Grid.Column="2" SnapsToDevicePixels="True">
-                <Grid.Background>
-                    <DrawingBrush TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute" RenderOptions.EdgeMode="Aliased">
-                        <DrawingBrush.Drawing>
-                            <DrawingGroup>
-                                <GeometryDrawing Brush="#FFFFFF">
-                                    <GeometryDrawing.Geometry>
-                                        <RectangleGeometry Rect="0,0,100,100"/>
-                                    </GeometryDrawing.Geometry>
-                                </GeometryDrawing>
-                                <GeometryDrawing>
-                                    <GeometryDrawing.Pen>
-                                        <Pen Brush="#0A000000" Thickness="1"/>
-                                    </GeometryDrawing.Pen>
-                                    <GeometryDrawing.Geometry>
-                                        <GeometryGroup>
-                                            <LineGeometry StartPoint="20,0" EndPoint="20,100"/>
-                                            <LineGeometry StartPoint="40,0" EndPoint="40,100"/>
-                                            <LineGeometry StartPoint="60,0" EndPoint="60,100"/>
-                                            <LineGeometry StartPoint="80,0" EndPoint="80,100"/>
-                                            <LineGeometry StartPoint="0,20" EndPoint="100,20"/>
-                                            <LineGeometry StartPoint="0,40" EndPoint="100,40"/>
-                                            <LineGeometry StartPoint="0,60" EndPoint="100,60"/>
-                                            <LineGeometry StartPoint="0,80" EndPoint="100,80"/>
-                                        </GeometryGroup>
-                                    </GeometryDrawing.Geometry>
-                                </GeometryDrawing>
-                                <GeometryDrawing>
-                                    <GeometryDrawing.Pen>
-                                        <Pen Brush="#14000000" Thickness="1"/>
-                                    </GeometryDrawing.Pen>
-                                    <GeometryDrawing.Geometry>
-                                        <GeometryGroup>
-                                            <LineGeometry StartPoint="0,0" EndPoint="0,100"/>
-                                            <LineGeometry StartPoint="0,0" EndPoint="100,0"/>
-                                        </GeometryGroup>
-                                    </GeometryDrawing.Geometry>
-                                </GeometryDrawing>
-                            </DrawingGroup>
-                        </DrawingBrush.Drawing>
-                    </DrawingBrush>
-                </Grid.Background>
-                <wv2:WebView2 x:Name="MapWebView" Visibility="Visible" DefaultBackgroundColor="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition x:Name="ConsoleSplitterColumn" Width="0"/>
+                    <ColumnDefinition x:Name="ConsoleColumn" Width="0" MinWidth="0" MaxWidth="820"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0" SnapsToDevicePixels="True">
+                    <Grid.Background>
+                        <DrawingBrush TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute" RenderOptions.EdgeMode="Aliased">
+                            <DrawingBrush.Drawing>
+                                <DrawingGroup>
+                                    <GeometryDrawing Brush="#FFFFFF">
+                                        <GeometryDrawing.Geometry>
+                                            <RectangleGeometry Rect="0,0,100,100"/>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#0A000000" Thickness="1"/>
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <LineGeometry StartPoint="20,0" EndPoint="20,100"/>
+                                                <LineGeometry StartPoint="40,0" EndPoint="40,100"/>
+                                                <LineGeometry StartPoint="60,0" EndPoint="60,100"/>
+                                                <LineGeometry StartPoint="80,0" EndPoint="80,100"/>
+                                                <LineGeometry StartPoint="0,20" EndPoint="100,20"/>
+                                                <LineGeometry StartPoint="0,40" EndPoint="100,40"/>
+                                                <LineGeometry StartPoint="0,60" EndPoint="100,60"/>
+                                                <LineGeometry StartPoint="0,80" EndPoint="100,80"/>
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                    <GeometryDrawing>
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#14000000" Thickness="1"/>
+                                        </GeometryDrawing.Pen>
+                                        <GeometryDrawing.Geometry>
+                                            <GeometryGroup>
+                                                <LineGeometry StartPoint="0,0" EndPoint="0,100"/>
+                                                <LineGeometry StartPoint="0,0" EndPoint="100,0"/>
+                                            </GeometryGroup>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Grid.Background>
+                    <wv2:WebView2 x:Name="MapWebView" Visibility="Visible" DefaultBackgroundColor="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                </Grid>
+
+                <!-- RIGHT PYTHON CONSOLE SPLITTER -->
+                <GridSplitter x:Name="ConsoleSplitter" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                              Background="#CBD5E1" Cursor="SizeWE" Visibility="Collapsed"/>
+
+                <!-- RIGHT SIDEBAR: DOCKABLE PYTHON CONSOLE -->
+                <Border x:Name="PythonConsoleDockHost" Grid.Column="2" Visibility="Collapsed">
+                    <console:PythonConsoleView x:Name="PythonConsoleControl"/>
+                </Border>
             </Grid>
 
             <!-- RIGHT TOOLBOX SPLITTER -->

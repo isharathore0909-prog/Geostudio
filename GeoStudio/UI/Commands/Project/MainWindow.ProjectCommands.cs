@@ -202,8 +202,167 @@ namespace GeoStudio
                 MessageBoxImage.Information);
         }
 
-        internal void MenuPythonConsole_Click(object sender, RoutedEventArgs e) =>
-            MessageBox.Show("Python Pipeline Console: Standalone execution pipeline active with 102+ geospatial algorithms.", "Python Console", MessageBoxButton.OK, MessageBoxImage.Information);
+        private bool _pythonConsoleInitialized;
+        private Window? _pythonConsoleWindow;
+
+        internal void MenuPythonConsole_Click(object sender, RoutedEventArgs e)
+        {
+            if (_pythonConsoleWindow != null)
+            {
+                _pythonConsoleWindow.Activate();
+                return;
+            }
+
+            InitializePythonConsole();
+            bool isCurrentlyVisible = PythonConsoleDockHost.Visibility == Visibility.Visible;
+            SetPythonConsoleVisible(!isCurrentlyVisible);
+        }
+
+        private void InitializePythonConsole()
+        {
+            if (_pythonConsoleInitialized) return;
+            _pythonConsoleInitialized = true;
+
+            PythonConsoleControl.BindLayersProvider(() => Layers);
+            PythonConsoleControl.CloseRequested += (_, _) => SetPythonConsoleVisible(false);
+            PythonConsoleControl.PopOutRequested += (_, _) => TogglePythonConsolePopOut();
+            PythonConsoleControl.UiActionRequested += HandlePythonConsoleUiAction;
+
+            Layers.CollectionChanged += (_, _) => PythonConsoleControl.SyncLayers(Layers);
+            Closed += (_, _) => PythonConsoleControl.Shutdown();
+        }
+
+        private void SetPythonConsoleVisible(bool visible)
+        {
+            if (visible)
+            {
+                ConsoleSplitterColumn.Width = new GridLength(5);
+                ConsoleColumn.Width = new GridLength(480);
+                ConsoleSplitter.Visibility = Visibility.Visible;
+                PythonConsoleDockHost.Visibility = Visibility.Visible;
+                PythonConsoleControl.EnsureSessionStarted();
+                PythonConsoleControl.SyncLayers(Layers);
+            }
+            else
+            {
+                ConsoleSplitterColumn.Width = new GridLength(0);
+                ConsoleColumn.Width = new GridLength(0);
+                ConsoleSplitter.Visibility = Visibility.Collapsed;
+                PythonConsoleDockHost.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void TogglePythonConsolePopOut()
+        {
+            if (_pythonConsoleWindow == null)
+            {
+                PythonConsoleDockHost.Child = null;
+                SetPythonConsoleVisible(false);
+                PythonConsoleControl.SetPopOutState(true);
+
+                var win = new Window
+                {
+                    Title = "GeoStudio — Python Console",
+                    Width = 960,
+                    Height = 520,
+                    Owner = this,
+                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Content = PythonConsoleControl
+                };
+                win.Closed += (_, _) =>
+                {
+                    if (_pythonConsoleWindow != win) return;
+                    win.Content = null;
+                    _pythonConsoleWindow = null;
+                    PythonConsoleControl.SetPopOutState(false);
+                    PythonConsoleDockHost.Child = PythonConsoleControl;
+                };
+
+                _pythonConsoleWindow = win;
+                win.Show();
+                PythonConsoleControl.EnsureSessionStarted();
+            }
+            else
+            {
+                var win = _pythonConsoleWindow;
+                _pythonConsoleWindow = null;
+                win.Content = null;
+                win.Close();
+                PythonConsoleControl.SetPopOutState(false);
+                PythonConsoleDockHost.Child = PythonConsoleControl;
+                SetPythonConsoleVisible(true);
+            }
+        }
+
+        private async void HandlePythonConsoleUiAction(System.Text.Json.JsonElement payload)
+        {
+            if (!payload.TryGetProperty("action", out var actionProp)) return;
+            string action = actionProp.GetString() ?? "";
+
+            switch (action)
+            {
+                case "addLayer":
+                    if (payload.TryGetProperty("path", out var pathProp))
+                    {
+                        string? path = pathProp.GetString();
+                        if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
+                        {
+                            await OpenDroppedFilesAsync(new[] { path });
+                            if (payload.TryGetProperty("name", out var nameProp) &&
+                                nameProp.ValueKind == System.Text.Json.JsonValueKind.String &&
+                                !string.IsNullOrWhiteSpace(nameProp.GetString()) &&
+                                Layers.Count > 0)
+                            {
+                                Layers[0].Name = nameProp.GetString()!;
+                                UpdateLayerCount();
+                            }
+                            PythonConsoleControl.SyncLayers(Layers);
+                        }
+                    }
+                    break;
+
+                case "removeLayer":
+                    if (payload.TryGetProperty("layerId", out var remIdProp))
+                    {
+                        var layer = FindLayer(remIdProp.GetString() ?? "");
+                        if (layer != null) RemoveLayer(layer);
+                    }
+                    break;
+
+                case "zoomTo":
+                    if (payload.TryGetProperty("layerId", out var zoomIdProp))
+                    {
+                        var layer = FindLayer(zoomIdProp.GetString() ?? "");
+                        if (layer != null) ZoomToLayer(layer);
+                    }
+                    break;
+
+                case "zoomFull":
+                    PostMessageToMap(new { action = "zoomFull" });
+                    break;
+
+                case "setLayerVisible":
+                    if (payload.TryGetProperty("layerId", out var visIdProp) &&
+                        payload.TryGetProperty("visible", out var visProp))
+                    {
+                        var layer = FindLayer(visIdProp.GetString() ?? "");
+                        if (layer != null)
+                        {
+                            bool vis = visProp.GetBoolean();
+                            layer.IsVisible = vis;
+                            PostMessageToMap(new { action = "toggleLayer", id = layer.Id, visible = vis, type = layer.Type.ToString() });
+                        }
+                    }
+                    break;
+
+                case "setStatus":
+                    if (payload.TryGetProperty("message", out var msgProp))
+                    {
+                        TxtStatus.Text = msgProp.GetString() ?? "Ready";
+                    }
+                    break;
+            }
+        }
 
         internal void MenuProcessingToolbox_Click(object sender, RoutedEventArgs e)
         {
