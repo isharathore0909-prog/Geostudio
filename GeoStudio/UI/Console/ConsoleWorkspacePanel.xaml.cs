@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,10 +14,21 @@ namespace GeoStudio.UI.Console
 {
     public partial class ConsoleWorkspacePanel : UserControl
     {
+        private static readonly string ConsoleStateDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "GeoStudio", "Console");
+        private static readonly string LastScriptPath = Path.Combine(ConsoleStateDir, "last_script.py");
+        private static readonly string HistoryPath = Path.Combine(ConsoleStateDir, "repl_history.json");
+        private const int MaxHistoryCount = 200;
+
         private readonly List<string> _history = new();
         private int _historyIndex = -1;
         private bool _isOutputCollapsed;
+        private bool _isInitializing = true;
         private Func<string, Task<string[]>>? _completionProvider;
+
+        public bool IsDirty { get; private set; }
+        public string? CurrentFilePath { get; set; }
 
         public event Action<string, string>? ExecuteRequested;
 
@@ -25,17 +38,64 @@ namespace GeoStudio.UI.Console
             set { CodeEditor.Text = value; CodeEditor.Focus(); }
         }
 
+        public void MarkClean(string? filePath = null)
+        {
+            if (filePath != null) CurrentFilePath = filePath;
+            IsDirty = false;
+        }
+
         public ConsoleWorkspacePanel()
         {
             InitializeComponent();
-            CodeEditor.Text =
-                "# GeoStudio Python Console — easier than QGIS!\n" +
-                "# Press Ctrl+Enter to run, or use >>> below for quick commands.\n\n" +
-                "print('Loaded layers:', gs.layers)\n" +
-                "if gs.active:\n" +
-                "    print('Active layer:', gs.active.name, '| CRS:', gs.active.crs)\n";
+            LoadSavedState();
+            _isInitializing = false;
             UpdateLineNumbers();
             PythonSyntaxHighlighter.Apply(CodeHighlightOverlay, CodeEditor.Text);
+        }
+
+        private void LoadSavedState()
+        {
+            try
+            {
+                if (File.Exists(LastScriptPath))
+                {
+                    CodeEditor.Text = File.ReadAllText(LastScriptPath);
+                }
+                else
+                {
+                    CodeEditor.Text =
+                        "# GeoStudio Python Console — easier than QGIS!\n" +
+                        "# Press Ctrl+Enter to run, or use >>> below for quick commands.\n\n" +
+                        "print('Loaded layers:', gs.layers)\n" +
+                        "if gs.active:\n" +
+                        "    print('Active layer:', gs.active.name, '| CRS:', gs.active.crs)\n";
+                }
+
+                if (File.Exists(HistoryPath))
+                {
+                    var saved = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(HistoryPath));
+                    if (saved != null)
+                    {
+                        _history.AddRange(saved.Where(s => !string.IsNullOrWhiteSpace(s)));
+                        _historyIndex = _history.Count;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        public void SaveState()
+        {
+            try
+            {
+                Directory.CreateDirectory(ConsoleStateDir);
+                File.WriteAllText(LastScriptPath, CodeEditor.Text ?? "");
+                var trimmed = _history.Count > MaxHistoryCount
+                    ? _history.Skip(_history.Count - MaxHistoryCount).ToList()
+                    : _history;
+                File.WriteAllText(HistoryPath, JsonSerializer.Serialize(trimmed));
+            }
+            catch { }
         }
 
         public void SetCompletionProvider(Func<string, Task<string[]>> provider) => _completionProvider = provider;
@@ -100,6 +160,11 @@ namespace GeoStudio.UI.Console
         {
             UpdateLineNumbers();
             PythonSyntaxHighlighter.Apply(CodeHighlightOverlay, CodeEditor.Text);
+            if (!_isInitializing)
+            {
+                IsDirty = true;
+                SaveState();
+            }
         }
 
         private async void CodeEditor_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -191,6 +256,7 @@ namespace GeoStudio.UI.Console
             if (string.IsNullOrWhiteSpace(cmd)) return;
             _history.Add(cmd);
             _historyIndex = _history.Count;
+            SaveState();
             ReplInput.Clear();
             AppendOutput("echo", $">>> {cmd}\n");
             ExecuteRequested?.Invoke(cmd, "repl");

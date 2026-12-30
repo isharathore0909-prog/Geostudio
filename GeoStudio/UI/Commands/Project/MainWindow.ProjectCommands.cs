@@ -224,7 +224,11 @@ namespace GeoStudio
             _pythonConsoleInitialized = true;
 
             PythonConsoleControl.BindLayersProvider(() => Layers);
-            PythonConsoleControl.CloseRequested += (_, _) => SetPythonConsoleVisible(false);
+            PythonConsoleControl.CloseRequested += (_, _) =>
+            {
+                if (PythonConsoleControl.ConfirmCanClose())
+                    SetPythonConsoleVisible(false);
+            };
             PythonConsoleControl.PopOutRequested += (_, _) => TogglePythonConsolePopOut();
             PythonConsoleControl.UiActionRequested += HandlePythonConsoleUiAction;
 
@@ -268,6 +272,11 @@ namespace GeoStudio
                     Owner = this,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     Content = PythonConsoleControl
+                };
+                win.Closing += (_, e) =>
+                {
+                    if (_pythonConsoleWindow == win && !PythonConsoleControl.ConfirmCanClose())
+                        e.Cancel = true;
                 };
                 win.Closed += (_, _) =>
                 {

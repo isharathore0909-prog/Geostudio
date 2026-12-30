@@ -41,6 +41,7 @@ namespace GeoStudio.UI.Console
 
             BindService();
             BindUi();
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => _workspace.SaveState();
         }
 
         private void BindService()
@@ -101,24 +102,56 @@ namespace GeoStudio.UI.Console
                 if (dlg.ShowDialog() == true)
                 {
                     _workspace.ScriptText = File.ReadAllText(dlg.FileName);
+                    _workspace.MarkClean(dlg.FileName);
                     _workspace.AppendOutput("system", $"Loaded script: {dlg.FileName}\n");
                 }
             };
 
-            _sidebar.SaveScriptRequested += (_, _) =>
+            _sidebar.SaveScriptRequested += (_, _) => SaveScript();
+        }
+
+        public bool SaveScript()
+        {
+            string? target = _workspace.CurrentFilePath;
+            if (string.IsNullOrEmpty(target))
             {
                 var dlg = new SaveFileDialog { Title = "Save Python Script", Filter = "Python Scripts (*.py)|*.py", DefaultExt = ".py", FileName = "geostudio_script.py" };
-                if (dlg.ShowDialog() == true)
-                {
-                    File.WriteAllText(dlg.FileName, _workspace.ScriptText);
-                    _workspace.AppendOutput("system", $"Saved script: {dlg.FileName}\n");
-                }
-            };
+                if (dlg.ShowDialog() != true) return false;
+                target = dlg.FileName;
+            }
+
+            File.WriteAllText(target, _workspace.ScriptText);
+            _workspace.MarkClean(target);
+            _workspace.SaveState();
+            _workspace.AppendOutput("system", $"Saved script: {target}\n");
+            return true;
+        }
+
+        public bool ConfirmCanClose()
+        {
+            _workspace.SaveState();
+            if (!_workspace.IsDirty) return true;
+
+            var choice = MessageBox.Show(
+                "Do you want to save changes to your Python script before closing?",
+                "Python Console",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
+
+            if (choice == MessageBoxResult.Cancel) return false;
+            if (choice == MessageBoxResult.Yes) return SaveScript();
+
+            _workspace.MarkClean();
+            return true;
         }
 
         public void BindLayersProvider(Func<IEnumerable<LayerItem>> provider) => _layersProvider = provider;
         public async void EnsureSessionStarted() => await _service.EnsureStartedAsync(_layersProvider?.Invoke());
         public void SyncLayers(IEnumerable<LayerItem> layers) => _service.SyncLayers(layers);
-        public void Shutdown() => _service.Dispose();
+        public void Shutdown()
+        {
+            _workspace.SaveState();
+            _service.Dispose();
+        }
     }
 }

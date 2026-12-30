@@ -24,6 +24,7 @@ namespace GeoStudio.UI.Console
         public void EnsureSessionStarted() => _controller.EnsureSessionStarted();
         public void SyncLayers(IEnumerable<LayerItem> layers) => _controller.SyncLayers(layers);
         public void SetPopOutState(bool poppedOut) => HeaderBar.SetPopOutState(poppedOut);
+        public bool ConfirmCanClose() => _controller.ConfirmCanClose();
         public void Shutdown() => _controller.Shutdown();
     }
 }
