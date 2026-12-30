@@ -1,0 +1,80 @@
+<UserControl x:Class="GeoStudio.UI.Console.ConsoleSidebarPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="ConsoleSideBtn" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ButtonBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="6">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <Button x:Name="BtnRun" Content="▶ Run (Ctrl+Enter)" Style="{StaticResource ConsoleSideBtn}" FontWeight="SemiBold"
+                        ToolTip="Run entire script in editor (Ctrl+Enter)" Click="BtnRun_Click"/>
+                <Button x:Name="BtnRunSelection" Content="▶ Selection (F9)" Style="{StaticResource ConsoleSideBtn}"
+                        ToolTip="Run selected text or current line (F9)" Click="BtnRunSelection_Click"/>
+                <Button x:Name="BtnStop" Content="⏹ Stop" Style="{StaticResource ConsoleSideBtn}" IsEnabled="False"
+                        ToolTip="Stop running script and restart session" Click="BtnStop_Click"/>
+                <Button Content="🧹 Clear Output" Style="{StaticResource ConsoleSideBtn}"
+                        ToolTip="Clear console output" Click="BtnClearOutput_Click"/>
+
+                <Separator Margin="0,2,0,6" Background="{DynamicResource BorderDefaultBrush}"/>
+
+                <Button Content="📂 Open .py" Style="{StaticResource ConsoleSideBtn}" ToolTip="Open a .py script file" Click="BtnOpenScript_Click"/>
+                <Button Content="💾 Save .py" Style="{StaticResource ConsoleSideBtn}" ToolTip="Save editor script to .py" Click="BtnSaveScript_Click"/>
+
+                <Button x:Name="BtnSnippets" Content="⚡ Snippets ▾" Style="{StaticResource ConsoleSideBtn}"
+                        ToolTip="Insert ready-to-use GeoStudio Python snippets" Click="BtnSnippets_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="📋 List &amp; Inspect Loaded Layers" Click="Snippet_ListLayers_Click"/>
+                            <MenuItem Header="🔵 Buffer Active Vector Layer" Click="Snippet_Buffer_Click"/>
+                            <MenuItem Header="⛰️ Compute Terrain Slope (DEM)" Click="Snippet_Slope_Click"/>
+                            <MenuItem Header="✂️ Clip Raster by Vector Mask" Click="Snippet_ClipRaster_Click"/>
+                            <MenuItem Header="📁 Batch Process Folder of Files" Click="Snippet_BatchFolder_Click"/>
+                            <Separator/>
+                            <MenuItem Header="📖 Show gs API Quick Help" Click="Snippet_Help_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+
+                <Button Content="🔄 Reset" Style="{StaticResource ConsoleSideBtn}" Margin="0"
+                        ToolTip="Clear all Python variables" Click="BtnReset_Click"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

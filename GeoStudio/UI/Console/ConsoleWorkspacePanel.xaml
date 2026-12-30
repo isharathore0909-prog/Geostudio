@@ -1,0 +1,158 @@
+<UserControl x:Class="GeoStudio.UI.Console.ConsoleWorkspacePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{DynamicResource AppBgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="CodeRow" Height="52*" MinHeight="70"/>
+            <RowDefinition x:Name="OutputSplitterRow" Height="5"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="OutputRow" Height="48*" MinHeight="0"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP: CODE EDITOR WITH SYNTAX HIGHLIGHTING & AUTOCOMPLETE -->
+        <ScrollViewer Grid.Row="0" Background="{DynamicResource InputBgBrush}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="36"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0" Padding="4,6,6,6">
+                    <TextBlock x:Name="TxtLineNumbers" Text="1" FontFamily="Consolas" FontSize="12"
+                               Foreground="{DynamicResource TextHintBrush}" TextAlignment="Right"
+                               LineHeight="17" LineStackingStrategy="BlockLineHeight"/>
+                </Border>
+
+                <Grid Grid.Column="1" Background="{DynamicResource InputBgBrush}">
+                    <TextBlock x:Name="CodeHighlightOverlay" FontFamily="Consolas" FontSize="12"
+                               Foreground="{DynamicResource TextPrimaryBrush}" Padding="8,6" TextWrapping="NoWrap"
+                               LineHeight="17" LineStackingStrategy="BlockLineHeight" IsHitTestVisible="False"/>
+
+                    <TextBox x:Name="CodeEditor" FontFamily="Consolas" FontSize="12"
+                             Foreground="Transparent" CaretBrush="{DynamicResource TextPrimaryBrush}"
+                             Background="Transparent" BorderThickness="0" Padding="8,6"
+                             TextBlock.LineHeight="17" TextBlock.LineStackingStrategy="BlockLineHeight"
+                             AcceptsReturn="True" AcceptsTab="True"
+                             VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
+                             TextWrapping="NoWrap"
+                             TextChanged="CodeEditor_TextChanged" PreviewKeyDown="CodeEditor_PreviewKeyDown"/>
+
+                    <Popup x:Name="EditorAutocompletePopup" PlacementTarget="{Binding ElementName=CodeEditor}"
+                           Placement="Relative" StaysOpen="False" AllowsTransparency="True">
+                        <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="3" MinWidth="220" MaxHeight="180">
+                            <ListBox x:Name="EditorAutocompleteList" FontFamily="Consolas" FontSize="11.5" BorderThickness="0"
+                                     MouseDoubleClick="EditorAutocompleteList_MouseDoubleClick" PreviewKeyDown="EditorAutocompleteList_PreviewKeyDown"/>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+
+        <GridSplitter x:Name="OutputSplitter" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                      Background="{DynamicResource BorderSubtleBrush}" Cursor="SizeNS"/>
+
+        <!-- COLLAPSIBLE OUTPUT HEADER -->
+        <Border Grid.Row="2" Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="BtnToggleOutput" Grid.Column="0" HorizontalContentAlignment="Stretch" Cursor="Hand"
+                        ToolTip="Collapse or expand output window" Click="BtnToggleOutput_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="HeaderBd" Background="Transparent" Padding="8,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Width="9" Height="6" Stretch="Uniform" VerticalAlignment="Center" Margin="0,1,7,0">
+                                        <Path.RenderTransform>
+                                            <RotateTransform x:Name="ChevronRotate" CenterX="4.5" CenterY="3" Angle="0"/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                    <TextBlock Text="OUTPUT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <Button Grid.Column="1" Content="Clear" FontSize="10" Padding="7,2" Margin="0,0,6,0"
+                        VerticalAlignment="Center" Cursor="Hand" ToolTip="Clear output window"
+                        Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0"
+                        Click="BtnClearOutput_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ClrBd" Background="Transparent" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ClrBd" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- OUTPUT WINDOW -->
+        <RichTextBox x:Name="OutputBox" Grid.Row="3" IsReadOnly="True"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
+                     Background="{DynamicResource InputBgBrush}" BorderThickness="0" Padding="8,6">
+            <RichTextBox.Resources>
+                <Style TargetType="Paragraph">
+                    <Setter Property="Margin" Value="0,1,0,1"/>
+                    <Setter Property="LineHeight" Value="17"/>
+                </Style>
+            </RichTextBox.Resources>
+        </RichTextBox>
+
+        <!-- SINGLE-LINE PYTHON PROMPT -->
+        <Border Grid.Row="4" Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,1,0,0" Padding="6,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="&gt;&gt;&gt;" FontFamily="Consolas" FontSize="12" FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="2,0,6,0"/>
+
+                <TextBox x:Name="ReplInput" Grid.Column="1" FontFamily="Consolas" FontSize="12"
+                         Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="0"
+                         Background="{DynamicResource InputBgBrush}" Padding="4,2"
+                         VerticalAlignment="Center" PreviewKeyDown="ReplInput_PreviewKeyDown"/>
+
+                <Button Grid.Column="2" Content="Run" Margin="4,0,0,0" Padding="8,2" FontSize="11"
+                        Background="{DynamicResource ButtonBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}"
+                        Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="1" Cursor="Hand"
+                        Click="BtnRunRepl_Click"/>
+
+                <Popup x:Name="AutocompletePopup" PlacementTarget="{Binding ElementName=ReplInput}"
+                       Placement="Top" StaysOpen="False" AllowsTransparency="True">
+                    <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="3" MinWidth="220" MaxHeight="180">
+                        <ListBox x:Name="AutocompleteList" FontFamily="Consolas" FontSize="11.5" BorderThickness="0"
+                                 MouseDoubleClick="AutocompleteList_MouseDoubleClick" PreviewKeyDown="AutocompleteList_PreviewKeyDown"/>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
