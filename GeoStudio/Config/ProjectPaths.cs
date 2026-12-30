@@ -103,10 +103,13 @@ namespace GeoStudio.Config
 
         public static class Directories
         {
+            public static string UserDataRoot => Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GeoStudio");
             public static string Viewer3D => Path.Combine(BaseDir, Config.Directories.Viewer3DRelative);
             public static string Cache => Path.Combine(BaseDir, Config.Directories.CacheRelative);
-            public static string Plugins => Path.Combine(BaseDir, Config.Directories.PluginsRelative);
-            public static string InstalledPluginsFile => Path.Combine(BaseDir, Config.Directories.InstalledPluginsRelative);
+            public static string Plugins => Path.Combine(UserDataRoot, Config.Directories.PluginsRelative);
+            public static string InstalledPluginsFile => Path.Combine(UserDataRoot, Config.Directories.InstalledPluginsRelative);
 
             public static IEnumerable<string> GetMapEngineCandidates()
             {

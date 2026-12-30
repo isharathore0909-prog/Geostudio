@@ -27,6 +27,7 @@ namespace GeoStudio.UI.Services
         public string? LastError { get; private set; }
 
         private readonly string _baseDir;
+        private readonly string _userDataDir;
         private readonly string _pluginsDirectory;
         private readonly string _repoDirectory;
         private readonly string _catalogFile;
@@ -37,13 +38,76 @@ namespace GeoStudio.UI.Services
         private PluginManagerService()
         {
             _baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            _pluginsDirectory = ResolveDirectory("Plugins", createIfMissing: true);
+            _userDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GeoStudio");
+            _pluginsDirectory = Path.Combine(_userDataDir, "Plugins");
+            Directory.CreateDirectory(_pluginsDirectory);
+
             _repoDirectory = ResolveDirectory("PluginRepo", createIfMissing: false);
             _catalogFile = ResolveFile(Path.Combine("Config", "plugin_catalog.json"));
-            _configFile = ResolveFile(Path.Combine("Config", "installed_plugins.json"));
+            _configFile = Path.Combine(_userDataDir, "Config", "installed_plugins.json");
 
+            MigrateLegacyPluginStateIfNeeded();
             LoadConfiguration();
             DiscoverPlugins();
+        }
+
+        private void MigrateLegacyPluginStateIfNeeded()
+        {
+            try
+            {
+                if (!File.Exists(_configFile))
+                {
+                    string legacyConfig = ResolveFile(Path.Combine("Config", "installed_plugins.json"));
+                    if (File.Exists(legacyConfig))
+                    {
+                        string? configDir = Path.GetDirectoryName(_configFile);
+                        if (!string.IsNullOrEmpty(configDir)) Directory.CreateDirectory(configDir);
+                        File.Copy(legacyConfig, _configFile, overwrite: false);
+                    }
+                }
+
+                string[] legacyPluginDirs =
+                {
+                    Path.Combine(_baseDir, "Plugins"),
+                    Path.GetFullPath(Path.Combine(_baseDir, "..", "..", "..", "Plugins"))
+                };
+
+                foreach (string legacyRoot in legacyPluginDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!Directory.Exists(legacyRoot)) continue;
+                    foreach (string dir in Directory.GetDirectories(legacyRoot))
+                    {
+                        string manifestPath = Path.Combine(dir, "plugin.json");
+                        if (!File.Exists(manifestPath)) continue;
+
+                        string folderName = Path.GetFileName(dir);
+                        string destDir = Path.Combine(_pluginsDirectory, folderName);
+                        if (!Directory.Exists(destDir))
+                        {
+                            CopyDirectory(dir, destDir);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[PluginManagerService] Legacy migration warning: {ex.Message}");
+            }
+        }
+
+        private static void CopyDirectory(string sourceDir, string destinationDir)
+        {
+            Directory.CreateDirectory(destinationDir);
+            foreach (string file in Directory.GetFiles(sourceDir))
+            {
+                File.Copy(file, Path.Combine(destinationDir, Path.GetFileName(file)), overwrite: true);
+            }
+            foreach (string subDir in Directory.GetDirectories(sourceDir))
+            {
+                CopyDirectory(subDir, Path.Combine(destinationDir, Path.GetFileName(subDir)));
+            }
         }
 
         private string ResolveDirectory(string relativeName, bool createIfMissing)
@@ -102,9 +166,16 @@ namespace GeoStudio.UI.Services
                     active_plugins = new List<string>(_activePluginIds),
                     last_updated = DateTime.UtcNow.ToString("o")
                 };
-                File.WriteAllText(_configFile, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
+                string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
+                string tempFile = _configFile + ".tmp";
+                File.WriteAllText(tempFile, json);
+                File.Move(tempFile, _configFile, overwrite: true);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LastError = $"Failed to save plugin configuration: {ex.Message}";
+                Debug.WriteLine($"[PluginManagerService] SaveConfiguration failed: {ex}");
+            }
         }
 
         private void LoadCatalog()

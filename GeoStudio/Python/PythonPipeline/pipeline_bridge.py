@@ -66,23 +66,34 @@ TASK_MODULE_MAP = {
 }
 
 
+def _get_plugin_storage_paths():
+    """Return candidate (plugins_dir, installed_config_path) pairs, preferring %LocalAppData%\\GeoStudio."""
+    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    local_app_data = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    user_data_dir = os.path.join(local_app_data, "GeoStudio")
+    return [
+        (os.path.join(user_data_dir, "Plugins"), os.path.join(user_data_dir, "Config", "installed_plugins.json")),
+        (os.path.join(base_dir, "Plugins"), os.path.join(base_dir, "Config", "installed_plugins.json")),
+    ]
+
+
 def _get_task_runner(task_name, owner_id=None):
     if task_name not in TASK_MODULE_MAP:
         return None
     mod_name, func_name = TASK_MODULE_MAP[task_name]
 
     if owner_id:
-        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-        plugin_py_dir = os.path.join(base_dir, "Plugins", owner_id, "python")
-        plugin_mod_file = os.path.join(plugin_py_dir, f"{mod_name}.py")
-        if os.path.exists(plugin_mod_file):
-            if plugin_py_dir not in sys.path:
-                sys.path.insert(0, plugin_py_dir)
-            spec = importlib.util.spec_from_file_location(f"tasks.{mod_name}", plugin_mod_file)
-            if spec and spec.loader:
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                return getattr(mod, func_name)
+        for plugins_dir, _ in _get_plugin_storage_paths():
+            plugin_py_dir = os.path.join(plugins_dir, owner_id, "python")
+            plugin_mod_file = os.path.join(plugin_py_dir, f"{mod_name}.py")
+            if os.path.exists(plugin_mod_file):
+                if plugin_py_dir not in sys.path:
+                    sys.path.insert(0, plugin_py_dir)
+                spec = importlib.util.spec_from_file_location(f"tasks.{mod_name}", plugin_mod_file)
+                if spec and spec.loader:
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    return getattr(mod, func_name)
 
     mod = importlib.import_module(f"tasks.{mod_name}")
     return getattr(mod, func_name)
@@ -92,8 +103,6 @@ def _check_plugin_task_allowed(task_name):
     """If task_name belongs to a plugin in plugin_catalog.json, ensure it is installed on disk and active."""
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     catalog_path = os.path.join(base_dir, "Config", "plugin_catalog.json")
-    installed_path = os.path.join(base_dir, "Config", "installed_plugins.json")
-    plugins_dir = os.path.join(base_dir, "Plugins")
 
     if not os.path.exists(catalog_path):
         return True, None, None
@@ -115,18 +124,24 @@ def _check_plugin_task_allowed(task_name):
     if not owner_id:
         return True, None, None
 
-    manifest_on_disk = os.path.join(plugins_dir, owner_id, "plugin.json")
-    if not os.path.exists(manifest_on_disk):
+    storage_paths = _get_plugin_storage_paths()
+    manifest_on_disk = any(
+        os.path.exists(os.path.join(plugins_dir, owner_id, "plugin.json"))
+        for plugins_dir, _ in storage_paths
+    )
+    if not manifest_on_disk:
         return False, owner_id, f"Plugin '{owner_name}' ({owner_id}) is not installed. Install it from the Extension & Plugin Hub."
 
     active_ids = set()
-    if os.path.exists(installed_path):
-        try:
-            with open(installed_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                active_ids = {str(x).lower() for x in data.get("active_plugins", [])}
-        except Exception:
-            pass
+    for _, installed_path in storage_paths:
+        if os.path.exists(installed_path):
+            try:
+                with open(installed_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    active_ids = {str(x).lower() for x in data.get("active_plugins", [])}
+                break
+            except Exception:
+                pass
 
     if owner_id.lower() not in active_ids:
         return False, owner_id, f"Plugin '{owner_name}' ({owner_id}) is disabled. Enable it in the Extension & Plugin Hub."
