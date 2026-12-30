@@ -28,8 +28,6 @@ namespace GeoStudio.UI.Views.Ribbon
             }
             if (PanelRibbonProcessing != null)
                 PanelRibbonProcessing.Visibility = tabName == "Processing" ? Visibility.Visible : Visibility.Collapsed;
-            if (PanelRibbonSettings != null)
-                PanelRibbonSettings.Visibility = tabName == "Settings" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonPlugins != null)
                 PanelRibbonPlugins.Visibility = tabName == "Plugins" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonHelp != null)
@@ -68,8 +66,7 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuProcessingToolbox_Click(object s, RoutedEventArgs e) => Main?.MenuProcessingToolbox_Click(s, e);
         private void MenuPythonConsole_Click(object s, RoutedEventArgs e) => Main?.MenuPythonConsole_Click(s, e);
         private void MenuPythonStatus_Click(object s, RoutedEventArgs e) => Main?.MenuPythonStatus_Click(s, e);
-        private void MenuGpuStatus_Click(object s, RoutedEventArgs e) => Main?.MenuGpuStatus_Click(s, e);
-        private void MenuClearCache_Click(object s, RoutedEventArgs e) => Main?.MenuClearCache_Click(s, e);
+        private void MenuOpenSettings_Click(object s, RoutedEventArgs e) => Main?.MenuOpenSettings_Click(s, e);
         private void MenuDocs_Click(object s, RoutedEventArgs e) => Main?.MenuDocs_Click(s, e);
         private void MenuAbout_Click(object s, RoutedEventArgs e) => Main?.MenuAbout_Click(s, e);
         private void BtnOpenPlugins_Click(object s, RoutedEventArgs e)

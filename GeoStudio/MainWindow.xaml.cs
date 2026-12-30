@@ -133,7 +133,6 @@ namespace GeoStudio
             if (PanelRibbonEdit != null) PanelRibbonEdit.Visibility = tabName == "Edit" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonView != null) PanelRibbonView.Visibility = tabName == "View" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonLayer != null) PanelRibbonLayer.Visibility = tabName == "Layer" ? Visibility.Visible : Visibility.Collapsed;
-            if (PanelRibbonSettings != null) PanelRibbonSettings.Visibility = tabName == "Settings" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonPlugins != null) PanelRibbonPlugins.Visibility = tabName == "Plugins" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonVector != null) PanelRibbonVector.Visibility = tabName == "Vector" ? Visibility.Visible : Visibility.Collapsed;
             if (PanelRibbonRaster != null)
@@ -174,7 +173,6 @@ namespace GeoStudio
                 case "Satellite": if (TabSatellite != null) TabSatellite.IsChecked = true; break;
                 case "Processing": if (TabProcessing != null) TabProcessing.IsChecked = true; break;
                 case "3D": if (Tab3D != null) Tab3D.IsChecked = true; break;
-                case "Settings": if (TabSettings != null) TabSettings.IsChecked = true; break;
                 case "Plugins": if (TabPlugins != null) TabPlugins.IsChecked = true; break;
                 case "Help": if (TabHelp != null) TabHelp.IsChecked = true; break;
                 default: if (TabHome != null) TabHome.IsChecked = true; break;

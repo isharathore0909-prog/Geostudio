@@ -165,16 +165,13 @@
                     <TextBlock Text="Water Resources" Style="{StaticResource RustGisGroupLabel}"/>
                 </StackPanel>
             </StackPanel>
-        </StackPanel>
 
-        <!-- 14. SETTINGS TAB PANEL -->
-        <StackPanel x:Name="PanelRibbonSettings" Orientation="Horizontal" Visibility="Collapsed">
+            <Rectangle Width="1" Fill="#E2E8F0" Margin="6,4,6,4" VerticalAlignment="Stretch"/>
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="GPU Status" Tag="/Resources/Icons/configure.png" ToolTip="Hardware &amp; GPU Status" Click="MenuGpuStatus_Click"/>
-                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Clear Cache" Tag="/Resources/Icons/refresh.png" ToolTip="Clear Raster &amp; Vector Cache" Click="MenuClearCache_Click"/>
+                    <Button Style="{StaticResource RustGisLargeBtn}" Content="Settings" Tag="/Resources/Icons/configure.png" ToolTip="GeoStudio Preferences, Offline Basemap, Raster Defaults &amp; System Tools" Click="MenuOpenSettings_Click"/>
                 </StackPanel>
-                <TextBlock Text="System Settings" Style="{StaticResource RustGisGroupLabel}"/>
+                <TextBlock Text="Settings" Style="{StaticResource RustGisGroupLabel}"/>
             </StackPanel>
         </StackPanel>
 

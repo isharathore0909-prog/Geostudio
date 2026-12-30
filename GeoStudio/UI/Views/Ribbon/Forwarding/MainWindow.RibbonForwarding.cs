@@ -25,7 +25,6 @@ namespace GeoStudio
         public FrameworkElement? PanelRibbonRaster => RibbonTools?.PanelRibbonRaster;
         public FrameworkElement? PanelRibbonSatellite => RibbonTools?.PanelRibbonSatellite;
         public FrameworkElement? PanelRibbonProcessing => RibbonTools?.PanelRibbonProcessing;
-        public FrameworkElement? PanelRibbonSettings => RibbonTools?.PanelRibbonSettings;
         public FrameworkElement? PanelRibbonPlugins => RibbonTools?.PanelRibbonPlugins;
         public FrameworkElement? PanelRibbonHelp => RibbonTools?.PanelRibbonHelp;
     }
