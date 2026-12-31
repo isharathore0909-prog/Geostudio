@@ -96,7 +96,7 @@
         <StackPanel x:Name="PanelRibbonRaster" Orientation="Horizontal" Visibility="Collapsed">
             <StackPanel Orientation="Vertical">
                 <StackPanel Orientation="Horizontal" Height="68" VerticalAlignment="Center">
-                    <Button x:Name="BtnRibbonToposheet" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/toposheet.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets (with Global Mapper export)" Click="MenuToposheetTool_Click"/>
+                    <Button x:Name="BtnRibbonToposheet" Visibility="Collapsed" Style="{StaticResource RustGisLargeBtn}" Content="Toposheet" Tag="/Resources/Icons/toposheet.png" ToolTip="Georeference &amp; Crop Survey of India (SOI) Toposheets" Click="MenuToposheetTool_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Clip Raster" Tag="/Resources/Icons/clip_raster.png" ToolTip="Clip Raster to Polygon Extent" Click="MenuClipRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="ECW / Compress" Tag="/Resources/Icons/compress_raster.png" ToolTip="Enhanced Compression Wavelet (ECW / JP2 / COG / GeoTIFF) for All Raster Formats" Click="MenuCompressRaster_Click"/>
                     <Button Style="{StaticResource RustGisLargeBtn}" Content="Statistics" Tag="/Resources/Icons/raster_stats.png" ToolTip="Histogram &amp; Band Statistics" Click="MenuRasterStats_Click"/>

@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 GeoStudio Python Pipeline - Toposheet Georeferencer Task Runner.
-Bridges GDAL processing with SOI calculations and Global Mapper Scripting.
+Bridges GDAL processing with SOI calculations.
 """
 
-import os, sys, json, subprocess
+import os, sys, json, tempfile
 from common import report_progress, report_result
 from tasks.soi_grid_calc import calculate_soi_toposheet_bounds, parse_dms_or_dd
-from tasks.global_mapper_service import generate_global_mapper_script
 
 def task_toposheet_georeference(args):
     report_progress(5, "Initializing SOI Toposheet Engine...")
@@ -63,37 +62,6 @@ def task_toposheet_georeference(args):
     if srs.IsGeographic():
         srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
 
-    temp_vrt = os.path.splitext(out_file)[0] + "_temp_gcp.vrt"
-    report_progress(35, "Binding GCPs to raster frame...")
-    gdal.Translate(temp_vrt, in_file, options=gdal.TranslateOptions(GCPs=gdal_gcps, outputSRS=srs.ExportToWkt(), format="VRT"))
-
-    if (not boundary_file or not os.path.exists(boundary_file)) and crop_to_neatline:
-        report_progress(45, "Generating neatline bounding polygon...")
-        neatline_file = os.path.splitext(out_file)[0] + "_neatline.geojson"
-        feat = {
-            "type": "FeatureCollection",
-            "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[min_x, min_y], [max_x, min_y], [max_x, max_y], [min_x, max_y], [min_x, min_y]]]}, "properties": {}}]
-        }
-        with open(neatline_file, "w", encoding="utf-8") as f:
-            json.dump(feat, f)
-        boundary_file = neatline_file
-
-    report_progress(50, "Warping & cropping raster...")
-    resample_map = {"near": gdal.GRA_NearestNeighbour, "bilinear": gdal.GRA_Bilinear, "cubic": gdal.GRA_Cubic, "lanczos": gdal.GRA_Lanczos}
-    warp_kwargs = {
-        "dstSRS": srs.ExportToWkt(), "resampleAlg": resample_map.get(resample_alg, gdal.GRA_Bilinear),
-        "format": "GTiff", "creationOptions": ["TILED=YES", "COMPRESS=DEFLATE", "PREDICTOR=2", "BIGTIFF=IF_SAFER"],
-        "callback": lambda pct, msg, x: report_progress(int(50 + pct * 35), f"Warping: {int(pct * 100)}%") or 1
-    }
-    if "tps" in transform_method: warp_kwargs["tps"] = True
-    elif "2" in transform_method or "poly" in transform_method: warp_kwargs["polynomialOrder"] = 2
-    else: warp_kwargs["polynomialOrder"] = 1
-
-    if boundary_file and os.path.exists(boundary_file) and crop_to_cutline:
-        warp_kwargs["cutlineDSName"] = boundary_file
-        warp_kwargs["cropToCutline"] = True
-        warp_kwargs["dstNodata"] = 0
-
     out_ext = os.path.splitext(out_file)[1].lower()
     driver_map = {
         ".jpg": "JPEG",
@@ -103,45 +71,56 @@ def task_toposheet_georeference(args):
         ".webp": "WEBP",
     }
     target_driver = driver_map.get(out_ext, "GTiff")
-    warp_target = out_file if target_driver == "GTiff" else os.path.splitext(out_file)[0] + "_temp_warp.tif"
 
-    gdal.Warp(warp_target, temp_vrt, options=gdal.WarpOptions(**warp_kwargs))
+    with tempfile.TemporaryDirectory(prefix="geostudio_toposheet_") as tmp_dir:
+        temp_vrt = os.path.join(tmp_dir, "gcp_frame.vrt")
+        report_progress(35, "Binding GCPs to raster frame...")
+        gdal.Translate(temp_vrt, in_file, options=gdal.TranslateOptions(GCPs=gdal_gcps, outputSRS=srs.ExportToWkt(), format="VRT"))
 
-    try:
-        if os.path.exists(temp_vrt): os.remove(temp_vrt)
-    except Exception: pass
+        if (not boundary_file or not os.path.exists(boundary_file)) and crop_to_neatline:
+            report_progress(45, "Generating neatline bounding polygon...")
+            neatline_file = os.path.join(tmp_dir, "neatline.geojson")
+            feat = {
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[min_x, min_y], [max_x, min_y], [max_x, max_y], [min_x, max_y], [min_x, min_y]]]}, "properties": {}}]
+            }
+            with open(neatline_file, "w", encoding="utf-8") as f:
+                json.dump(feat, f)
+            boundary_file = neatline_file
 
-    if target_driver != "GTiff":
-        report_progress(86, f"Converting rectified raster to {target_driver}...")
-        trans_opts = ["WORLDFILE=YES"] if target_driver in ("JPEG", "PNG") else []
-        if target_driver == "JPEG":
-            trans_opts.append("QUALITY=95")
-        # Ensure 3-band RGB/Grayscale compatibility for JPEG/PNG/BMP/WEBP
-        gdal.Translate(out_file, warp_target, options=gdal.TranslateOptions(format=target_driver, creationOptions=trans_opts))
-        try:
-            if os.path.exists(warp_target): os.remove(warp_target)
-        except Exception: pass
-    else:
-        report_progress(88, "Building multi-resolution overviews...")
-        out_ds = gdal.Open(out_file, gdal.GA_Update)
-        if out_ds:
-            out_ds.BuildOverviews("AVERAGE", [2, 4, 8, 16, 32])
-            out_ds = None
+        report_progress(50, "Warping & cropping raster...")
+        resample_map = {"near": gdal.GRA_NearestNeighbour, "bilinear": gdal.GRA_Bilinear, "cubic": gdal.GRA_Cubic, "lanczos": gdal.GRA_Lanczos}
+        warp_kwargs = {
+            "dstSRS": srs.ExportToWkt(), "resampleAlg": resample_map.get(resample_alg, gdal.GRA_Bilinear),
+            "format": "GTiff", "creationOptions": ["TILED=YES", "COMPRESS=DEFLATE", "PREDICTOR=2", "BIGTIFF=IF_SAFER"],
+            "callback": lambda pct, msg, x: report_progress(int(50 + pct * 35), f"Warping: {int(pct * 100)}%") or 1
+        }
+        if "tps" in transform_method: warp_kwargs["tps"] = True
+        elif "2" in transform_method or "poly" in transform_method: warp_kwargs["polynomialOrder"] = 2
+        else: warp_kwargs["polynomialOrder"] = 1
 
-    gms_path = None
-    if options.get("generate_gms", True):
-        report_progress(92, "Generating Global Mapper Script (.gms)...")
-        gms_path = generate_global_mapper_script(
-            input_raster=in_file, output_raster=out_file, gcps=sanitized_gcps,
-            crs=crs, boundary_file=boundary_file, transform_method=transform_method, crop_to_cutline=crop_to_cutline
-        )
+        if boundary_file and os.path.exists(boundary_file) and crop_to_cutline:
+            warp_kwargs["cutlineDSName"] = boundary_file
+            warp_kwargs["cropToCutline"] = True
+            warp_kwargs["dstNodata"] = 0
 
-    if options.get("run_global_mapper", False) and gms_path:
-        from project_paths import GLOBAL_MAPPER_EXE
-        gm_exe = GLOBAL_MAPPER_EXE
-        if os.path.exists(gm_exe):
-            try: subprocess.Popen([gm_exe, gms_path])
-            except Exception: pass
+        warp_target = out_file if target_driver == "GTiff" else os.path.join(tmp_dir, "temp_warp.tif")
+
+        gdal.Warp(warp_target, temp_vrt, options=gdal.WarpOptions(**warp_kwargs))
+
+        if target_driver != "GTiff":
+            report_progress(86, f"Converting rectified raster to {target_driver}...")
+            trans_opts = ["WORLDFILE=YES"] if target_driver in ("JPEG", "PNG") else []
+            if target_driver == "JPEG":
+                trans_opts.append("QUALITY=95")
+            # Ensure 3-band RGB/Grayscale compatibility for JPEG/PNG/BMP/WEBP
+            gdal.Translate(out_file, warp_target, options=gdal.TranslateOptions(format=target_driver, creationOptions=trans_opts))
+        else:
+            report_progress(88, "Building multi-resolution overviews...")
+            out_ds = gdal.Open(out_file, gdal.GA_Update)
+            if out_ds:
+                out_ds.BuildOverviews("AVERAGE", [2, 4, 8, 16, 32])
+                out_ds = None
 
     report_progress(100, "Georeferencing & boundary cropping complete!")
     report_result(True, {
@@ -149,7 +128,7 @@ def task_toposheet_georeference(args):
         "width": width, "height": height, "num_bands": num_bands,
         "crs": crs, "gcp_count": len(sanitized_gcps),
         "bounds": {"min_lon": min_x, "max_lon": max_x, "min_lat": min_y, "max_lat": max_y},
-        "boundary_applied": bool(boundary_file), "gms_script_path": gms_path
+        "boundary_applied": bool(boundary_file)
     })
 
 def task_soi_calc(args):

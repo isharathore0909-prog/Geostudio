@@ -21,7 +21,6 @@
                 <Separator/>
                 <MenuItem Header="Load GCPs from CSV / .points..." Click="BtnLoadGcpCsv_Click"/>
                 <MenuItem Header="Save GCPs to CSV..." Click="BtnSaveGcpCsv_Click"/>
-                <MenuItem Header="Export Global Mapper Script (.gms)..." Click="BtnExportGmsOnly_Click"/>
                 <Separator/>
                 <MenuItem Header="Close" Click="BtnCancel_Click"/>
             </MenuItem>
@@ -40,7 +39,6 @@
                 <MenuItem Header="SOI Toposheet Grid Calculator..." Click="MenuSoiCalculator_Click"/>
                 <MenuItem x:Name="MenuCropNeatline" Header="Auto-Crop to Toposheet Neatline" IsCheckable="True" IsChecked="True"/>
                 <MenuItem x:Name="MenuAddToMap" Header="Add Rectified GeoTIFF to Map Canvas" IsCheckable="True" IsChecked="True"/>
-                <MenuItem x:Name="MenuGenerateGms" Header="Generate Global Mapper Script (.gms)" IsCheckable="True" IsChecked="True"/>
             </MenuItem>
         </Menu>
 

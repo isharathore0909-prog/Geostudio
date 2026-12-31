@@ -99,11 +99,23 @@ namespace GeoStudio.UI.Dialogs.Raster
                 }
             }
 
-            string ext = Path.GetExtension(_imagePath);
-            if (string.IsNullOrEmpty(ext)) ext = ".tif";
-            string outputPath = _outputPath ?? Path.Combine(
-                Path.GetDirectoryName(_imagePath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(_imagePath) + $"_georef{ext}");
+            string defaultDir = !string.IsNullOrEmpty(_outputPath)
+                ? (Path.GetDirectoryName(_outputPath) ?? Path.GetDirectoryName(_imagePath) ?? string.Empty)
+                : (Path.GetDirectoryName(_imagePath) ?? string.Empty);
+            string defaultName = Path.GetFileNameWithoutExtension(_imagePath) + "_georef.tif";
+
+            var saveDlg = new SaveFileDialog
+            {
+                Title = "Save Georeferenced Raster",
+                InitialDirectory = defaultDir,
+                FileName = defaultName,
+                DefaultExt = ".tif",
+                Filter = "GeoTIFF (*.tif;*.tiff)|*.tif;*.tiff|JPEG (*.jpg;*.jpeg)|*.jpg;*.jpeg|PNG (*.png)|*.png|WebP (*.webp)|*.webp|BMP (*.bmp)|*.bmp"
+            };
+            if (saveDlg.ShowDialog() != true) return;
+
+            string outputPath = saveDlg.FileName;
+            _outputPath = outputPath;
 
             var gcpsArray = GcpList.Select(g => new
             {
@@ -122,9 +134,7 @@ namespace GeoStudio.UI.Dialogs.Raster
                 resample_alg = _selectedResample,
                 boundary_file = (string?)null,
                 crop_to_cutline = false,
-                crop_to_neatline = MenuCropNeatline.IsChecked == true,
-                generate_gms = MenuGenerateGms.IsChecked == true,
-                run_global_mapper = false
+                crop_to_neatline = MenuCropNeatline.IsChecked == true
             };
 
             ProgressRectify.Visibility = Visibility.Visible;
@@ -184,73 +194,6 @@ namespace GeoStudio.UI.Dialogs.Raster
                 ProgressRectify.Visibility = Visibility.Collapsed;
                 TxtStatus.Text = $"Error: {ex.Message}";
                 MessageBox.Show($"Error: {ex.Message}", "Image Rectifier Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void BtnExportGmsOnly_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(_imagePath) || GcpList.Count < 3)
-            {
-                MessageBox.Show("Please load an image and provide at least 3 GCPs.", "Global Mapper Export", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            string ext = Path.GetExtension(_imagePath);
-            if (string.IsNullOrEmpty(ext)) ext = ".tif";
-            string outputPath = _outputPath ?? Path.Combine(
-                Path.GetDirectoryName(_imagePath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(_imagePath) + $"_georef{ext}");
-
-            var dlg = new SaveFileDialog
-            {
-                Title = "Export Global Mapper Script (.gms)",
-                Filter = "Global Mapper Script (*.gms)|*.gms",
-                FileName = Path.GetFileNameWithoutExtension(outputPath) + "_global_mapper.gms"
-            };
-
-            if (dlg.ShowDialog() == true)
-            {
-                try
-                {
-                    var gms = new StringBuilder()
-                        .AppendLine("GLOBAL_MAPPER_SCRIPT VERSION=\"1.00\"")
-                        .AppendLine("UNLOAD_ALL\n");
-
-                    if (_selectedCrs.Contains("4326") || _selectedCrs.Contains("WGS84"))
-                    {
-                        gms.AppendLine("DEFINE_PROJ PROJ_NAME=\"GEO_WGS84\"\nPROJECTION GEOGRAPHIC\nDATUM WGS84\nZUNITS METERS\nEND_DEFINE_PROJ");
-                        gms.AppendLine("LOAD_PROJECTION PROJ_NAME=\"GEO_WGS84\"\n");
-                    }
-                    else
-                    {
-                        gms.AppendLine($"LOAD_PROJECTION EPSG=\"{_selectedCrs}\"\n");
-                    }
-
-                    gms.AppendLine($"IMPORT FILENAME=\"{_imagePath}\" \\")
-                       .AppendLine("    RECTIFY=\"AFFINE\" \\");
-                    for (int i = 0; i < GcpList.Count; i++)
-                    {
-                        var p = GcpList[i];
-                        string cont = i < GcpList.Count - 1 ? " \\" : "";
-                        gms.AppendLine($"    GCP=\"{p.Name}, {p.PixelX:F0}, {p.PixelY:F0}, {p.GroundX:F6}, {p.GroundY:F6}\"{cont}");
-                    }
-                    gms.AppendLine();
-
-                    gms.AppendLine($"EXPORT_RASTER FILENAME=\"{outputPath}\" \\")
-                       .AppendLine("    TYPE=\"GEOTIFF\" \\")
-                       .AppendLine("    COMPRESSION=\"DEFLATE\" \\")
-                       .AppendLine("    GEN_WORLD_FILE=YES \\")
-                       .AppendLine("    GEN_PRJ_FILE=YES \\")
-                       .AppendLine("    INC_OVERVIEW_LAYERS=YES\n");
-
-                    File.WriteAllText(dlg.FileName, gms.ToString());
-                    TxtStatus.Text = $"Global Mapper script saved: {Path.GetFileName(dlg.FileName)}";
-                    MessageBox.Show($"Global Mapper Script exported:\n{dlg.FileName}", "Exported", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Export error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
             }
         }
     }
