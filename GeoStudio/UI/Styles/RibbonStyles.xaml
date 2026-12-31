@@ -19,10 +19,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#D4DCE6"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#BAC6D6"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -67,7 +67,7 @@
     <Style x:Key="RustGisTabRadio" TargetType="RadioButton">
         <Setter Property="GroupName" Value="RibbonTabs"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="#334155"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Padding" Value="11,4,11,4"/>
@@ -83,13 +83,13 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#D8E0EB"/>
-                            <Setter Property="Foreground" Value="#0F172A"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#FFFFFF"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="#CBD5E1"/>
-                            <Setter Property="Foreground" Value="#0F172A"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource SurfaceBgBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -119,18 +119,18 @@
                             <Image Source="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Tag}" 
                                    Width="24" Height="24" Margin="0,2,0,3"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="#1E293B" 
+                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="{DynamicResource TextPrimaryBrush}" 
                                        HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="64" TextWrapping="Wrap" LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#EDF2F7"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="#CBD5E1"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#E2E8F0"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="#94A3B8"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -140,8 +140,8 @@
 
     <!-- RustGIS Active / Selected Large Tool Button -->
     <Style x:Key="RustGisLargeBtnActive" TargetType="Button" BasedOn="{StaticResource RustGisLargeBtn}">
-        <Setter Property="Background" Value="#DCEBFB"/>
-        <Setter Property="BorderBrush" Value="#3B82F6"/>
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -154,17 +154,17 @@
                             <Image Source="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Tag}" 
                                    Width="24" Height="24" Margin="0,2,0,3"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="#1D4ED8" FontWeight="SemiBold"
+                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="64" TextWrapping="Wrap" LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#CFE2F9"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="#1D4ED8"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#BFDBFE"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -193,17 +193,17 @@
                             <Image Source="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Tag}" 
                                    Width="14" Height="14" Margin="0,0,4,0"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
-                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="#334155" VerticalAlignment="Center"/>
+                            <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#EDF2F7"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="#CBD5E1"/>
-                            <Setter Property="Foreground" Value="#0F172A"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#E2E8F0"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ControlPressedBgBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -214,17 +214,18 @@
     <!-- RustGIS Group Label -->
     <Style x:Key="RustGisGroupLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="10.5"/>
-        <Setter Property="Foreground" Value="#64748B"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="0,2,0,1"/>
     </Style>
 
     <!-- RustGIS Ribbon ComboBox -->
-    <Style x:Key="RustGisComboBox" TargetType="ComboBox">
+    <Style x:Key="RustGisComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="Height" Value="22"/>
         <Setter Property="FontSize" Value="10.5"/>
-        <Setter Property="Background" Value="#FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#CBD5E1"/>
+        <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="4,1"/>

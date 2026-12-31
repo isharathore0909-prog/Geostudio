@@ -8,29 +8,11 @@ import json
 import os
 
 _DEFAULTS = {
-    "qgis": {
-        "roots": [
-            r"C:\Program Files\QGIS 3.40.14",
-            r"C:\Program Files\QGIS 3.38",
-            r"C:\Program Files\QGIS 3.36",
-            r"C:\Program Files\QGIS 3.34",
-            r"C:\Program Files\QGIS 3.28",
-            r"C:\OSGeo4W",
-        ],
-        "defaultRoot": r"C:\Program Files\QGIS 3.40.14",
-        "shareProjRelative": r"share\proj",
-        "shareGdalRelative": r"share\gdal",
-        "grassRelative": r"apps\grass\grass84",
-        "grassGlobPatterns": [
-            r"C:\Program Files\QGIS *\apps\grass\grass*",
-            r"C:\OSGeo4W*\apps\grass\grass*",
-        ],
-    },
     "externalTools": {
         "globalMapperExe": r"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe",
         "whiteboxCandidates": [
+            r"%LOCALAPPDATA%\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
             r"~\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
-            r"C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
         ],
     },
     "python": {
@@ -74,16 +56,16 @@ def _load_config() -> dict:
 
 _CFG = _load_config()
 
-QGIS_ROOTS: tuple[str, ...] = tuple(_CFG["qgis"]["roots"])
-QGIS_DEFAULT_ROOT: str = _CFG["qgis"]["defaultRoot"]
-QGIS_PROJ_DIR: str = os.path.join(QGIS_DEFAULT_ROOT, _CFG["qgis"].get("shareProjRelative", r"share\proj"))
-QGIS_GRASS_DIR: str = os.path.join(QGIS_DEFAULT_ROOT, _CFG["qgis"].get("grassRelative", r"apps\grass\grass84"))
-GRASS_GLOB_PATTERNS: tuple[str, ...] = tuple(_CFG["qgis"].get("grassGlobPatterns", _DEFAULTS["qgis"]["grassGlobPatterns"]))
-
 GLOBAL_MAPPER_EXE: str = _CFG["externalTools"]["globalMapperExe"]
 WHITEBOX_CANDIDATES: tuple[str, ...] = tuple(
-    os.path.expanduser(p) for p in _CFG["externalTools"].get("whiteboxCandidates", _DEFAULTS["externalTools"]["whiteboxCandidates"])
+    os.path.expandvars(os.path.expanduser(p)) for p in _CFG["externalTools"].get("whiteboxCandidates", _DEFAULTS["externalTools"]["whiteboxCandidates"])
 )
 
 FALLBACK_PYTHON_ENGINE_DIR: str = _CFG["python"]["fallbackEngineDir"]
 DUPLICACY_APP_DIR: str = _CFG["python"]["duplicacyAppDir"]
+
+# Non-QGIS compatibility aliases for previously-installed plugins in %LOCALAPPDATA%\GeoStudio\Plugins
+_LOCAL_APP = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+GRASS_GLOB_PATTERNS: tuple[str, ...] = ()
+QGIS_GRASS_DIR: str = os.path.join(_LOCAL_APP, "GeoStudio", "grass84")
+QGIS_PROJ_DIR: str = os.environ.get("PROJ_DATA") or os.environ.get("PROJ_LIB") or ""

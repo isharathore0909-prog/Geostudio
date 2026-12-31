@@ -124,7 +124,7 @@
         <Setter Property="FontSize" Value="11"/>
     </Style>
 
-    <Style x:Key="QgisComboBox" TargetType="ComboBox">
+    <Style x:Key="QgisComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="Height" Value="24"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}"/>
@@ -168,7 +168,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
-    <Style x:Key="DialogComboBox" TargetType="ComboBox">
+    <Style x:Key="DialogComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="Height" Value="26"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}"/>

@@ -12,20 +12,19 @@ import json
 import time
 import numpy as np
 
-from project_paths import GRASS_GLOB_PATTERNS, QGIS_GRASS_DIR, QGIS_PROJ_DIR
+from core.shared.geo_env import configure_gdal_environment, get_grass_root
 
-# Ensure QGIS PROJ definitions take priority over any system or PostgreSQL installations
-if os.path.exists(QGIS_PROJ_DIR):
-    os.environ["PROJ_LIB"] = QGIS_PROJ_DIR
-    os.environ["PROJ_DATA"] = QGIS_PROJ_DIR
+configure_gdal_environment(add_dll_dirs=True)
+_proj_data = os.environ.get("PROJ_DATA") or os.environ.get("PROJ_LIB")
+if _proj_data and os.path.isdir(_proj_data):
     try:
         from osgeo import osr
-        osr.SetPROJSearchPaths([QGIS_PROJ_DIR])
+        osr.SetPROJSearchPaths([_proj_data])
     except Exception:
         pass
     try:
         import pyproj
-        pyproj.datadir.set_data_dir(QGIS_PROJ_DIR)
+        pyproj.datadir.set_data_dir(_proj_data)
     except Exception:
         pass
 
@@ -147,7 +146,7 @@ def task_watershed(args):
     grass_cfg = _find_grass_install() if engine in ("auto", "grass") else None
     if engine == "grass" and grass_cfg is None:
         raise FileNotFoundError(
-            "GRASS GIS 8.4 installation not found. Install QGIS/GRASS or select WhiteboxTools engine."
+            "GRASS GIS 8.4 installation not found. Install the GRASS GIS 8.4 Hydrology pack in Settings -> Engine & Tool Packs or select WhiteboxTools."
         )
 
     if grass_cfg is not None:
@@ -227,7 +226,9 @@ def _compute_cell_metrics(gt, srs_wkt):
     metric_transformer = None
     is_geographic_crs = False
     try:
-        pyproj.datadir.set_data_dir(QGIS_PROJ_DIR)
+        proj_dir = os.environ.get("PROJ_DATA") or os.environ.get("PROJ_LIB")
+        if proj_dir and os.path.isdir(proj_dir):
+            pyproj.datadir.set_data_dir(proj_dir)
         if srs_wkt:
             src_srs = osr.SpatialReference(srs_wkt)
             is_geographic_crs = bool(src_srs.IsGeographic())
@@ -1205,10 +1206,13 @@ def _find_grass_install():
     if env_root:
         candidates.append(env_root)
 
+    managed_grass = get_grass_root()
+    if managed_grass is not None:
+        candidates.append(str(managed_grass))
+
     here = os.path.dirname(os.path.abspath(__file__))
     candidates.append(os.path.abspath(os.path.join(here, "..", "..", "grass84")))
-    candidates.append(QGIS_GRASS_DIR)
-    for pattern in GRASS_GLOB_PATTERNS:
+    for pattern in (r"C:\Program Files\GRASS GIS*", r"C:\OSGeo4W*\apps\grass\grass*"):
         candidates.extend(sorted(glob.glob(pattern), reverse=True))
 
     for root in candidates:
@@ -1412,6 +1416,7 @@ def _execute_grass_hydrology(
     ]
     os.environ["GISBASE"] = gisbase
     os.environ["GRASS_ADDON_BASE"] = grass_cfg["addon_base"]
+    os.environ["GRASS_PYTHON"] = sys.executable
     os.environ["PATH"] = ";".join([p for p in path_parts if p]) + ";" + os.environ.get("PATH", "")
     if grass_cfg["proj_dir"]:
         os.environ["PROJ_LIB"] = grass_cfg["proj_dir"]

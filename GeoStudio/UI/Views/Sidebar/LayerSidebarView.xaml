@@ -21,7 +21,7 @@
                                 <Setter TargetName="Arrow" Property="Data" Value="M 5,3 L 9,7 L 5,11"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Arrow" Property="Stroke" Value="#0F172A"/>
+                                <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource TextStrongBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -31,7 +31,7 @@
 
         <!-- Sidebar Layer Item DataTemplate -->
         <DataTemplate x:Key="LayerItemDataTemplate">
-            <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="8,7" Margin="0,1" Background="#FFFFFF"
+            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="8,7" Margin="0,1" Background="{DynamicResource SurfaceBgBrush}"
                     Cursor="Hand"
                     MouseLeftButtonDown="LayerItem_MouseLeftButtonDown"
                     ToolTip="Drag to reorder layers • Double-click for Layer Options &amp; Tools (Right-click for options)">
@@ -39,11 +39,11 @@
                     <Style TargetType="Border">
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#F8FAFC"/>
+                                <Setter Property="Background" Value="{DynamicResource ListItemHoverBgBrush}"/>
                             </Trigger>
                             <DataTrigger Binding="{Binding IsDragging}" Value="True">
-                                <Setter Property="Background" Value="#EFF6FF"/>
-                                <Setter Property="BorderBrush" Value="#3B82F6"/>
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                 <Setter Property="Opacity" Value="0.88"/>
                             </DataTrigger>
                         </Style.Triggers>
@@ -99,15 +99,15 @@
 
                     <!-- Layer Identity & Subtitle -->
                     <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Vertical">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11.5" Foreground="#1E293B" 
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" 
                                    TextTrimming="CharacterEllipsis" MaxWidth="200" ToolTip="{Binding Name}"/>
-                        <TextBlock Text="{Binding Details}" FontSize="9.5" Foreground="#64748B" Margin="0,2,0,0" 
+                        <TextBlock Text="{Binding Details}" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" 
                                    TextTrimming="CharacterEllipsis" MaxWidth="200" ToolTip="{Binding Details}"/>
                     </StackPanel>
 
                     <!-- Sub-layer Classification Tree (Hierarchical Tree Under Point Cloud) -->
                     <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="14,4,0,2" Padding="6,2,2,4"
-                            Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1,0,0,0"
+                            Background="Transparent" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1,0,0,0"
                             Visibility="{Binding IsLidarClassificationVisible, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Vertical">
 
@@ -164,7 +164,7 @@
                                                 Background="{Binding ColorHex}" BorderBrush="#94A3B8" BorderThickness="0.5"/>
 
                                         <!-- Class Label -->
-                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="10" Foreground="#334155" VerticalAlignment="Center"
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="165" ToolTip="{Binding Label}"/>
                                     </Grid>
                                 </DataTemplate>
@@ -176,7 +176,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,0,1,0">
+    <Border Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
         <Grid>
             <Grid.RowDefinitions>
                 <!-- Header -->
@@ -192,37 +192,37 @@
             </Grid.RowDefinitions>
 
             <!-- Sidebar Header -->
-            <Border Grid.Row="0" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Background="#F8FAFC" Padding="10,0">
+            <Border Grid.Row="0" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource AppBgBrush}" Padding="10,0">
                 <Grid VerticalAlignment="Center">
-                    <TextBlock Text="Layers" FontWeight="Bold" FontSize="12.5" Foreground="#1E293B" VerticalAlignment="Center"/>
+                    <TextBlock Text="Layers" FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                     <Button HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Dock / Options">
-                        <TextBlock Text="⧉" FontSize="13" Foreground="#64748B"/>
+                        <TextBlock Text="⧉" FontSize="13" Foreground="{DynamicResource TextMutedBrush}"/>
                     </Button>
                 </Grid>
             </Border>
 
             <!-- Layers Root & Search -->
             <StackPanel Grid.Row="1" Margin="8,8,8,4">
-                <Border Background="#F1F5F9" CornerRadius="4" Padding="8,5" Margin="0,0,0,6">
+                <Border Background="{DynamicResource SubtlePanelBgBrush}" CornerRadius="4" Padding="8,5" Margin="0,0,0,6">
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="📁" FontSize="13" Margin="0,0,6,0"/>
-                            <TextBlock Text="LAYERS" FontWeight="Bold" FontSize="11" Foreground="#334155" VerticalAlignment="Center"/>
+                            <TextBlock Text="LAYERS" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Border HorizontalAlignment="Right" Background="#E2E8F0" CornerRadius="10" Padding="8,1">
-                            <TextBlock x:Name="TxtLayerCount" Text="0" FontSize="10" FontWeight="Bold" Foreground="#475569"/>
+                        <Border HorizontalAlignment="Right" Background="{DynamicResource ButtonBgBrush}" CornerRadius="10" Padding="8,1">
+                            <TextBlock x:Name="TxtLayerCount" Text="0" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </Border>
                     </Grid>
                 </Border>
 
                 <!-- Search Layers Input -->
-                <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="6,4">
+                <Border Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="6,4">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="🔍" FontSize="11" Foreground="#94A3B8" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="0" Text="🔍" FontSize="11" Foreground="{DynamicResource TextHintBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                         <TextBox x:Name="TxtSearchLayers" Grid.Column="1" BorderThickness="0" Background="Transparent" 
                                  FontSize="11" VerticalAlignment="Center" TextChanged="TxtSearchLayers_TextChanged"
                                  Style="{StaticResource SearchTextBoxStyle}"/>
@@ -267,7 +267,7 @@
             </ScrollViewer>
 
             <!-- Bottom Quick-Add Buttons: Vector, Raster / DEM -->
-            <Border Grid.Row="3" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Background="#F8FAFC" Padding="4,6">
+            <Border Grid.Row="3" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource AppBgBrush}" Padding="4,6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -291,23 +291,23 @@
             </Border>
 
             <!-- Row 4: Performance & Live Telemetry Panel -->
-            <Border Grid.Row="4" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Background="#F8FAFC">
+            <Border Grid.Row="4" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource AppBgBrush}">
                 <StackPanel Margin="6,5,6,6">
                     <!-- Telemetry Header -->
                     <Grid Margin="0,0,0,4">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="📊" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="PERFORMANCE &amp; TELEMETRY" FontSize="9" FontWeight="Bold" Foreground="#334155" VerticalAlignment="Center"/>
+                            <TextBlock Text="PERFORMANCE &amp; TELEMETRY" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                         
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Border Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="8" Padding="4,1" Margin="0,0,3,0">
+                            <Border Background="{DynamicResource SuccessSoftBrush}" BorderBrush="{DynamicResource SuccessBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4,1" Margin="0,0,3,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse x:Name="LiveIndicatorDot" Width="4.5" Height="4.5" Fill="#10B981" Margin="0,0,2.5,0"/>
-                                    <TextBlock Text="LIVE" FontSize="8" FontWeight="Bold" Foreground="#059669"/>
+                                    <Ellipse x:Name="LiveIndicatorDot" Width="4.5" Height="4.5" Fill="{DynamicResource SuccessBrush}" Margin="0,0,2.5,0"/>
+                                    <TextBlock Text="LIVE" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Button x:Name="BtnToggleTelemetry" Content="▾" FontSize="9" FontWeight="Bold" Foreground="#64748B" 
+                            <Button x:Name="BtnToggleTelemetry" Content="▾" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" 
                                     Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="2,0" Click="BtnToggleTelemetry_Click"
                                     ToolTip="Collapse / Expand Telemetry"/>
                         </StackPanel>
@@ -316,23 +316,23 @@
                     <!-- Collapsible Content -->
                     <StackPanel x:Name="TelemetryContentPanel">
                         <!-- 1. File Load & Canvas Display Benchmark Card -->
-                        <Border x:Name="CardBenchmark" Visibility="Collapsed" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="5,4" Margin="0,0,0,4">
+                        <Border x:Name="CardBenchmark" Visibility="Collapsed" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="5,4" Margin="0,0,0,4">
                             <StackPanel>
                                 <Grid>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="📄" FontSize="9.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="TxtBenchmarkFileName" Text="—" FontWeight="SemiBold" FontSize="10" Foreground="#1E293B" 
+                                        <TextBlock x:Name="TxtBenchmarkFileName" Text="—" FontWeight="SemiBold" FontSize="10" Foreground="{DynamicResource TextPrimaryBrush}" 
                                                    TextTrimming="CharacterEllipsis" MaxWidth="155"/>
                                     </StackPanel>
-                                    <Border HorizontalAlignment="Right" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="3" Padding="4,1">
-                                        <TextBlock x:Name="TxtBenchmarkTotalTime" Text="—" FontSize="9.5" FontWeight="Bold" Foreground="#2563EB"/>
+                                    <Border HorizontalAlignment="Right" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="4,1">
+                                        <TextBlock x:Name="TxtBenchmarkTotalTime" Text="—" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                                     </Border>
                                 </Grid>
-                                <TextBlock x:Name="TxtBenchmarkBreakdown" Text="—" FontSize="8.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                <ProgressBar x:Name="ProgressBarFileLoad" Height="2.5" IsIndeterminate="True" Visibility="Collapsed" Margin="0,3,0,2" Foreground="#3B82F6"/>
+                                <TextBlock x:Name="TxtBenchmarkBreakdown" Text="—" FontSize="8.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <ProgressBar x:Name="ProgressBarFileLoad" Height="2.5" IsIndeterminate="True" Visibility="Collapsed" Margin="0,3,0,2" Foreground="{DynamicResource AccentBrush}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <TextBlock x:Name="TxtBenchmarkStatusIcon" Text="✓" FontSize="8.5" Foreground="#10B981" Margin="0,0,3,0" FontWeight="Bold"/>
-                                    <TextBlock x:Name="TxtBenchmarkStatus" Text="Ready" FontSize="8.5" Foreground="#059669" FontWeight="Medium"/>
+                                    <TextBlock x:Name="TxtBenchmarkStatusIcon" Text="✓" FontSize="8.5" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,3,0" FontWeight="Bold"/>
+                                    <TextBlock x:Name="TxtBenchmarkStatus" Text="Ready" FontSize="8.5" Foreground="{DynamicResource SuccessBrush}" FontWeight="Medium"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -346,46 +346,46 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- CPU Metric Card -->
-                            <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="0,0,2,0">
+                            <Border Grid.Column="0" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="0,0,2,0">
                                 <StackPanel>
-                                    <TextBlock Text="CPU" FontSize="8" FontWeight="Bold" Foreground="#64748B"/>
-                                    <TextBlock x:Name="TxtCpuUsage" Text="0.0%" FontSize="10" FontWeight="Bold" Foreground="#0F172A" Margin="0,1,0,2"/>
-                                    <ProgressBar x:Name="ProgressCpu" Height="2" Minimum="0" Maximum="100" Value="0" Foreground="#3B82F6" Background="#F1F5F9" BorderThickness="0"/>
+                                    <TextBlock Text="CPU" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="TxtCpuUsage" Text="0.0%" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextStrongBrush}" Margin="0,1,0,2"/>
+                                    <ProgressBar x:Name="ProgressCpu" Height="2" Minimum="0" Maximum="100" Value="0" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SubtlePanelBgBrush}" BorderThickness="0"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- Memory (RAM) Metric Card -->
-                            <Border Grid.Column="1" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="1,0,1,0">
+                            <Border Grid.Column="1" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="1,0,1,0">
                                 <StackPanel>
-                                    <TextBlock Text="MEMORY" FontSize="8" FontWeight="Bold" Foreground="#64748B"/>
-                                    <TextBlock x:Name="TxtMemoryUsage" Text="— MB" FontSize="10" FontWeight="Bold" Foreground="#0F172A" Margin="0,1,0,2"/>
-                                    <TextBlock x:Name="TxtMemoryPeak" Text="RAM Active" FontSize="7.5" Foreground="#94A3B8"/>
+                                    <TextBlock Text="MEMORY" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="TxtMemoryUsage" Text="— MB" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextStrongBrush}" Margin="0,1,0,2"/>
+                                    <TextBlock x:Name="TxtMemoryPeak" Text="RAM Active" FontSize="7.5" Foreground="{DynamicResource TextHintBrush}"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- GPU & WebGL Canvas Metric Card -->
-                            <Border Grid.Column="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="2,0,0,0">
+                            <Border Grid.Column="2" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="3" Padding="4,3" Margin="2,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="GPU CANVAS" FontSize="8" FontWeight="Bold" Foreground="#64748B"/>
-                                    <TextBlock x:Name="TxtGpuFps" Text="60 FPS" FontSize="10" FontWeight="Bold" Foreground="#10B981" Margin="0,1,0,2"/>
-                                    <TextBlock x:Name="TxtGpuFrameTime" Text="~1.8 ms" FontSize="7.5" Foreground="#64748B"/>
+                                    <TextBlock Text="GPU CANVAS" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <TextBlock x:Name="TxtGpuFps" Text="60 FPS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" Margin="0,1,0,2"/>
+                                    <TextBlock x:Name="TxtGpuFrameTime" Text="~1.8 ms" FontSize="7.5" Foreground="{DynamicResource TextMutedBrush}"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
 
                         <!-- 3. Interactive Zoom / Pan Telemetry -->
-                        <Border Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="4,3">
+                        <Border Background="{DynamicResource SubtlePanelBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="3" Padding="4,3">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="BadgeInteraction" Grid.Column="0" Background="#DBEAFE" CornerRadius="2.5" Padding="3,1" Margin="0,0,5,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtInteractionType" Text="IDLE" FontSize="7.5" FontWeight="Bold" Foreground="#1D4ED8"/>
+                                <Border x:Name="BadgeInteraction" Grid.Column="0" Background="{DynamicResource AccentSoftBrush}" CornerRadius="2.5" Padding="3,1" Margin="0,0,5,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtInteractionType" Text="IDLE" FontSize="7.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtInteractionDetails" Text="Zoom: 5.0x • Redraw: 0ms" FontSize="8.5" Foreground="#334155" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="TxtActiveElements" Text="Base Vector / Tiles" FontSize="7.5" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtInteractionDetails" Text="Zoom: 5.0x • Redraw: 0ms" FontSize="8.5" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtActiveElements" Text="Base Vector / Tiles" FontSize="7.5" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Grid>
                         </Border>

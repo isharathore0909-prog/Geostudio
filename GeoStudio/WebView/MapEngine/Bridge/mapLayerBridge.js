@@ -4,6 +4,9 @@ function handleLoadPointCloud(msg) {
   activePointCloudId = msg.id || 'pointcloud_layer';
   if (typeof pointCloudOlLayer !== 'undefined' && pointCloudOlLayer) {
     pointCloudOlLayer.set('id', activePointCloudId);
+    if (typeof map !== 'undefined' && map && !map.getLayers().getArray().includes(pointCloudOlLayer)) {
+      map.addLayer(pointCloudOlLayer);
+    }
   }
   isPointCloudVisible = true;
   pcCanvas.style.opacity = '1.0';
@@ -37,6 +40,7 @@ function handleLoadPointCloud(msg) {
   }
 
   renderPointCloud();
+  if (typeof map !== 'undefined' && map) map.render();
   setTimeout(renderPointCloud, 100);
   setTimeout(renderPointCloud, 450);
   const pcCanvasMs = Math.max(1, Math.round(performance.now() - pcStart));
@@ -70,12 +74,17 @@ function handleClearAllLayers() {
 function handleRemoveLayer(msg) {
   if (msg.id === activePointCloudId || msg.type === 'PointCloud') {
     pointCloudBatch = null; pointCloudData = []; activePointCloudId = null;
+    window.initialLidarBatch = null;
     clearTimeout(pointCloudDebounceTimer);
     pcCtx.clearRect(0, 0, pcCanvas.width, pcCanvas.height);
+    if (typeof pointCloudOlLayer !== 'undefined' && pointCloudOlLayer) {
+      pointCloudOlLayer.set('id', 'pointcloud_layer');
+    }
     const lWidget = document.getElementById('lidarLegendWidget');
     if (lWidget) lWidget.style.display = 'none';
   }
-  map.getLayers().getArray().filter(l => l.get('id') === 'raster_img_' + msg.id || l.get('id') === msg.id).forEach(l => map.removeLayer(l));
+  const isPcLayer = l => typeof pointCloudOlLayer !== 'undefined' && l === pointCloudOlLayer;
+  map.getLayers().getArray().filter(l => !isPcLayer(l) && (l.get('id') === 'raster_img_' + msg.id || l.get('id') === msg.id)).forEach(l => map.removeLayer(l));
   if (activeRasterInfo && (activeRasterInfo.id === msg.id || msg.type === 'Raster')) {
     activeRasterInfo = null;
     clearTimeout(rasterDebounceTimer);
@@ -88,7 +97,7 @@ function handleRemoveLayer(msg) {
     map.getLayers().getArray().filter(l => l.get('id') === msg.id || l.get('id') === 'vector_' + msg.id || l.get('id') === 'labels_' + msg.id).forEach(l => map.removeLayer(l));
   }
   if (window.GeoStudioWebGLVector) window.GeoStudioWebGLVector.removeLayer(msg.id);
-  map.getLayers().getArray().filter(l => l.get('id') === msg.id).forEach(l => map.removeLayer(l));
+  map.getLayers().getArray().filter(l => !isPcLayer(l) && l.get('id') === msg.id).forEach(l => map.removeLayer(l));
   map.render();
 }
 

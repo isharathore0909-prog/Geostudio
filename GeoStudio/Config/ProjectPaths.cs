@@ -55,27 +55,6 @@ namespace GeoStudio.Config
                 $"{NominatimSearchBase}?q={Uri.EscapeDataString(query)}&format=json&limit={limit}";
         }
 
-        public static class Qgis
-        {
-            public static IReadOnlyList<string> Roots => Config.Qgis.Roots;
-            public static string DefaultRoot => Config.Qgis.DefaultRoot;
-            public static string DefaultPythonBat => Path.Combine(DefaultRoot, Config.Qgis.PythonBatRelative);
-            public static string DefaultShareProj => Path.Combine(DefaultRoot, Config.Qgis.ShareProjRelative);
-            public static string DefaultShareGdal => Path.Combine(DefaultRoot, Config.Qgis.ShareGdalRelative);
-
-            public static IEnumerable<string> GetPdalCandidates()
-            {
-                foreach (var root in Roots)
-                    yield return Path.Combine(root, Config.Qgis.PdalExeRelative);
-            }
-
-            public static IEnumerable<string> GetLasZipCandidates()
-            {
-                foreach (var root in Roots)
-                    yield return Path.Combine(root, Config.Qgis.LasZipDllRelative);
-            }
-        }
-
         public static class ExternalTools
         {
             public static string GlobalMapperExe => Config.ExternalTools.GlobalMapperExe;
@@ -162,7 +141,6 @@ namespace GeoStudio.Config
         {
             public HostsSection Hosts { get; set; } = new();
             public UrlsSection Urls { get; set; } = new();
-            public QgisSection Qgis { get; set; } = new();
             public ExternalToolsSection ExternalTools { get; set; } = new();
             public PythonSection Python { get; set; } = new();
             public DirectoriesSection Directories { get; set; } = new();
@@ -189,38 +167,13 @@ namespace GeoStudio.Config
             public string NominatimSearchBase { get; set; } = "https://nominatim.openstreetmap.org/search";
         }
 
-        private sealed class QgisSection
-        {
-            public List<string> Roots { get; set; } = new()
-            {
-                @"C:\Program Files\QGIS 3.40.14",
-                @"C:\Program Files\QGIS 3.38",
-                @"C:\Program Files\QGIS 3.36",
-                @"C:\Program Files\QGIS 3.34",
-                @"C:\Program Files\QGIS 3.28",
-                @"C:\OSGeo4W"
-            };
-            public string DefaultRoot { get; set; } = @"C:\Program Files\QGIS 3.40.14";
-            public string PythonBatRelative { get; set; } = @"bin\python-qgis-ltr.bat";
-            public string ShareProjRelative { get; set; } = @"share\proj";
-            public string ShareGdalRelative { get; set; } = @"share\gdal";
-            public string PdalExeRelative { get; set; } = @"bin\pdal.exe";
-            public string LasZipDllRelative { get; set; } = @"bin\laszip3.dll";
-            public string GrassRelative { get; set; } = @"apps\grass\grass84";
-            public List<string> GrassGlobPatterns { get; set; } = new()
-            {
-                @"C:\Program Files\QGIS *\apps\grass\grass*",
-                @"C:\OSGeo4W*\apps\grass\grass*"
-            };
-        }
-
         private sealed class ExternalToolsSection
         {
             public string GlobalMapperExe { get; set; } = @"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe";
             public List<string> WhiteboxCandidates { get; set; } = new()
             {
-                @"~\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
-                @"C:\Users\pc\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe"
+                @"%LOCALAPPDATA%\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
+                @"~\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe"
             };
         }
 

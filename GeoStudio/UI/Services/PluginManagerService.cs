@@ -11,6 +11,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using GeoStudio.Models;
 using GeoStudio.Python;
+using GeoStudio.Services;
 
 namespace GeoStudio.UI.Services
 {
@@ -338,6 +339,17 @@ namespace GeoStudio.UI.Services
                     return false;
                 }
 
+                var (engineOk, engineErr) = await EnsureRequiredEnginePacksForPluginAsync(extractedManifest, msg => plugin.StatusMessage = msg);
+                if (!engineOk)
+                {
+                    TryDeleteDirectory(extractedManifest.InstallPath);
+                    LastError = engineErr;
+                    plugin.InstallPath = null;
+                    plugin.StatusMessage = string.Empty;
+                    plugin.Status = PluginStatus.NotInstalled;
+                    return false;
+                }
+
                 if (plugin.Dependencies.Count > 0 &&
                     plugin.EngineType.Contains("Python", StringComparison.OrdinalIgnoreCase))
                 {
@@ -427,6 +439,13 @@ namespace GeoStudio.UI.Services
             if (!ok || manifest == null)
             {
                 return (false, message, null);
+            }
+
+            var (engineOk, engineErr) = await EnsureRequiredEnginePacksForPluginAsync(manifest, null);
+            if (!engineOk)
+            {
+                TryDeleteDirectory(manifest.InstallPath);
+                return (false, $"Extracted plugin, but engine pack installation failed: {engineErr}", null);
             }
 
             if (manifest.Dependencies.Count > 0 &&
@@ -557,6 +576,52 @@ namespace GeoStudio.UI.Services
             {
                 return (false, $"Error extracting plugin package: {ex.Message}", null);
             }
+        }
+
+        private static async Task<(bool Success, string Error)> EnsureRequiredEnginePacksForPluginAsync(
+            PluginManifest plugin,
+            Action<string>? reportStatus)
+        {
+            var packs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (plugin.EngineType.Contains("Python", StringComparison.OrdinalIgnoreCase))
+                packs.Add("core");
+
+            foreach (string task in plugin.Tasks)
+            {
+                foreach (string pack in EnginePackageManager.GetRequiredPacksForTask(task))
+                    packs.Add(pack);
+
+                if (string.Equals(task, "watershed", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(task, "hydrology", StringComparison.OrdinalIgnoreCase))
+                {
+                    packs.Add("hydrology");
+                }
+            }
+
+            if (packs.Count == 0 || !string.IsNullOrEmpty(PythonPipelineService.GetCustomPythonExecutable()))
+                packs.Remove("core");
+
+            foreach (string packId in packs)
+            {
+                try
+                {
+                    bool ok = EnginePackageManager.CheckInstalledPack(packId) &&
+                              await EnginePackageManager.VerifyPackIntegrityAsync(packId).ConfigureAwait(false);
+                    if (ok) continue;
+
+                    reportStatus?.Invoke($"Installing {packId} engine pack...");
+                    var progress = new Progress<(int Percent, string Message)>(p =>
+                        reportStatus?.Invoke($"{packId}: {p.Message}"));
+                    await EnginePackageManager.InstallPackAsync(packId, progress).ConfigureAwait(false);
+                    PythonPipelineService.ClearCachedPythonExecutable();
+                }
+                catch (Exception ex)
+                {
+                    return (false, $"Failed to install '{packId}' engine pack: {ex.Message}");
+                }
+            }
+
+            return (true, string.Empty);
         }
 
         private static async Task<(bool Success, string Error)> EnsurePythonDependenciesAsync(List<string> dependencies, Action<string>? reportStatus)

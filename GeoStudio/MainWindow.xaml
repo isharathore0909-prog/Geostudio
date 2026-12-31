@@ -12,7 +12,8 @@
         mc:Ignorable="d"
         Title="GeoStudio v1.0.0 — Standalone GIS" Height="860" Width="1380"
         WindowStartupLocation="CenterScreen"
-        Background="#F8FAFC"
+        Background="{DynamicResource AppBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         AllowDrop="True"
         DragOver="Window_DragOver"
         Drop="Window_Drop"
@@ -35,7 +36,7 @@
         <!-- ========================================================================= -->
         <!-- ROW 0: RUSTGIS TOP CHROME & QUICK ACCESS BAR                              -->
         <!-- ========================================================================= -->
-        <Border Grid.Row="0" Background="#E2E7ED" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,2,8,2">
+        <Border Grid.Row="0" Background="{DynamicResource ChromeBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="8,2,8,2">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <!-- Left: Brand + Quick Access Toolbar -->
@@ -47,21 +48,21 @@
                 <!-- Left: GIS Icon + GeoStudio Title + Quick Access Buttons -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="/Resources/Icons/view_3d.png" Width="18" Height="18" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="GeoStudio" FontWeight="Bold" FontSize="12.5" Foreground="#1E293B" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="GeoStudio" FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
 
-                    <Rectangle Width="1" Fill="#CBD5E1" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
 
                     <!-- Quick Access Toolbar Buttons -->
                     <Button Style="{StaticResource RustGisQuickBtn}" Tag="/Resources/Icons/new_project.png" ToolTip="New Project (Ctrl+N)" Click="MenuNewProject_Click"/>
                     <Button Style="{StaticResource RustGisQuickBtn}" Tag="/Resources/Icons/open_project.png" ToolTip="Open Project (Ctrl+O)" Click="MenuOpenProject_Click"/>
                     <Button Style="{StaticResource RustGisQuickBtn}" Tag="/Resources/Icons/save_project.png" ToolTip="Save Project (Ctrl+S)" Click="MenuSaveProject_Click"/>
-                    <Rectangle Width="1" Fill="#CBD5E1" Height="14" Margin="4,0,4,0" VerticalAlignment="Center"/>
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Height="14" Margin="4,0,4,0" VerticalAlignment="Center"/>
                     <Button Style="{StaticResource RustGisQuickBtn}" Tag="/Resources/Icons/undo.png" ToolTip="Undo (Ctrl+Z)" Click="BtnUndo_Click"/>
                     <Button Style="{StaticResource RustGisQuickBtn}" Tag="/Resources/Icons/redo.png" ToolTip="Redo (Ctrl+Y)" Click="BtnRedo_Click"/>
                 </StackPanel>
 
                 <!-- Center: Project Title -->
-                <TextBlock x:Name="TxtProjectTitle" Grid.Column="1" Text="Untitled Project — GeoStudio" FontSize="11.5" Foreground="#64748B" 
+                <TextBlock x:Name="TxtProjectTitle" Grid.Column="1" Text="Untitled Project — GeoStudio" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" 
                            FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
         </Border>
@@ -69,7 +70,7 @@
         <!-- ========================================================================= -->
         <!-- ROW 1: RUSTGIS RIBBON TABS STRIP                                          -->
         <!-- ========================================================================= -->
-        <Border Grid.Row="1" Background="#E2E7ED" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,1,8,0">
+        <Border Grid.Row="1" Background="{DynamicResource ChromeBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="8,1,8,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -114,7 +115,7 @@
                 </ScrollViewer>
 
                 <!-- Ribbon Collapse Button (Right) -->
-                <Button x:Name="BtnToggleRibbon" Grid.Column="1" Content="⌃" FontSize="11" FontWeight="Bold" Foreground="#64748B" 
+                <Button x:Name="BtnToggleRibbon" Grid.Column="1" Content="⌃" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" 
                         Background="Transparent" BorderThickness="0" Width="24" Height="22" Cursor="Hand" ToolTip="Minimize Ribbon"
                         Click="BtnToggleRibbon_Click" Margin="0,0,2,2"/>
             </Grid>
@@ -123,7 +124,7 @@
         <!-- ========================================================================= -->
         <!-- ROW 2: RUSTGIS RIBBON TOOLBAR BODY (CLEAN WHITE AESTHETIC)                -->
         <!-- ========================================================================= -->
-        <Border x:Name="RibbonContentBorder" Grid.Row="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="6,3,6,2">
+        <Border x:Name="RibbonContentBorder" Grid.Row="2" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="6,3,6,2">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
                 <Grid>
                     <ribbon:HomeRibbonView x:Name="RibbonGeneral"/>
@@ -155,7 +156,7 @@
             <sidebar:LayerSidebarView x:Name="SidebarControl" Grid.Column="0"/>
 
             <!-- SPLITTER -->
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#E2E8F0" Cursor="SizeWE"/>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource BorderSubtleBrush}" Cursor="SizeWE"/>
 
             <!-- CENTRAL MAP CANVAS + RIGHT-DOCKED PYTHON CONSOLE -->
             <Grid Grid.Column="2" SnapsToDevicePixels="True">
@@ -170,14 +171,14 @@
                         <DrawingBrush TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute" RenderOptions.EdgeMode="Aliased">
                             <DrawingBrush.Drawing>
                                 <DrawingGroup>
-                                    <GeometryDrawing Brush="#FFFFFF">
+                                    <GeometryDrawing Brush="{DynamicResource CanvasBgBrush}">
                                         <GeometryDrawing.Geometry>
                                             <RectangleGeometry Rect="0,0,100,100"/>
                                         </GeometryDrawing.Geometry>
                                     </GeometryDrawing>
                                     <GeometryDrawing>
                                         <GeometryDrawing.Pen>
-                                            <Pen Brush="#0A000000" Thickness="1"/>
+                                            <Pen Brush="{DynamicResource CanvasGridMinorBrush}" Thickness="1"/>
                                         </GeometryDrawing.Pen>
                                         <GeometryDrawing.Geometry>
                                             <GeometryGroup>
@@ -194,7 +195,7 @@
                                     </GeometryDrawing>
                                     <GeometryDrawing>
                                         <GeometryDrawing.Pen>
-                                            <Pen Brush="#14000000" Thickness="1"/>
+                                            <Pen Brush="{DynamicResource CanvasGridMajorBrush}" Thickness="1"/>
                                         </GeometryDrawing.Pen>
                                         <GeometryDrawing.Geometry>
                                             <GeometryGroup>
@@ -213,7 +214,7 @@
                 <!-- RIGHT PYTHON CONSOLE SPLITTER -->
                 <GridSplitter x:Name="ConsoleSplitter" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                               ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                              Background="#CBD5E1" Cursor="SizeWE" Visibility="Collapsed"/>
+                              Background="{DynamicResource BorderSubtleBrush}" Cursor="SizeWE" Visibility="Collapsed"/>
 
                 <!-- RIGHT SIDEBAR: DOCKABLE PYTHON CONSOLE -->
                 <Border x:Name="PythonConsoleDockHost" Grid.Column="2" Visibility="Collapsed">
@@ -222,7 +223,7 @@
             </Grid>
 
             <!-- RIGHT TOOLBOX SPLITTER -->
-            <GridSplitter x:Name="ToolboxSplitter" Grid.Column="3" HorizontalAlignment="Stretch" Background="#E2E8F0" Cursor="SizeWE" Visibility="Collapsed"/>
+            <GridSplitter x:Name="ToolboxSplitter" Grid.Column="3" HorizontalAlignment="Stretch" Background="{DynamicResource BorderSubtleBrush}" Cursor="SizeWE" Visibility="Collapsed"/>
 
             <!-- RIGHT SIDEBAR: QGIS / ARCGIS-STYLE PROCESSING TOOLBOX -->
             <toolbox:ProcessingToolboxView x:Name="ProcessingToolboxControl" Grid.Column="4" Visibility="Collapsed"
@@ -232,7 +233,7 @@
         <!-- ========================================================================= -->
         <!-- ROW 4: STATUS BAR                                                         -->
         <!-- ========================================================================= -->
-        <Border Grid.Row="4" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="8,2">
+        <Border Grid.Row="4" Background="{DynamicResource SurfaceBgBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="8,2">
             <Grid VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <!-- Coordinate X/Y -->
@@ -250,31 +251,31 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
-                    <TextBlock Text="⌖" FontSize="12" Foreground="#3B82F6" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtCoords" Text="X: —————  Y: —————" FontSize="10.5" Foreground="#334155" FontFamily="Consolas, monospace" VerticalAlignment="Center"/>
+                    <TextBlock Text="⌖" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtCoords" Text="X: —————  Y: —————" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas, monospace" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
                     <TextBlock Text="⛰️" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtElevation" Text="Elev: —————" FontSize="10.5" Foreground="#334155" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtElevation" Text="Elev: —————" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtScale" Text="Scale: 1:1" FontSize="10" Foreground="#475569" FontWeight="SemiBold"/>
+                <Border Grid.Column="2" Background="{DynamicResource SubtlePanelBgBrush}" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtScale" Text="Scale: 1:1" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" FontWeight="SemiBold"/>
                 </Border>
 
-                <Border Grid.Column="3" Background="#F1F5F9" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Click to switch CRS" MouseLeftButtonDown="CrsStatus_MouseLeftButtonDown">
-                    <TextBlock x:Name="TxtCrs" Text="CRS: EPSG:4326" FontSize="10" Foreground="#2563EB" FontWeight="SemiBold"/>
+                <Border Grid.Column="3" Background="{DynamicResource SubtlePanelBgBrush}" CornerRadius="3" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="Click to switch CRS" MouseLeftButtonDown="CrsStatus_MouseLeftButtonDown">
+                    <TextBlock x:Name="TxtCrs" Text="CRS: EPSG:4326" FontSize="10" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/>
                 </Border>
 
                 <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center">
                     <TextBlock Text="📁" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtActiveLayer" Text="Layer: None" FontSize="10.5" Foreground="#475569" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtActiveLayer" Text="Layer: None" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="📁" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtStatus" Text="Ready" FontSize="10.5" Foreground="#64748B" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtStatus" Text="Ready" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
         </Border>

@@ -11,7 +11,7 @@ import numpy as np
 
 from common import report_progress, report_result, parse_json_param
 from core.shared.raster_io import write_geotiff
-from core.shared.qgis_env import configure_proj_gdal_env
+from core.shared.geo_env import configure_gdal_environment
 
 
 def task_satellite_index(args):
@@ -432,7 +432,7 @@ def task_viewshed(args):
     from osgeo import gdal, osr
     gdal.UseExceptions()
 
-    configure_proj_gdal_env(add_qgis_plugins=False)
+    configure_gdal_environment(add_dll_dirs=False)
     proj_lib = os.environ.get("PROJ_LIB")
     if proj_lib:
         try:

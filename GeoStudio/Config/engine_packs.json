@@ -1,0 +1,111 @@
+{
+  "engine_version": "1.0.0",
+  "platform": "win-x64",
+  "micromamba_url": "https://micro.mamba.pm/api/micromamba/win-64/latest",
+  "channels": [
+    "conda-forge"
+  ],
+  "packs": {
+    "core": {
+      "display_name": "Core GIS Engine",
+      "description": "Python, GDAL, PROJ, NumPy, and Shapely for Python Console, raster/spectral, and vector tools.",
+      "environment": "core",
+      "kind": "micromamba",
+      "required": true,
+      "estimated_download_mb": 145,
+      "verify_executable": "python.exe",
+      "verify_imports": [
+        "numpy",
+        "scipy",
+        "osgeo.gdal",
+        "pyproj",
+        "shapely",
+        "pandas",
+        "geopandas",
+        "laspy"
+      ],
+      "packages": [
+        "python=3.11.*",
+        "numpy=1.26.*",
+        "scipy=1.13.*",
+        "gdal=3.9.*",
+        "pyproj=3.6.*",
+        "shapely=2.0.*",
+        "pandas=2.2.*",
+        "geopandas=0.14.*",
+        "laspy=2.5.*"
+      ]
+    },
+    "lidar": {
+      "display_name": "LiDAR Processing Engine",
+      "description": "PDAL executable and point-cloud pipelines for SMRF ground classification, HAG, and filtering.",
+      "environment": "lidar",
+      "kind": "micromamba",
+      "required": false,
+      "estimated_download_mb": 65,
+      "verify_executable": "Library\\bin\\pdal.exe",
+      "verify_imports": [],
+      "packages": [
+        "pdal=2.8.*"
+      ]
+    },
+    "ai": {
+      "display_name": "AI Inference Engine",
+      "description": "Isolated PyTorch and Torchvision worker environment for deep-learning segmentation.",
+      "environment": "ai",
+      "kind": "micromamba",
+      "required": false,
+      "estimated_download_mb": 190,
+      "verify_executable": "python.exe",
+      "verify_imports": [
+        "numpy",
+        "torch",
+        "torchvision"
+      ],
+      "channels": [
+        "pytorch",
+        "conda-forge"
+      ],
+      "packages": [
+        "python=3.11.*",
+        "numpy=1.26.*",
+        "pytorch=2.3.*",
+        "torchvision=0.18.*",
+        "cpuonly"
+      ]
+    },
+    "hydrology": {
+      "display_name": "GRASS GIS 8.4 Hydrology",
+      "description": "Standalone GRASS GIS 8.4 runtime for watershed delineation, flow accumulation, and stream extraction.",
+      "environment": "grass84",
+      "kind": "archive",
+      "required": false,
+      "estimated_download_mb": 104,
+      "archive_name": "grass84-win64.zip",
+      "download_url": "",
+      "sha256": "b6e12189030694425094d25da65f0a46ee321912217e0a43a28cf26191a43822",
+      "verify_executable": "bin\\r.watershed.exe",
+      "verify_files": [
+        "bin\\r.watershed.exe",
+        "bin\\r.in.gdal.exe",
+        "bin\\r.out.gdal.exe",
+        "bin\\v.out.ogr.exe",
+        "demolocation\\PERMANENT\\DEFAULT_WIND",
+        "etc\\python\\grass\\script\\__init__.py"
+      ],
+      "packages": []
+    }
+  },
+  "task_pack_map": {
+    "classify_ground": [ "core", "lidar" ],
+    "classify_buildings": [ "core", "lidar" ],
+    "classify_buildings_vector": [ "core", "lidar" ],
+    "individual_tree_detection": [ "core", "lidar" ],
+    "classify_veg": [ "core", "lidar" ],
+    "thin": [ "core", "lidar" ],
+    "lulc": [ "core", "ai" ],
+    "lulc_intelligence": [ "core", "ai" ],
+    "watershed": [ "core" ],
+    "hydrology": [ "core" ]
+  }
+}

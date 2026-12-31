@@ -22,14 +22,14 @@ from common import report_progress, report_result
 
 def run_pdal_smrf_classification(in_file: str, out_file: str):
     """Executes PDAL SMRF ground filtering and HAG Delaunay classification directly."""
-    from core.shared.qgis_env import find_pdal_executable, get_qgis_subprocess_env
+    from core.shared.geo_env import find_pdal_executable, get_lidar_subprocess_env
     from core.shared.subprocess_utils import run_hidden_subprocess, popen_hidden_subprocess
 
     pdal_exe = find_pdal_executable()
     if not pdal_exe:
-        raise RuntimeError("PDAL executable not found.")
+        raise RuntimeError("PDAL executable not found. Install the LiDAR Engine pack in Settings.")
 
-    env = get_qgis_subprocess_env()
+    env = get_lidar_subprocess_env()
 
     # Check SRS
     is_geographic = False

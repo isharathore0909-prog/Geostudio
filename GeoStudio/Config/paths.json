@@ -16,32 +16,11 @@
     "osrmRoutingBase": "https://router.project-osrm.org/route/v1/driving",
     "nominatimSearchBase": "https://nominatim.openstreetmap.org/search"
   },
-  "qgis": {
-    "roots": [
-      "C:\\Program Files\\QGIS 3.40.14",
-      "C:\\Program Files\\QGIS 3.38",
-      "C:\\Program Files\\QGIS 3.36",
-      "C:\\Program Files\\QGIS 3.34",
-      "C:\\Program Files\\QGIS 3.28",
-      "C:\\OSGeo4W"
-    ],
-    "defaultRoot": "C:\\Program Files\\QGIS 3.40.14",
-    "pythonBatRelative": "bin\\python-qgis-ltr.bat",
-    "shareProjRelative": "share\\proj",
-    "shareGdalRelative": "share\\gdal",
-    "pdalExeRelative": "bin\\pdal.exe",
-    "lasZipDllRelative": "bin\\laszip3.dll",
-    "grassRelative": "apps\\grass\\grass84",
-    "grassGlobPatterns": [
-      "C:\\Program Files\\QGIS *\\apps\\grass\\grass*",
-      "C:\\OSGeo4W*\\apps\\grass\\grass*"
-    ]
-  },
   "externalTools": {
     "globalMapperExe": "C:\\Program Files\\GlobalMapper23.0_64bit\\global_mapper.exe",
     "whiteboxCandidates": [
-      "~\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe",
-      "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe"
+      "%LOCALAPPDATA%\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe",
+      "~\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe"
     ]
   },
   "python": {

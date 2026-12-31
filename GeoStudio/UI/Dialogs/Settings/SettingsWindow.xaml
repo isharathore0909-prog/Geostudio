@@ -68,6 +68,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="210"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -77,32 +78,39 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Default Project CRS:" Style="{StaticResource DialogParamLabel}" Margin="0,0,10,8"/>
-                            <ComboBox x:Name="CmbDefaultCrs" Grid.Row="0" Grid.Column="1" IsEditable="True" Height="26" Margin="0,0,0,8">
-                                <ComboBoxItem Content="EPSG:4326"/>
-                                <ComboBoxItem Content="EPSG:3857"/>
-                                <ComboBoxItem Content="EPSG:32643"/>
-                                <ComboBoxItem Content="EPSG:32644"/>
-                                <ComboBoxItem Content="EPSG:32645"/>
-                            </ComboBox>
+                            <ComboBox x:Name="CmbDefaultCrs" Grid.Row="0" Grid.Column="1" IsEditable="True" MaxDropDownHeight="320" Height="26" Margin="0,0,6,8"/>
+                            <Button Grid.Row="0" Grid.Column="2" Content="Select CRS..." Style="{StaticResource DialogSecondaryButton}" Height="26" Margin="0,0,0,8" Click="BtnSelectDefaultCrs_Click"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Distance Unit:" Style="{StaticResource DialogParamLabel}" Margin="0,0,10,8"/>
-                            <ComboBox x:Name="CmbDistanceUnit" Grid.Row="1" Grid.Column="1" Height="26" Margin="0,0,0,8">
+                            <ComboBox x:Name="CmbDistanceUnit" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Height="26" Margin="0,0,0,8">
                                 <ComboBoxItem Content="Meters"/>
                                 <ComboBoxItem Content="Kilometers"/>
+                                <ComboBoxItem Content="Centimeters"/>
+                                <ComboBoxItem Content="Millimeters"/>
                                 <ComboBoxItem Content="Feet"/>
+                                <ComboBoxItem Content="Yards"/>
                                 <ComboBoxItem Content="Miles"/>
+                                <ComboBoxItem Content="NauticalMiles"/>
+                                <ComboBoxItem Content="Degrees"/>
                             </ComboBox>
 
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Area Unit:" Style="{StaticResource DialogParamLabel}" Margin="0,0,10,8"/>
-                            <ComboBox x:Name="CmbAreaUnit" Grid.Row="2" Grid.Column="1" Height="26" Margin="0,0,0,8">
+                            <ComboBox x:Name="CmbAreaUnit" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Height="26" Margin="0,0,0,8">
                                 <ComboBoxItem Content="SquareMeters"/>
-                                <ComboBoxItem Content="Hectares"/>
                                 <ComboBoxItem Content="SquareKilometers"/>
+                                <ComboBoxItem Content="SquareCentimeters"/>
+                                <ComboBoxItem Content="SquareMillimeters"/>
+                                <ComboBoxItem Content="Hectares"/>
                                 <ComboBoxItem Content="Acres"/>
+                                <ComboBoxItem Content="SquareFeet"/>
+                                <ComboBoxItem Content="SquareYards"/>
+                                <ComboBoxItem Content="SquareMiles"/>
+                                <ComboBoxItem Content="SquareNauticalMiles"/>
+                                <ComboBoxItem Content="SquareDegrees"/>
                             </ComboBox>
 
                             <TextBlock Grid.Row="3" Grid.Column="0" Text="Coordinate Decimals:" Style="{StaticResource DialogParamLabel}" Margin="0,0,10,8"/>
-                            <TextBox x:Name="TxtCoordDecimals" Grid.Row="3" Grid.Column="1" Height="26" Padding="6,3" Margin="0,0,0,8"/>
+                            <TextBox x:Name="TxtCoordDecimals" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Height="26" Padding="6,3" Margin="0,0,0,8"/>
                         </Grid>
 
                         <Separator Margin="0,2,0,10" Background="{DynamicResource BorderSubtleBrush}"/>
@@ -248,6 +256,30 @@
                         <TextBlock x:Name="TxtSettingsPath" Style="{StaticResource DialogHelperText}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
+            </TabItem>
+
+            <!-- 5. ENGINE & TOOL PACKS -->
+            <TabItem x:Name="TabEngines" Header="Engine &amp; Tool Packs">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="440">
+                    <Border Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Managed Processing Engines (%LOCALAPPDATA%\GeoStudio)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                            <StackPanel x:Name="PanelEnginePacks"/>
+                            <Separator Margin="0,6,0,8" Background="{DynamicResource BorderSubtleBrush}"/>
+                            <TextBlock Text="Offline Archive &amp; Custom Python" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
+                            <DockPanel Margin="0,0,0,8">
+                                <ComboBox x:Name="CmbOfflinePack" Width="160" Height="26" Margin="0,0,8,0" DockPanel.Dock="Left"/>
+                                <Button Content="Import .zip..." Style="{StaticResource DialogSecondaryButton}" DockPanel.Dock="Right" Click="BtnImportOfflinePack_Click"/>
+                                <TextBlock Text="Offline engine pack archive" Style="{StaticResource DialogHelperText}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel>
+                                <Button Content="Clear" Style="{StaticResource DialogSecondaryButton}" DockPanel.Dock="Right" Click="BtnClearCustomPython_Click"/>
+                                <Button Content="Browse..." Style="{StaticResource DialogSecondaryButton}" Margin="0,0,6,0" DockPanel.Dock="Right" Click="BtnBrowseCustomPython_Click"/>
+                                <TextBox x:Name="TxtCustomPython" Height="26" Padding="6,3" Margin="0,0,6,0" IsReadOnly="True" ToolTip="Optional custom python.exe override"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
 

@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using MaxRev.Gdal.Core;
+using GeoStudio.Raster;
 using OSGeo.GDAL;
 
 namespace GeoStudio.Viewer3D
@@ -27,20 +27,7 @@ namespace GeoStudio.Viewer3D
 
     public static class DemTileProvider
     {
-        private static bool _gdalReady;
-        private static readonly object _gdalLock = new();
-
-        public static void EnsureGdal()
-        {
-            if (_gdalReady) return;
-            lock (_gdalLock)
-            {
-                if (_gdalReady) return;
-                GdalBase.ConfigureAll();
-                Gdal.AllRegister();
-                _gdalReady = true;
-            }
-        }
+        public static void EnsureGdal() => GdalCacheManager.Initialize();
 
         public static string DetectRasterRole(string filePath)
         {

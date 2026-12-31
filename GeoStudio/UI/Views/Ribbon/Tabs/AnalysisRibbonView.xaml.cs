@@ -32,6 +32,16 @@ namespace GeoStudio.UI.Views.Ribbon
         private void MenuVolumetric_Click(object s, RoutedEventArgs e) => Main?.MenuVolumetric_Click(s, e);
         private void MenuViewshed_Click(object s, RoutedEventArgs e) => Main?.MenuViewshed_Click(s, e);
         private void MenuWatershed_Click(object s, RoutedEventArgs e) => Main?.MenuWatershed_Click(s, e);
+        private void MenuRechargeBoq_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Hydrology.RechargeBoqWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
+        private void MenuCropPlanner_Click(object s, RoutedEventArgs e)
+        {
+            var win = new GeoStudio.UI.Dialogs.Hydrology.CropWaterPlannerWindow { Owner = Application.Current.MainWindow };
+            win.ShowDialog();
+        }
         private void BtnZoomFull_Click(object s, RoutedEventArgs e) => Main?.BtnZoomFull_Click(s, e);
         private void BtnRefresh_Click(object s, RoutedEventArgs e) => Main?.BtnRefresh_Click(s, e);
         private void BtnSplit_Click(object s, RoutedEventArgs e) => Main?.BtnSplit_Click(s, e);

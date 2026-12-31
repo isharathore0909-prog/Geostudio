@@ -10,6 +10,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using GeoStudio.Config;
 using GeoStudio.Models;
+using GeoStudio.Services;
+using GeoStudio.UI.Dialogs.Settings;
 
 namespace GeoStudio.Python
 {
@@ -58,6 +60,18 @@ namespace GeoStudio.Python
             {
                 if (IsAlive) return true;
 
+                if (string.IsNullOrEmpty(PythonPipelineService.GetCustomPythonExecutable()) &&
+                    !EnginePackageManager.CheckInstalledPack("core"))
+                {
+                    bool ready = await EngineInstallHelper.EnsurePacksInteractiveAsync(new[] { "core" }).ConfigureAwait(false);
+                    if (!ready)
+                    {
+                        OutputReceived?.Invoke("stderr", "Core GIS Engine pack is not installed. Install it in Settings -> Engine & Tool Packs.\n");
+                        return false;
+                    }
+                    PythonPipelineService.ClearCachedPythonExecutable();
+                }
+
                 string pythonExe = PythonPipelineService.ResolvePythonExecutable();
                 string hostScript = ResolveConsoleHostScriptPath();
 
@@ -86,26 +100,7 @@ namespace GeoStudio.Python
 
                 startInfo.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
                 startInfo.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
-
-                string pythonEnginePath = ProjectPaths.Python.EngineDir;
-                if (Directory.Exists(pythonEnginePath))
-                {
-                    string existingPath = Environment.GetEnvironmentVariable("PYTHONPATH") ?? "";
-                    startInfo.EnvironmentVariables["PYTHONPATH"] = $"{pythonEnginePath};{existingPath}";
-                }
-
-                string qgisShareProj = ProjectPaths.Qgis.DefaultShareProj;
-                if (Directory.Exists(qgisShareProj))
-                {
-                    startInfo.EnvironmentVariables["PROJ_LIB"] = qgisShareProj;
-                    startInfo.EnvironmentVariables["PROJ_DATA"] = qgisShareProj;
-                }
-
-                string qgisShareGdal = ProjectPaths.Qgis.DefaultShareGdal;
-                if (Directory.Exists(qgisShareGdal))
-                {
-                    startInfo.EnvironmentVariables["GDAL_DATA"] = qgisShareGdal;
-                }
+                PythonEnvHelper.ConfigureProcessEnvironment(startInfo, pythonExe);
 
                 var proc = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
                 proc.OutputDataReceived += OnProcessStdout;

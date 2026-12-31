@@ -164,3 +164,61 @@
     linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
 }
+
+/* Dark Mode Overrides for Map Engine */
+body.dark-theme #offlineBackground {
+  background-color: #0b0b0d;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.10) 1px, transparent 1px);
+}
+
+body.dark-theme .ol-control button {
+  background-color: rgba(24, 24, 28, 0.95) !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f4a !important;
+}
+
+body.dark-theme .ol-control button:hover {
+  background-color: #27272e !important;
+}
+
+body.dark-theme .ol-scale-line {
+  background: rgba(24, 24, 28, 0.92) !important;
+  border-color: #3f3f4a !important;
+  color: #f4f4f5 !important;
+}
+
+body.dark-theme .ol-scale-line-inner {
+  border-color: #f4f4f5 !important;
+  color: #f4f4f5 !important;
+}
+
+body.dark-theme .ol-popup {
+  background-color: rgba(22, 22, 26, 0.98);
+  border-color: #3f3f4a;
+  color: #f4f4f5;
+}
+
+body.dark-theme .ol-popup:after {
+  border-top-color: #16161a;
+}
+
+body.dark-theme .ol-popup:before {
+  border-top-color: #3f3f4a;
+}
+
+body.dark-theme .popup-title {
+  color: #ffffff;
+  border-bottom-color: #2a2a32;
+}
+
+body.dark-theme .popup-table .key {
+  color: #a1a1aa;
+}
+
+body.dark-theme .popup-table .val {
+  color: #f4f4f5;
+}

@@ -22,6 +22,7 @@
     <PackageReference Include="MaxRev.Gdal.Core" Version="3.13.3.580" />
     <PackageReference Include="MaxRev.Gdal.WindowsRuntime.Minimal" Version="3.13.3.580" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
+    <PackageReference Include="SharpZipLib" Version="1.4.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +30,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Python\PythonPipeline\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="PythonEngine\core\**\*.py">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Python\PythonPipeline\tasks\hydrology_tasks.py;Python\PythonPipeline\tasks\recharge_recommendation_tasks.py;Python\PythonPipeline\tasks\landsat_tasks.py;Python\PythonPipeline\tasks\lulc_tasks.py;Python\PythonPipeline\tasks\toposheet_tasks.py">

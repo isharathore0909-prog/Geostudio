@@ -91,22 +91,13 @@ namespace GeoStudio.PointCloud
             string local = Path.Combine(AppContext.BaseDirectory, "laszip3.dll");
             if (File.Exists(local)) return local;
 
-            foreach (var p in ProjectPaths.Qgis.GetLasZipCandidates())
-                if (File.Exists(p)) return p;
+            string nativeLocal = Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", "laszip3.dll");
+            if (File.Exists(nativeLocal)) return nativeLocal;
 
-            try
-            {
-                string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                if (Directory.Exists(pf))
-                {
-                    foreach (var dir in Directory.GetDirectories(pf, "QGIS*"))
-                    {
-                        string p = Path.Combine(dir, "bin", "laszip3.dll");
-                        if (File.Exists(p)) return p;
-                    }
-                }
-            }
-            catch { }
+            string userBin = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GeoStudio", "bin", "laszip3.dll");
+            if (File.Exists(userBin)) return userBin;
 
             return null;
         }

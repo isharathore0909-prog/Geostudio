@@ -57,6 +57,17 @@ namespace GeoStudio
             TxtStatus.Text = "📍 Click anywhere on the map canvas to set Origin...";
         }
 
+        private void ApplyWebViewTheme(bool isDark)
+        {
+            try
+            {
+                if (MapWebView?.CoreWebView2 == null) return;
+                string script = $"if(document.body) document.body.classList.toggle('dark-theme', {(isDark ? "true" : "false")});";
+                _ = MapWebView.CoreWebView2.ExecuteScriptAsync(script);
+            }
+            catch { }
+        }
+
         public MainWindow()
         {
             InitializeComponent();
@@ -64,6 +75,7 @@ namespace GeoStudio
             _isInitialized = true;
             LayersListControl.ItemsSource = Layers;
             InitializeProjectTracking();
+            SourceInitialized += (_, _) => UI.Services.ThemeService.ApplyTitleBarTheme(this);
             Loaded += MainWindow_Loaded;
             Closing += MainWindow_Closing;
             KeyDown += MainWindow_KeyDown;
@@ -277,8 +289,25 @@ namespace GeoStudio
                 if (string.IsNullOrEmpty(mapEngineDir))
                     mapEngineDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView", "MapEngine");
 
+                bool webViewRuntimeAvailable = true;
+                try
+                {
+                    _ = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                }
+                catch (WebView2RuntimeNotFoundException)
+                {
+                    webViewRuntimeAvailable = false;
+                    MessageBox.Show(
+                        "Microsoft Edge WebView2 Runtime is not installed on this system.\n\n" +
+                        "Please install the Microsoft Edge WebView2 Evergreen Runtime (x64) to display the map canvas.",
+                        "WebView2 Runtime Missing",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
+                catch { }
+
                 bool initialized = false;
-                for (int attempt = 0; attempt < 3 && !initialized; attempt++)
+                for (int attempt = 0; attempt < 3 && !initialized && webViewRuntimeAvailable; attempt++)
                 {
                     try
                     {
@@ -288,7 +317,10 @@ namespace GeoStudio
 
                         Directory.CreateDirectory(folder);
                         var options = new CoreWebView2EnvironmentOptions();
-                        options.AdditionalBrowserArguments = "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-webgl --enable-webgl2-compute-context --enable-features=CanvasOopRasterization";
+                        if (attempt < 2)
+                        {
+                            options.AdditionalBrowserArguments = "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --enable-webgl --enable-webgl2-compute-context --enable-features=CanvasOopRasterization";
+                        }
                         var env = await CoreWebView2Environment.CreateAsync(null, folder, options);
                         SharedWebViewEnvironment = env;
                         var controllerOptions = env.CreateCoreWebView2ControllerOptions();
@@ -308,6 +340,8 @@ namespace GeoStudio
                     MapWebView.AllowExternalDrop = true;
                     MapWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     MapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+                    MapWebView.CoreWebView2.NavigationCompleted += (_, _) => ApplyWebViewTheme(UI.Services.ThemeService.IsDarkActive);
+                    UI.Services.ThemeService.ThemeChanged += dark => Dispatcher.InvokeAsync(() => ApplyWebViewTheme(dark));
 
                     GdalRasterService.OverviewReady += (filePath, previewUrl) =>
                     {

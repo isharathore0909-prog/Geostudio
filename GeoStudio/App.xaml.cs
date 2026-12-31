@@ -44,6 +44,22 @@ public partial class App : Application
         };
 
         Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0x00FFFFFF");
+
+        try
+        {
+            // Pin bundled VC++ runtime + initialize GDAL on the main thread before any
+            // WebView2 or OpenFileDialog shell extension can load older runtime DLLs.
+            Raster.GdalCacheManager.Initialize();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Failed to initialize GDAL geospatial engine:\n{ex.Message}\n\nEnsure the application's 'runtimes\\win-x64\\native' folder is intact.",
+                "GeoStudio Startup Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
         if (e.Args.Length > 1 && e.Args[0] == "--test-preview")
         {
             try
@@ -60,6 +76,13 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+
+        try
+        {
+            var initialSettings = GeoStudio.Services.GeoStudioSettingsService.Current;
+            GeoStudio.UI.Services.ThemeService.ApplyTheme(initialSettings.Theme);
+        }
+        catch { }
     }
 
     protected override void OnExit(ExitEventArgs e)

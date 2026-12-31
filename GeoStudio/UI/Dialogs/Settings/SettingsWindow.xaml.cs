@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using GeoStudio.Python;
 using GeoStudio.Services;
+using GeoStudio.UI.Dialogs.Layers;
 using Microsoft.Win32;
 
 namespace GeoStudio.UI.Dialogs.Settings
@@ -13,7 +15,8 @@ namespace GeoStudio.UI.Dialogs.Settings
         System = 0,
         Map = 1,
         Raster = 2,
-        Environment = 3
+        Environment = 3,
+        Engines = 4
     }
 
     public partial class SettingsWindow : Window
@@ -38,8 +41,23 @@ namespace GeoStudio.UI.Dialogs.Settings
             _onResetLayout = onResetLayout;
 
             InitializeComponent();
+            PopulateDefaultCrsOptions();
+            SourceInitialized += (_, _) => UI.Services.ThemeService.ApplyTitleBarTheme(this);
             TabsSettings.SelectedIndex = (int)initialTab;
             LoadFromCurrent();
+        }
+
+        private void PopulateDefaultCrsOptions()
+        {
+            CmbDefaultCrs.Items.Clear();
+            CmbDefaultCrs.Items.Add("EPSG:4326");
+            CmbDefaultCrs.Items.Add("EPSG:3857");
+
+            for (int zone = 1; zone <= 60; zone++)
+                CmbDefaultCrs.Items.Add($"EPSG:{32600 + zone}");
+
+            for (int zone = 1; zone <= 60; zone++)
+                CmbDefaultCrs.Items.Add($"EPSG:{32700 + zone}");
         }
 
         private void LoadFromCurrent()
@@ -69,6 +87,9 @@ namespace GeoStudio.UI.Dialogs.Settings
 
             SelectComboValue(CmbTheme, s.Theme);
             TxtSettingsPath.Text = GeoStudioSettingsService.SettingsFilePath;
+
+            RefreshEnginePacksUi();
+            TxtCustomPython.Text = PythonPipelineService.GetCustomPythonExecutable() ?? "";
         }
 
         private static void SelectComboValue(ComboBox combo, string value)
@@ -168,6 +189,19 @@ namespace GeoStudio.UI.Dialogs.Settings
             }
         }
 
+        private void BtnSelectDefaultCrs_Click(object sender, RoutedEventArgs e)
+        {
+            string current = string.IsNullOrWhiteSpace(CmbDefaultCrs.Text) ? "EPSG:4326" : CmbDefaultCrs.Text.Trim();
+            var dlg = new SetLayerCrsWindow("Default Project CRS", current, isProjectCrs: true)
+            {
+                Owner = this
+            };
+            if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedCrs))
+            {
+                CmbDefaultCrs.Text = dlg.SelectedCrs;
+            }
+        }
+
         private void BtnResetDefaults_Click(object sender, RoutedEventArgs e)
         {
             if (MessageBox.Show(
@@ -210,6 +244,7 @@ namespace GeoStudio.UI.Dialogs.Settings
             };
 
             GeoStudioSettingsService.Save(s);
+            UI.Services.ThemeService.ApplyTheme(s.Theme);
             SavedSettings = s;
             DialogResult = true;
             Close();

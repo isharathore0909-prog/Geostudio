@@ -28,6 +28,8 @@ namespace GeoStudio
 
         private void ApplySettingsToWorkspace(GeoStudioSettings s)
         {
+            GeoStudio.UI.Services.ThemeService.ApplyTheme(s.Theme);
+
             if (TxtCrs != null && !string.IsNullOrWhiteSpace(s.DefaultCrs) && Layers.Count == 0)
             {
                 TxtCrs.Text = $"CRS: {s.DefaultCrs}";

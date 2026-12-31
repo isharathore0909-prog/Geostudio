@@ -9,18 +9,28 @@
 
     <!-- Surfaces & Backgrounds -->
     <Color x:Key="AppBgColor">#F0F0F0</Color>
+    <Color x:Key="SurfaceBgColor">#FFFFFF</Color>
+    <Color x:Key="ChromeBgColor">#E2E7ED</Color>
     <Color x:Key="CardBgColor">#F0F0F0</Color>
     <Color x:Key="SubtlePanelBgColor">#E5E7EB</Color>
     <Color x:Key="StatusBarBgColor">#E5E7EB</Color>
     <Color x:Key="InputBgColor">#FFFFFF</Color>
     <Color x:Key="InputSubtleBgColor">#FFFFFF</Color>
+    <Color x:Key="CanvasBgColor">#FFFFFF</Color>
+    <Color x:Key="CanvasGridMinorColor">#0A000000</Color>
+    <Color x:Key="CanvasGridMajorColor">#14000000</Color>
 
     <SolidColorBrush x:Key="AppBgBrush" Color="{StaticResource AppBgColor}"/>
+    <SolidColorBrush x:Key="SurfaceBgBrush" Color="{StaticResource SurfaceBgColor}"/>
+    <SolidColorBrush x:Key="ChromeBgBrush" Color="{StaticResource ChromeBgColor}"/>
     <SolidColorBrush x:Key="CardBgBrush" Color="{StaticResource CardBgColor}"/>
     <SolidColorBrush x:Key="SubtlePanelBgBrush" Color="{StaticResource SubtlePanelBgColor}"/>
     <SolidColorBrush x:Key="StatusBarBgBrush" Color="{StaticResource StatusBarBgColor}"/>
     <SolidColorBrush x:Key="InputBgBrush" Color="{StaticResource InputBgColor}"/>
     <SolidColorBrush x:Key="InputSubtleBgBrush" Color="{StaticResource InputSubtleBgColor}"/>
+    <SolidColorBrush x:Key="CanvasBgBrush" Color="{StaticResource CanvasBgColor}"/>
+    <SolidColorBrush x:Key="CanvasGridMinorBrush" Color="{StaticResource CanvasGridMinorColor}"/>
+    <SolidColorBrush x:Key="CanvasGridMajorBrush" Color="{StaticResource CanvasGridMajorColor}"/>
 
     <!-- Text & Foregrounds -->
     <Color x:Key="TextPrimaryColor">#111827</Color>

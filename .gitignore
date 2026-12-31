@@ -39,4 +39,5 @@ Thumbs.db
 ## Local data, models, and misc
 sample_data/
 models/
+packages/
 --help

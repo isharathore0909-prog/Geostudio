@@ -34,8 +34,8 @@ if os.path.exists(APP_DIR) and APP_DIR not in sys.path:
     sys.path.insert(2, APP_DIR)
 
 try:
-    from core.shared.qgis_env import configure_proj_gdal_env
-    configure_proj_gdal_env(add_qgis_plugins=True)
+    from core.shared.geo_env import configure_gdal_environment
+    configure_gdal_environment(add_dll_dirs=True)
 except Exception:
     pass
 

@@ -7,6 +7,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
+using GeoStudio.Config;
+using GeoStudio.Services;
+using GeoStudio.UI.Dialogs.Settings;
+
 namespace GeoStudio.Python
 {
     /// <summary>
@@ -15,77 +19,15 @@ namespace GeoStudio.Python
     /// </summary>
     public static class PythonPipelineService
     {
-        private static string? _cachedPythonExe;
         private static string? _bridgeScriptPath;
 
-        private static readonly string CustomConfigPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "GeoStudio", "Config", "python_engine.json");
-
-        public static string? GetCustomPythonExecutable()
-        {
-            try
-            {
-                if (!File.Exists(CustomConfigPath)) return null;
-                using var doc = JsonDocument.Parse(File.ReadAllText(CustomConfigPath));
-                if (doc.RootElement.TryGetProperty("pythonExe", out var prop))
-                {
-                    string? p = prop.GetString();
-                    if (!string.IsNullOrWhiteSpace(p) && File.Exists(p)) return p;
-                }
-            }
-            catch { }
-            return null;
-        }
-
-        public static void SetCustomPythonExecutable(string? pythonExePath)
-        {
-            _cachedPythonExe = null;
-            try
-            {
-                if (string.IsNullOrWhiteSpace(pythonExePath))
-                {
-                    if (File.Exists(CustomConfigPath)) File.Delete(CustomConfigPath);
-                    return;
-                }
-
-                string? dir = Path.GetDirectoryName(CustomConfigPath);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(CustomConfigPath, JsonSerializer.Serialize(new { pythonExe = pythonExePath }));
-                _cachedPythonExe = pythonExePath;
-            }
-            catch { }
-        }
-
-        public static string ResolvePythonExecutable()
-        {
-            if (!string.IsNullOrEmpty(_cachedPythonExe) && File.Exists(_cachedPythonExe))
-                return _cachedPythonExe;
-
-            // Priority 0: User-selected custom Python executable
-            string? custom = GetCustomPythonExecutable();
-            if (!string.IsNullOrEmpty(custom)) return _cachedPythonExe = custom;
-
-            // Priority 1: Project's local virtual environment / runtime
-            string localVenv = ProjectPaths.Python.LocalVenvExe;
-            if (File.Exists(localVenv)) return _cachedPythonExe = localVenv;
-
-            // Priority 2: Duplicacy standalone environment
-            string duplicacyVenv = ProjectPaths.Python.DuplicacyVenvExe;
-            if (File.Exists(duplicacyVenv)) return _cachedPythonExe = duplicacyVenv;
-
-            // Priority 3: Offline QGIS standalone Python runtime if installed
-            string qgisBat = ProjectPaths.Qgis.DefaultPythonBat;
-            if (File.Exists(qgisBat)) return _cachedPythonExe = qgisBat;
-
-            // Priority 4: Standard system Python
-            return _cachedPythonExe = "python.exe";
-        }
+        public static string? GetCustomPythonExecutable() => PythonEnvHelper.GetCustomPythonExecutable();
+        public static void SetCustomPythonExecutable(string? pythonExePath) => PythonEnvHelper.SetCustomPythonExecutable(pythonExePath);
+        public static void ClearCachedPythonExecutable() => PythonEnvHelper.ClearCache();
+        public static string ResolvePythonExecutable() => PythonEnvHelper.ResolvePythonExecutable();
 
         public static string ResolveBridgeScriptPath()
         {
-            if (!string.IsNullOrEmpty(_cachedPythonExe) && !string.IsNullOrEmpty(_bridgeScriptPath) && File.Exists(_bridgeScriptPath))
-                return _bridgeScriptPath;
             if (!string.IsNullOrEmpty(_bridgeScriptPath) && File.Exists(_bridgeScriptPath))
                 return _bridgeScriptPath;
 
@@ -113,6 +55,34 @@ namespace GeoStudio.Python
             Action<int, string>? onProgress = null,
             CancellationToken cancellationToken = default)
         {
+            var requiredPacks = EnginePackageManager.GetRequiredPacksForTask(task).ToList();
+            if ((string.Equals(task, "watershed", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(task, "hydrology", StringComparison.OrdinalIgnoreCase)) &&
+                !string.IsNullOrEmpty(param2) &&
+                param2.Contains("\"grass\"", StringComparison.OrdinalIgnoreCase) &&
+                !requiredPacks.Contains("hydrology", StringComparer.OrdinalIgnoreCase))
+            {
+                requiredPacks.Add("hydrology");
+            }
+
+            if (!string.IsNullOrEmpty(GetCustomPythonExecutable()))
+                requiredPacks.RemoveAll(p => string.Equals(p, "core", StringComparison.OrdinalIgnoreCase));
+
+            if (requiredPacks.Count > 0)
+            {
+                bool ready = await EngineInstallHelper.EnsurePacksInteractiveAsync(requiredPacks, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+                if (!ready)
+                {
+                    return new PipelineResult
+                    {
+                        Success = false,
+                        ErrorMessage = $"Required engine pack(s) ({string.Join(", ", requiredPacks)}) are not installed."
+                    };
+                }
+                PythonEnvHelper.ClearCache();
+            }
+
             string pythonExe = ResolvePythonExecutable();
             string bridgeScript = ResolveBridgeScriptPath();
 
@@ -141,26 +111,7 @@ namespace GeoStudio.Python
                 WorkingDirectory = Path.GetDirectoryName(bridgeScript) ?? AppDomain.CurrentDomain.BaseDirectory
             };
 
-            // Inject PythonEngine path into PYTHONPATH
-            string pythonEnginePath = ProjectPaths.Python.EngineDir;
-            if (Directory.Exists(pythonEnginePath))
-            {
-                string existingPath = Environment.GetEnvironmentVariable("PYTHONPATH") ?? "";
-                startInfo.EnvironmentVariables["PYTHONPATH"] = $"{pythonEnginePath};{existingPath}";
-            }
-
-            // Ensure stable PROJ & GDAL data paths overriding any conflicting system software (e.g. PostGIS)
-            string qgisShareProj = ProjectPaths.Qgis.DefaultShareProj;
-            if (Directory.Exists(qgisShareProj))
-            {
-                startInfo.EnvironmentVariables["PROJ_LIB"] = qgisShareProj;
-                startInfo.EnvironmentVariables["PROJ_DATA"] = qgisShareProj;
-            }
-            string qgisShareGdal = ProjectPaths.Qgis.DefaultShareGdal;
-            if (Directory.Exists(qgisShareGdal))
-            {
-                startInfo.EnvironmentVariables["GDAL_DATA"] = qgisShareGdal;
-            }
+            PythonEnvHelper.ConfigureProcessEnvironment(startInfo, pythonExe);
 
             var result = new PipelineResult();
 

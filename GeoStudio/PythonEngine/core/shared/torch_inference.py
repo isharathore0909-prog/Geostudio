@@ -150,7 +150,15 @@ def load_pytorch_model(model_path: str, in_channels: int, device):
 
 
 def find_torch_python() -> str | None:
-    """Find a Python executable that has PyTorch installed (for QGIS Python fallback)."""
+    """Find a Python executable that has PyTorch installed (managed AI env first)."""
+    try:
+        from core.shared.geo_env import get_ai_environment
+        ai_py = get_ai_environment()
+        if ai_py is not None:
+            return str(ai_py)
+    except Exception:
+        pass
+
     local_app = os.environ.get("LOCALAPPDATA", "")
     candidates = [
         os.environ.get("GEOSTUDIO_TORCH_PYTHON"),

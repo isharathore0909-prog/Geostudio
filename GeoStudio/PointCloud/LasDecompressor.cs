@@ -13,15 +13,23 @@ namespace GeoStudio.PointCloud
                 return filePath;
             }
 
-            string? pdalExe = null;
-            foreach (var p in ProjectPaths.Qgis.GetPdalCandidates())
+            string? pdalExe = GeoStudio.Services.EnginePackageManager.GetEngineExecutable("lidar");
+            if (string.IsNullOrEmpty(pdalExe))
             {
-                if (File.Exists(p)) { pdalExe = p; break; }
+                bool installed = GeoStudio.UI.Dialogs.Settings.EngineInstallHelper
+                    .EnsurePacksInteractiveAsync(new[] { "lidar" }).GetAwaiter().GetResult();
+                if (installed)
+                    pdalExe = GeoStudio.Services.EnginePackageManager.GetEngineExecutable("lidar");
+            }
+            if (string.IsNullOrEmpty(pdalExe))
+            {
+                string localPdal = Path.Combine(AppContext.BaseDirectory, "pdal.exe");
+                if (File.Exists(localPdal)) pdalExe = localPdal;
             }
 
             if (pdalExe == null)
             {
-                throw new NotSupportedException("LAZ (compressed point cloud) requires PDAL. Install QGIS or decompress to standard .las first.");
+                throw new NotSupportedException("LAZ (compressed point cloud) decompression requires the LiDAR Processing Engine (PDAL). Install the LiDAR pack in Settings -> Engine & Tool Packs.");
             }
 
             progress?.Invoke(15, "Decompressing LAZ with high-speed PDAL engine...");
@@ -54,12 +62,20 @@ namespace GeoStudio.PointCloud
                 RedirectStandardError = true
             };
 
-            string qgisRoot = Path.GetDirectoryName(Path.GetDirectoryName(pdalExe)) ?? "";
-            string projDir = Path.Combine(qgisRoot, "share", "proj");
-            if (Directory.Exists(projDir))
+            string? libRoot = Path.GetDirectoryName(Path.GetDirectoryName(pdalExe));
+            if (!string.IsNullOrEmpty(libRoot))
             {
-                psi.EnvironmentVariables["PROJ_LIB"] = projDir;
-                psi.EnvironmentVariables["PROJ_DATA"] = projDir;
+                string projDir = Path.Combine(libRoot, "share", "proj");
+                if (Directory.Exists(projDir))
+                {
+                    psi.EnvironmentVariables["PROJ_LIB"] = projDir;
+                    psi.EnvironmentVariables["PROJ_DATA"] = projDir;
+                }
+                string gdalDir = Path.Combine(libRoot, "share", "gdal");
+                if (Directory.Exists(gdalDir))
+                {
+                    psi.EnvironmentVariables["GDAL_DATA"] = gdalDir;
+                }
             }
 
             using var proc = System.Diagnostics.Process.Start(psi)
