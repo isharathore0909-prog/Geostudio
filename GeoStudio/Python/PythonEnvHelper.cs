@@ -67,7 +67,6 @@ namespace GeoStudio.Python
             if (!string.IsNullOrEmpty(managedCore)) return _cachedPythonExe = managedCore;
 
             if (File.Exists(ProjectPaths.Python.LocalVenvExe)) return _cachedPythonExe = ProjectPaths.Python.LocalVenvExe;
-            if (File.Exists(ProjectPaths.Python.DuplicacyVenvExe)) return _cachedPythonExe = ProjectPaths.Python.DuplicacyVenvExe;
 
             return _cachedPythonExe = "python.exe";
         }

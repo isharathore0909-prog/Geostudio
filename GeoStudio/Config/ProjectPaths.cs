@@ -63,9 +63,6 @@ namespace GeoStudio.Config
         public static class Python
         {
             public static string LocalVenvExe => Path.Combine(BaseDir, Config.Python.LocalVenvRelative);
-            public static string DuplicacyVenvExe => Config.Python.DuplicacyVenvExe;
-            public static string DuplicacyAppDir => Config.Python.DuplicacyAppDir;
-            public static string FallbackEngineDir => Config.Python.FallbackEngineDir;
             public static string EngineDir => Path.Combine(BaseDir, Config.Directories.PythonEngineRelative);
             public static string LazStreamChunkScript => Path.Combine(BaseDir, Config.Python.LazStreamChunkScriptRelative);
 
@@ -170,19 +167,11 @@ namespace GeoStudio.Config
         private sealed class ExternalToolsSection
         {
             public string GlobalMapperExe { get; set; } = @"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe";
-            public List<string> WhiteboxCandidates { get; set; } = new()
-            {
-                @"%LOCALAPPDATA%\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe",
-                @"~\AppData\Local\Programs\Python\Python311\Lib\site-packages\whitebox\whitebox_tools.exe"
-            };
         }
 
         private sealed class PythonSection
         {
             public string LocalVenvRelative { get; set; } = @"PythonEngine\.venv\Scripts\python.exe";
-            public string DuplicacyVenvExe { get; set; } = @"D:\DUPLICACY\GeoStudio\.venv\Scripts\python.exe";
-            public string DuplicacyAppDir { get; set; } = @"D:\DUPLICACY\GeoStudio\app";
-            public string FallbackEngineDir { get; set; } = @"D:\GEO MAP\GeoStudio\PythonEngine";
             public List<string> BridgeScriptRelatives { get; set; } = new()
             {
                 @"Python\PythonPipeline\pipeline_bridge.py",

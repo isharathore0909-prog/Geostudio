@@ -9,9 +9,7 @@ import sys
 import json
 import base64
 
-from project_paths import DUPLICACY_APP_DIR, FALLBACK_PYTHON_ENGINE_DIR
-
-# Priority 1: Use the local PythonEngine in the current project
+# Use the local PythonEngine in the current project
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 _search = CURRENT_DIR
 PYTHON_ENGINE_DIR = None
@@ -22,16 +20,8 @@ for _ in range(6):
         break
     _search = os.path.dirname(_search)
 
-if not PYTHON_ENGINE_DIR or not os.path.exists(PYTHON_ENGINE_DIR):
-    PYTHON_ENGINE_DIR = FALLBACK_PYTHON_ENGINE_DIR
-
-if os.path.exists(PYTHON_ENGINE_DIR) and PYTHON_ENGINE_DIR not in sys.path:
+if PYTHON_ENGINE_DIR and os.path.exists(PYTHON_ENGINE_DIR) and PYTHON_ENGINE_DIR not in sys.path:
     sys.path.insert(0, PYTHON_ENGINE_DIR)
-
-# Priority 2: Duplicacy fallback
-APP_DIR = DUPLICACY_APP_DIR
-if os.path.exists(APP_DIR) and APP_DIR not in sys.path:
-    sys.path.insert(2, APP_DIR)
 
 try:
     from core.shared.geo_env import configure_gdal_environment

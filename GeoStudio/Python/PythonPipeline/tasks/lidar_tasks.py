@@ -346,10 +346,8 @@ def task_thin_pointcloud(args):
 
 def get_whitebox_executable():
     """Finds whitebox_tools.exe from site-packages or PATH."""
-    from project_paths import WHITEBOX_CANDIDATES
     candidates = [
         os.path.join(sys.prefix, "Lib", "site-packages", "whitebox", "whitebox_tools.exe"),
-        *WHITEBOX_CANDIDATES,
         shutil.which("whitebox_tools.exe"),
     ]
     for c in candidates:

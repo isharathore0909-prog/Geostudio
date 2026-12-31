@@ -17,17 +17,10 @@
     "nominatimSearchBase": "https://nominatim.openstreetmap.org/search"
   },
   "externalTools": {
-    "globalMapperExe": "C:\\Program Files\\GlobalMapper23.0_64bit\\global_mapper.exe",
-    "whiteboxCandidates": [
-      "%LOCALAPPDATA%\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe",
-      "~\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\whitebox\\whitebox_tools.exe"
-    ]
+    "globalMapperExe": "C:\\Program Files\\GlobalMapper23.0_64bit\\global_mapper.exe"
   },
   "python": {
     "localVenvRelative": "PythonEngine\\.venv\\Scripts\\python.exe",
-    "duplicacyVenvExe": "D:\\DUPLICACY\\GeoStudio\\.venv\\Scripts\\python.exe",
-    "duplicacyAppDir": "D:\\DUPLICACY\\GeoStudio\\app",
-    "fallbackEngineDir": "D:\\GEO MAP\\GeoStudio\\PythonEngine",
     "bridgeScriptRelatives": [
       "Python\\PythonPipeline\\pipeline_bridge.py",
       "Loading\\PythonPipeline\\pipeline_bridge.py"
