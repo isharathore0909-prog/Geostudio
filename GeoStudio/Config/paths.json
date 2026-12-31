@@ -16,9 +16,6 @@
     "osrmRoutingBase": "https://router.project-osrm.org/route/v1/driving",
     "nominatimSearchBase": "https://nominatim.openstreetmap.org/search"
   },
-  "externalTools": {
-    "globalMapperExe": "C:\\Program Files\\GlobalMapper23.0_64bit\\global_mapper.exe"
-  },
   "python": {
     "localVenvRelative": "PythonEngine\\.venv\\Scripts\\python.exe",
     "bridgeScriptRelatives": [

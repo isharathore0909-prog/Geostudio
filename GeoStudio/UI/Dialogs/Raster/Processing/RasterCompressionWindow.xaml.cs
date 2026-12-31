@@ -39,6 +39,12 @@ namespace GeoStudio.UI.Dialogs
             };
 
             _ecwWriteSupported = RasterCompressionService.IsEcwWriteSupported();
+            if (!_ecwWriteSupported && ComboItemEcw != null)
+            {
+                ComboFormat.Items.Remove(ComboItemEcw);
+                if (ComboFormat.SelectedIndex < 0 && ComboFormat.Items.Count > 0)
+                    ComboFormat.SelectedIndex = 0;
+            }
             PopulateLayers();
             UpdateDriverNote();
             UpdateOutputPath();
@@ -85,7 +91,7 @@ namespace GeoStudio.UI.Dialogs
 
             var fmt = GetSelectedFormat();
             bool isWavelet = fmt is RasterCompressionFormat.Ecw or RasterCompressionFormat.Jp2Wavelet;
-            bool isLossyOption = isWavelet || fmt is RasterCompressionFormat.GeoTiffJpeg or RasterCompressionFormat.GlobalMapperEcwScript;
+            bool isLossyOption = isWavelet || fmt is RasterCompressionFormat.GeoTiffJpeg;
 
             PanelRatio.Visibility = isLossyOption ? Visibility.Visible : Visibility.Collapsed;
             ChkLossless.Visibility = fmt == RasterCompressionFormat.Jp2Wavelet ? Visibility.Visible : Visibility.Collapsed;
@@ -98,14 +104,13 @@ namespace GeoStudio.UI.Dialogs
             {
                 RasterCompressionFormat.Ecw => _ecwWriteSupported
                     ? "Native GDAL ECW write driver detected. Compresses directly to .ecw."
-                    : "Note: Bundled GDAL does not include the proprietary ERDAS ECW write SDK; will automatically use open-standard JPEG2000 Wavelet (.jp2), or choose Global Mapper Script (.gms) for .ecw.",
+                    : "Note: Bundled GDAL does not include the proprietary ERDAS ECW write SDK; will automatically use open-standard JPEG2000 Wavelet (.jp2).",
                 RasterCompressionFormat.Jp2Wavelet => "Uses GDAL JP2OpenJPEG wavelet compression (8-bit / 16-bit integer rasters).",
                 RasterCompressionFormat.CloudOptimizedGeoTiff => "Creates a tiled Cloud-Optimized GeoTIFF (COG) with internal overviews and DEFLATE compression.",
                 RasterCompressionFormat.GeoTiffDeflate => "Lossless tiled GeoTIFF with DEFLATE compression — works for all raster types including Float32 DEMs.",
                 RasterCompressionFormat.GeoTiffZstd => "High-speed lossless tiled GeoTIFF with ZSTD compression — ideal for large imagery and DEMs.",
                 RasterCompressionFormat.GeoTiffLzw => "Universal lossless tiled GeoTIFF with LZW compression.",
                 RasterCompressionFormat.GeoTiffJpeg => "Lossy JPEG-in-TIFF compression for 8-bit RGB/grayscale imagery.",
-                RasterCompressionFormat.GlobalMapperEcwScript => "Generates a Global Mapper (.gms) script & runner batch file to export native .ecw.",
                 _ => string.Empty
             };
         }
@@ -125,14 +130,12 @@ namespace GeoStudio.UI.Dialogs
             {
                 RasterCompressionFormat.Ecw => _ecwWriteSupported ? ".ecw" : (isFloatOrInt32 ? ".tif" : ".jp2"),
                 RasterCompressionFormat.Jp2Wavelet => ".jp2",
-                RasterCompressionFormat.GlobalMapperEcwScript => ".gms",
                 _ => ".tif"
             };
 
             string suffix = fmt switch
             {
                 RasterCompressionFormat.CloudOptimizedGeoTiff => "_cog.tif",
-                RasterCompressionFormat.GlobalMapperEcwScript => "_ecw_export.gms",
                 _ => $"_compressed{ext}"
             };
 
@@ -141,7 +144,6 @@ namespace GeoStudio.UI.Dialogs
             {
                 RasterCompressionFormat.Ecw when _ecwWriteSupported => "Enhanced Compression Wavelet (*.ecw)|*.ecw|All Files (*.*)|*.*",
                 RasterCompressionFormat.Ecw or RasterCompressionFormat.Jp2Wavelet => "JPEG2000 Wavelet (*.jp2)|*.jp2|All Files (*.*)|*.*",
-                RasterCompressionFormat.GlobalMapperEcwScript => "Global Mapper Script (*.gms)|*.gms|All Files (*.*)|*.*",
                 _ => "GeoTIFF (*.tif)|*.tif|All Files (*.*)|*.*"
             };
 
@@ -228,25 +230,17 @@ namespace GeoStudio.UI.Dialogs
                 if (result.Success)
                 {
                     ActionBar.Progress = 100;
-                    string ratioInfo = format != RasterCompressionFormat.GlobalMapperEcwScript && result.AchievedRatio > 0
+                    string ratioInfo = result.AchievedRatio > 0
                         ? $" ({FormatBytes(result.InputBytes)} → {FormatBytes(result.OutputBytes)}, {result.AchievedRatio:F1}:1)"
                         : string.Empty;
                     ActionBar.StatusText = $"✓ {result.Message}{ratioInfo}";
                     ActionBar.ActionText = "🗜 Compress Again";
 
                     if (ChkAddToMap.IsChecked == true &&
-                        format != RasterCompressionFormat.GlobalMapperEcwScript &&
                         File.Exists(result.OutputPath))
                     {
                         await _main.LoadRasterFile(result.OutputPath);
                         Activate();
-                    }
-                    else if (format == RasterCompressionFormat.GlobalMapperEcwScript)
-                    {
-                        MessageBox.Show(
-                            this,
-                            $"Global Mapper ECW export script created:\n{result.OutputPath}\n\nRun the companion _run.bat file or open the .gms script in Global Mapper.",
-                            "ECW Script Generated", MessageBoxButton.OK, MessageBoxImage.Information);
                     }
                 }
                 else

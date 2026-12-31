@@ -16,8 +16,7 @@ namespace GeoStudio.Raster
         GeoTiffLzw,
         GeoTiffZstd,
         GeoTiffJpeg,
-        CloudOptimizedGeoTiff,
-        GlobalMapperEcwScript
+        CloudOptimizedGeoTiff
     }
 
     public sealed class RasterInputSummary
@@ -55,7 +54,6 @@ namespace GeoStudio.Raster
         public long OutputBytes { get; set; }
         public double AchievedRatio => OutputBytes > 0 ? (double)InputBytes / OutputBytes : 0.0;
         public bool UsedFallback { get; set; }
-        public string? GeneratedGmsPath { get; set; }
     }
 
     public static class RasterCompressionService
@@ -177,36 +175,6 @@ namespace GeoStudio.Raster
             string outPath = options.OutputPath;
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
 
-            if (options.Format == RasterCompressionFormat.GlobalMapperEcwScript)
-            {
-                progress?.Report((30, "Generating Global Mapper ECW export script (.gms)..."));
-                string gmsPath = outPath.EndsWith(".gms", StringComparison.OrdinalIgnoreCase)
-                    ? outPath
-                    : Path.ChangeExtension(outPath, null) + "_ecw_export.gms";
-                string ecwBase = Path.ChangeExtension(gmsPath, null) ?? gmsPath;
-                if (ecwBase.EndsWith("_ecw_export", StringComparison.OrdinalIgnoreCase))
-                    ecwBase = ecwBase[..^"_ecw_export".Length];
-                string ecwTarget = ecwBase + "_compressed.ecw";
-
-                string createdGms = GenerateGlobalMapperEcwScript(
-                    options.InputPath,
-                    ecwTarget,
-                    gmsPath,
-                    options.TargetRatio,
-                    options.GenerateWorldFile);
-
-                progress?.Report((100, "Global Mapper ECW script generated."));
-                return new RasterCompressionResult
-                {
-                    Success = true,
-                    OutputPath = createdGms,
-                    GeneratedGmsPath = createdGms,
-                    InputBytes = inputBytes,
-                    OutputBytes = 0,
-                    Message = $"Generated Global Mapper ECW script: {Path.GetFileName(createdGms)}"
-                };
-            }
-
             progress?.Report((5, $"Opening {Path.GetFileName(options.InputPath)}..."));
             using var src = Gdal.Open(options.InputPath, Access.GA_ReadOnly);
             if (src == null)
@@ -226,7 +194,7 @@ namespace GeoStudio.Raster
                     return new RasterCompressionResult
                     {
                         Success = false,
-                        Message = "GDAL in this environment does not include the proprietary ERDAS ECW write SDK. Choose JPEG2000 (.jp2) Wavelet, Compressed GeoTIFF, or Global Mapper Script (.gms)."
+                        Message = "GDAL in this environment does not include the proprietary ERDAS ECW write SDK. Choose JPEG2000 (.jp2) Wavelet or Compressed GeoTIFF."
                     };
                 }
 
@@ -467,49 +435,6 @@ namespace GeoStudio.Raster
             }
 
             return args.ToArray();
-        }
-
-        public static string GenerateGlobalMapperEcwScript(
-            string inputRaster,
-            string outputEcwPath,
-            string? gmsOutputPath = null,
-            int targetRatio = 10,
-            bool genWorldFile = true)
-        {
-            string gmsPath = !string.IsNullOrWhiteSpace(gmsOutputPath)
-                ? gmsOutputPath
-                : (Path.ChangeExtension(outputEcwPath, null) ?? outputEcwPath) + "_ecw_export.gms";
-            string batPath = (Path.ChangeExtension(gmsPath, null) ?? gmsPath) + "_run.bat";
-
-            string absIn = Path.GetFullPath(inputRaster);
-            string absOut = Path.GetFullPath(outputEcwPath);
-            int ratio = Math.Clamp(targetRatio, 2, 100);
-
-            var gms = new StringBuilder()
-                .AppendLine("GLOBAL_MAPPER_SCRIPT VERSION=\"1.00\"")
-                .AppendLine("// GeoStudio Enhanced Compression Wavelet (ECW) Export Script")
-                .AppendLine("UNLOAD_ALL")
-                .AppendLine($"IMPORT FILENAME=\"{absIn}\"")
-                .AppendLine($"EXPORT_RASTER FILENAME=\"{absOut}\" \\")
-                .AppendLine("    TYPE=\"ECW\" \\")
-                .AppendLine($"    TARGET_COMPRESSION=\"{ratio}\" \\")
-                .AppendLine($"    GEN_WORLD_FILE={(genWorldFile ? "YES" : "NO")} \\")
-                .AppendLine("    GEN_PRJ_FILE=YES");
-
-            File.WriteAllText(gmsPath, gms.ToString(), Encoding.UTF8);
-
-            string gmExe = ProjectPaths.ExternalTools.GlobalMapperExe;
-            string bat = $@"@echo off
-if exist ""{gmExe}"" (
-    ""{gmExe}"" ""{Path.GetFullPath(gmsPath)}""
-) else (
-    echo Global Mapper 23 executable not found at default path.
-    echo Please run this script manually in Global Mapper: ""{Path.GetFullPath(gmsPath)}""
-)
-pause
-";
-            File.WriteAllText(batPath, bat, Encoding.UTF8);
-            return gmsPath;
         }
 
         private static void TryDelete(string path)

@@ -55,11 +55,6 @@ namespace GeoStudio.Config
                 $"{NominatimSearchBase}?q={Uri.EscapeDataString(query)}&format=json&limit={limit}";
         }
 
-        public static class ExternalTools
-        {
-            public static string GlobalMapperExe => Config.ExternalTools.GlobalMapperExe;
-        }
-
         public static class Python
         {
             public static string LocalVenvExe => Path.Combine(BaseDir, Config.Python.LocalVenvRelative);
@@ -138,7 +133,6 @@ namespace GeoStudio.Config
         {
             public HostsSection Hosts { get; set; } = new();
             public UrlsSection Urls { get; set; } = new();
-            public ExternalToolsSection ExternalTools { get; set; } = new();
             public PythonSection Python { get; set; } = new();
             public DirectoriesSection Directories { get; set; } = new();
         }
@@ -162,11 +156,6 @@ namespace GeoStudio.Config
             public string TilesBase { get; set; } = "http://tiles.geostudio.local";
             public string OsrmRoutingBase { get; set; } = "https://router.project-osrm.org/route/v1/driving";
             public string NominatimSearchBase { get; set; } = "https://nominatim.openstreetmap.org/search";
-        }
-
-        private sealed class ExternalToolsSection
-        {
-            public string GlobalMapperExe { get; set; } = @"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe";
         }
 
         private sealed class PythonSection

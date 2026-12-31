@@ -7,11 +7,7 @@ Reads from Config/paths.json with built-in defaults as fallback.
 import json
 import os
 
-_DEFAULTS = {
-    "externalTools": {
-        "globalMapperExe": r"C:\Program Files\GlobalMapper23.0_64bit\global_mapper.exe",
-    },
-}
+_DEFAULTS = {}
 
 
 def _find_paths_json() -> str | None:
@@ -47,5 +43,3 @@ def _load_config() -> dict:
 
 
 _CFG = _load_config()
-
-GLOBAL_MAPPER_EXE: str = _CFG["externalTools"]["globalMapperExe"]
