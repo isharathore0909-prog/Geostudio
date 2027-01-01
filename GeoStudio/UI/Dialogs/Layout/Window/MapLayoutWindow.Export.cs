@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -54,12 +56,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             };
             if (dlg.ShowDialog() != true) return;
 
-            var snapshotImg = await AttachWebViewSnapshotForRenderAsync(dpi);
+            var snapshots = await AttachWebViewSnapshotsForRenderAsync(dpi);
             try
             {
                 var rtb = RenderPaperToBitmap(dpi);
-                DetachWebViewSnapshot(snapshotImg);
-                snapshotImg = null;
+                DetachWebViewSnapshots(snapshots);
+                snapshots.Clear();
 
                 string fileName = dlg.FileName;
                 await Task.Run(() =>
@@ -78,7 +80,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 MessageBox.Show($"Layout exported at {dpiLabel}:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) { MessageBox.Show($"Export failed: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error); }
-            finally { DetachWebViewSnapshot(snapshotImg); }
+            finally { DetachWebViewSnapshots(snapshots); }
         }
 
         private async void BtnPrintPdf_Click(object sender, RoutedEventArgs e)
@@ -89,7 +91,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             Cursor = System.Windows.Input.Cursors.Wait;
 
             RenderTargetBitmap rtb;
-            var snapshotImg = await AttachWebViewSnapshotForRenderAsync(dpi);
+            var snapshots = await AttachWebViewSnapshotsForRenderAsync(dpi);
             try
             {
                 rtb = RenderPaperToBitmap(dpi);
@@ -103,7 +105,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
             finally
             {
-                DetachWebViewSnapshot(snapshotImg);
+                DetachWebViewSnapshots(snapshots);
                 Cursor = oldCursor;
                 if (sender is FrameworkElement feDone) feDone.IsEnabled = true;
             }
@@ -211,96 +213,6 @@ namespace GeoStudio.UI.Dialogs.Layout
             };
 
             printWin.ShowDialog();
-        }
-
-        private RenderTargetBitmap RenderPaperToBitmap(double dpi)
-        {
-            var oldSelVis = SelectionOverlayCanvas.Visibility;
-            SelectionOverlayCanvas.Visibility = Visibility.Collapsed;
-            try
-            {
-                double scale = dpi / 96.0;
-                var rtb = new RenderTargetBitmap(
-                    Math.Max(1, (int)Math.Round(PageWidthMm * MmToPx * scale)),
-                    Math.Max(1, (int)Math.Round(PageHeightMm * MmToPx * scale)),
-                    dpi, dpi, PixelFormats.Pbgra32);
-
-                var dv = new DrawingVisual();
-                using (var ctx = dv.RenderOpen())
-                    ctx.DrawRectangle(new VisualBrush(PaperHost), null, new Rect(0, 0, PaperHost.ActualWidth, PaperHost.ActualHeight));
-                rtb.Render(dv);
-                rtb.Freeze();
-                return rtb;
-            }
-            finally
-            {
-                SelectionOverlayCanvas.Visibility = oldSelVis;
-            }
-        }
-
-        private async Task<Image?> AttachWebViewSnapshotForRenderAsync(double dpi = 96.0)
-        {
-            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return null;
-
-            double scale = Math.Clamp(dpi / 96.0, 1.0, 3.5);
-            if (scale > 1.05 && _mapInnerGrid != null)
-            {
-                try
-                {
-                    string raw = await _mapWebView.CoreWebView2.ExecuteScriptAsync(
-                        $"window.captureHighResMapDataUrl ? window.captureHighResMapDataUrl({scale.ToString("0.###", CultureInfo.InvariantCulture)}) : null");
-                    string? dataUrl = System.Text.Json.JsonSerializer.Deserialize<string?>(raw);
-                    if (!string.IsNullOrEmpty(dataUrl) && dataUrl.StartsWith("data:image/png;base64,", StringComparison.Ordinal))
-                    {
-                        byte[] bytes = Convert.FromBase64String(dataUrl["data:image/png;base64,".Length..]);
-                        using var msHigh = new MemoryStream(bytes);
-                        var bmpHigh = new BitmapImage();
-                        bmpHigh.BeginInit();
-                        bmpHigh.CacheOption = BitmapCacheOption.OnLoad;
-                        bmpHigh.StreamSource = msHigh;
-                        bmpHigh.EndInit();
-                        bmpHigh.Freeze();
-
-                        var hiImg = new Image { Source = bmpHigh, Stretch = Stretch.Fill };
-                        RenderOptions.SetBitmapScalingMode(hiImg, BitmapScalingMode.HighQuality);
-                        _mapInnerGrid.Children.Insert(_mapInnerGrid.Children.Count, hiImg);
-                        _mapWebView.Visibility = Visibility.Hidden;
-                        PaperHost.UpdateLayout();
-                        return hiImg;
-                    }
-                }
-                catch { }
-            }
-
-            if (!_isMapActivated)
-            {
-                if (_mapSnapshotImage?.Source == null)
-                {
-                    await CaptureMapSnapshotAsync();
-                    PaperHost.UpdateLayout();
-                }
-                return null;
-            }
-
-            if (_mapWebView.Parent is not Grid hostGrid) return null;
-            using var ms = new MemoryStream();
-            await _mapWebView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms);
-            ms.Position = 0;
-
-            var bmp = new BitmapImage();
-            bmp.BeginInit(); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.StreamSource = ms; bmp.EndInit();
-            var img = new Image { Source = bmp, Stretch = Stretch.Fill };
-            hostGrid.Children.Insert(Math.Max(0, hostGrid.Children.IndexOf(_mapWebView)), img);
-            _mapWebView.Visibility = Visibility.Hidden;
-            PaperHost.UpdateLayout();
-            return img;
-        }
-
-        private void DetachWebViewSnapshot(Image? snapshotImg)
-        {
-            if (_mapWebView != null)
-                _mapWebView.Visibility = _isMapActivated ? Visibility.Visible : Visibility.Hidden;
-            if (snapshotImg?.Parent is Panel p) p.Children.Remove(snapshotImg);
         }
     }
 }

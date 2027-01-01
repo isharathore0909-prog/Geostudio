@@ -513,6 +513,22 @@
         }
         webGlDatasets.delete(id);
       }
+    },
+    clearAll: () => {
+      for (const d of webGlDatasets.values()) {
+        if (gl) {
+          if (d.polyVbo) gl.deleteBuffer(d.polyVbo);
+          if (d.lineVbo) gl.deleteBuffer(d.lineVbo);
+        }
+      }
+      webGlDatasets.clear();
+      if (gl) {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      if (paneCtx && paneCanvas) {
+        paneCtx.clearRect(0, 0, paneCanvas.width, paneCanvas.height);
+      }
     }
   };
 })();

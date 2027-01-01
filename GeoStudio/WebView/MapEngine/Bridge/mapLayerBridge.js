@@ -60,7 +60,21 @@ function handleClearAllLayers() {
   clearTimeout(rasterDebounceTimer);
   if (hiresRasterLayer) { hiresRasterLayer.setVisible(false); hiresRasterLayer.setSource(null); }
   rasterSource.clear();
-  map.getLayers().getArray().filter(l => (l.get('id') || '').startsWith('raster_img_')).forEach(l => map.removeLayer(l));
+  if (window.GeoStudioWebGLVector && typeof window.GeoStudioWebGLVector.clearAll === 'function') {
+    window.GeoStudioWebGLVector.clearAll();
+  }
+  const keepLayers = new Set([
+    typeof cartoLayer !== 'undefined' ? cartoLayer : null,
+    typeof satelliteLayer !== 'undefined' ? satelliteLayer : null,
+    typeof rasterLayer !== 'undefined' ? rasterLayer : null,
+    typeof hiresRasterLayer !== 'undefined' ? hiresRasterLayer : null,
+    typeof vectorLayer !== 'undefined' ? vectorLayer : null,
+    typeof measureLayer !== 'undefined' ? measureLayer : null,
+    typeof pointCloudOlLayer !== 'undefined' ? pointCloudOlLayer : null
+  ].filter(Boolean));
+  map.getLayers().getArray().slice().forEach(l => {
+    if (!keepLayers.has(l)) map.removeLayer(l);
+  });
   vectorSource.clear();
   measureSource.clear();
   document.querySelectorAll('.ol-tooltip-static').forEach(el => el.remove());

@@ -32,6 +32,7 @@
                                 <ComboBoxItem Content="A3 Survey / Engineering"/>
                                 <ComboBoxItem Content="Portrait Report"/>
                                 <ComboBoxItem Content="Clean Map + Legend"/>
+                                <ComboBoxItem Content="Main + Inset Overview"/>
                             </ComboBox>
                             <ComboBox x:Name="CmbPageSize" Width="76" FontSize="11.5" Margin="0,0,4,0" SelectionChanged="CmbPageSize_SelectionChanged"/>
                             <ComboBox x:Name="CmbOrientation" Width="92" FontSize="11.5" Margin="0,0,4,0" SelectionChanged="CmbOrientation_SelectionChanged">
@@ -66,6 +67,7 @@
                 <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="0,0,10,0" Margin="0,0,10,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
+                            <Button Content="+ Map Frame" Style="{StaticResource RibbonBtn}" Click="BtnAddMapFrame_Click" ToolTip="Add another Map Frame (e.g. inset / overview / layer map)"/>
                             <Button Content="+ Text" Style="{StaticResource RibbonBtn}" Click="BtnAddText_Click"/>
                             <Button Content="+ Legend" Style="{StaticResource RibbonBtn}" Click="BtnAddLegend_Click"/>
                             <Button Content="+ Scale Bar" Style="{StaticResource RibbonBtn}" Click="BtnAddScaleBar_Click"/>
@@ -191,6 +193,8 @@
                 ElementVisualChanged="PropsPanel_ElementVisualChanged"
                 ElementGeometryChanged="PropsPanel_ElementGeometryChanged"
                 MapGridChanged="PropsPanel_MapGridChanged"
+                MapFrameLayersChanged="PropsPanel_MapFrameLayersChanged"
+                MapFrameExtentChanged="PropsPanel_MapFrameExtentChanged"
                 LegendUngroupRequested="PropsPanel_LegendUngroupRequested"/>
         </Grid>
 

@@ -369,11 +369,15 @@ if (window.IS_MULTI_VIEWER_CHILD) {
 
   if (IS_LAYOUT_MODE) {
     let layoutRenderTimer = null;
+    let suppressLayoutRenderComplete = false;
     map.on('rendercomplete', () => {
+      if (suppressLayoutRenderComplete) return;
       if (layoutRenderTimer) clearTimeout(layoutRenderTimer);
       layoutRenderTimer = setTimeout(() => {
-        postToHost({ action: 'layoutRenderComplete' });
-      }, 30);
+        if (!suppressLayoutRenderComplete) {
+          postToHost({ action: 'layoutRenderComplete' });
+        }
+      }, 60);
     });
 
     window.captureHighResMapDataUrl = function (scale) {
@@ -381,8 +385,13 @@ if (window.IS_MULTI_VIEWER_CHILD) {
       const size = map.getSize();
       if (!size || size[0] <= 0 || size[1] <= 0) return null;
       const origRatio = map.pixelRatio_;
+      const needsRescale = s > 1.05;
+      suppressLayoutRenderComplete = true;
       try {
-        map.pixelRatio_ = s;
+        map.updateSize();
+        if (needsRescale) {
+          map.pixelRatio_ = s;
+        }
         map.renderSync();
 
         const outCanvas = document.createElement('canvas');
@@ -411,12 +420,15 @@ if (window.IS_MULTI_VIEWER_CHILD) {
           ctx.restore();
           drawn++;
         }
-        return drawn > 0 ? outCanvas.toDataURL('image/png') : null;
+        return outCanvas.toDataURL('image/png');
       } catch (e) {
         return null;
       } finally {
-        map.pixelRatio_ = origRatio;
-        map.renderSync();
+        if (needsRescale) {
+          map.pixelRatio_ = origRatio;
+          map.renderSync();
+        }
+        setTimeout(() => { suppressLayoutRenderComplete = false; }, 100);
       }
     };
   }

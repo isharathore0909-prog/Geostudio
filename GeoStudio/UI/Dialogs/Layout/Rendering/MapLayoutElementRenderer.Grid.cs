@@ -37,7 +37,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
                 // Safety cap: prevent UI freeze if user types a tiny interval on a huge extent
                 double maxSpan = Math.Max(lonMax - lonMin, latMax - latMin);
-                while (maxSpan / step > 60.0) step *= 2.0;
+                while (maxSpan / step > 18.0) step *= 2.0;
 
                 double startLon = Math.Ceiling(lonMin / step) * step;
                 for (double lon = startLon; lon <= lonMax + 1e-9; lon += step)
@@ -62,7 +62,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 double step = model.GridInterval > 0 ? model.GridInterval : 1000.0;
 
                 double maxSpan = Math.Max(xMax - xMin, yMax - yMin);
-                while (maxSpan / step > 60.0) step *= 2.0;
+                while (maxSpan / step > 18.0) step *= 2.0;
 
                 string mUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
                 double startX = Math.Ceiling(xMin / step) * step;

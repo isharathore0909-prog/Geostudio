@@ -17,41 +17,68 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void BtnExitMapActivation_Click(object sender, RoutedEventArgs e) => SetMapActivated(false);
 
-        private async void SetMapActivated(bool active)
+        private async void SetMapActivated(bool active, LayoutElementModel? targetMapFrame = null)
         {
-            var mapFrame = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
-            if (active && mapFrame?.LockMapExtent == true)
-            {
-                _isUpdatingUi = true;
-                TglActivateMap.IsChecked = false;
-                _isUpdatingUi = false;
-                TxtStatusScale.Text = "Map Extent Locked (unlock in Properties to pan/zoom)";
-                return;
-            }
-
-            _isMapActivated = active;
-            _isUpdatingUi = true;
-            TglActivateMap.IsChecked = active;
-            _isUpdatingUi = false;
-
-            BannerActivated.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-            if (_mapOverlayCatcher != null)
-                _mapOverlayCatcher.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
-
             if (active)
             {
-                if (_mapWebView != null) _mapWebView.Visibility = Visibility.Visible;
-                if (_mapSnapshotImage != null) _mapSnapshotImage.Visibility = Visibility.Collapsed;
+                var mapFrame = targetMapFrame ?? GetActiveOrSelectedMapFrame();
+                var state = GetMapFrameState(mapFrame);
+                if (mapFrame == null || state == null) return;
+
+                if (mapFrame.LockMapExtent)
+                {
+                    _isUpdatingUi = true;
+                    TglActivateMap.IsChecked = false;
+                    _isUpdatingUi = false;
+                    TxtStatusScale.Text = $"{mapFrame.Name}: Extent Locked (unlock in Properties to pan/zoom)";
+                    return;
+                }
+
+                if (_activatedMapFrameId != null && _activatedMapFrameId != mapFrame.Id)
+                {
+                    var prevState = _mapFrames.TryGetValue(_activatedMapFrameId, out var ps) ? ps : null;
+                    _activatedMapFrameId = null;
+                    if (prevState != null)
+                    {
+                        if (prevState.OverlayCatcher != null) prevState.OverlayCatcher.Visibility = Visibility.Visible;
+                        await CaptureMapSnapshotAsync(prevState);
+                        if (prevState.SnapshotImage != null) prevState.SnapshotImage.Visibility = Visibility.Visible;
+                        if (prevState.WebView != null) prevState.WebView.Visibility = Visibility.Hidden;
+                    }
+                }
+
+                _activatedMapFrameId = mapFrame.Id;
+                _isUpdatingUi = true;
+                TglActivateMap.IsChecked = true;
+                _isUpdatingUi = false;
+
+                BannerActivated.Visibility = Visibility.Visible;
+                if (state.OverlayCatcher != null) state.OverlayCatcher.Visibility = Visibility.Collapsed;
+                if (state.WebView != null) state.WebView.Visibility = Visibility.Visible;
+                if (state.SnapshotImage != null) state.SnapshotImage.Visibility = Visibility.Collapsed;
                 UpdateSelectionOverlay();
+                RefreshDynamicElements();
             }
             else
             {
+                string? prevId = _activatedMapFrameId;
+                _activatedMapFrameId = null;
+                _isUpdatingUi = true;
+                TglActivateMap.IsChecked = false;
+                _isUpdatingUi = false;
+
+                BannerActivated.Visibility = Visibility.Collapsed;
                 UpdateSelectionOverlay();
-                await CaptureMapSnapshotAsync();
-                if (!_isMapActivated)
+
+                if (prevId != null && _mapFrames.TryGetValue(prevId, out var state))
                 {
-                    if (_mapSnapshotImage != null) _mapSnapshotImage.Visibility = Visibility.Visible;
-                    if (_mapWebView != null) _mapWebView.Visibility = Visibility.Hidden;
+                    if (state.OverlayCatcher != null) state.OverlayCatcher.Visibility = Visibility.Visible;
+                    await CaptureMapSnapshotAsync(state);
+                    if (_activatedMapFrameId != prevId)
+                    {
+                        if (state.SnapshotImage != null) state.SnapshotImage.Visibility = Visibility.Visible;
+                        if (state.WebView != null) state.WebView.Visibility = Visibility.Hidden;
+                    }
                 }
             }
         }
@@ -73,7 +100,8 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 if (text == "Scale...")
                 {
-                    UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                    var (_, res) = GetMapCamera(GetActiveOrSelectedMapFrame());
+                    UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(res));
                     return;
                 }
                 ApplyMapScaleText(text);
@@ -89,7 +117,8 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
             else if (e.Key == System.Windows.Input.Key.Escape)
             {
-                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                var (_, res) = GetMapCamera(GetActiveOrSelectedMapFrame());
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(res));
                 e.Handled = true;
             }
         }
@@ -102,13 +131,14 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void ApplyMapScaleText(string? rawText)
         {
-            if (!_isMapWebViewReady || _mapWebView?.CoreWebView2 == null) return;
+            var mapFrame = GetActiveOrSelectedMapFrame();
+            var state = GetMapFrameState(mapFrame);
+            if (mapFrame == null || state == null || !state.IsWebViewReady || state.WebView?.CoreWebView2 == null) return;
 
-            var mapFrame = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
-            if (mapFrame?.LockMapExtent == true)
+            if (mapFrame.LockMapExtent)
             {
-                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
-                TxtStatusScale.Text = "Map Extent Locked (unlock in Properties to pan/zoom)";
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(state.Resolution));
+                TxtStatusScale.Text = $"{mapFrame.Name}: Extent Locked (unlock in Properties to pan/zoom)";
                 return;
             }
 
@@ -120,18 +150,49 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (!double.TryParse(cleaned, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double denom) ||
                 denom < 1.0 || denom > 1_000_000_000.0)
             {
-                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(_mapResolution));
+                UpdateScaleComboText(MapLayoutElementRenderer.ComputeScaleDenominator(state.Resolution));
                 return;
             }
 
-            _mapCenter ??= _mainWindow.GetLastCameraState().Center;
-            if (_mapCenter == null) return;
+            state.Center ??= _defaultMapCenter ?? _mainWindow.GetLastCameraState().Center;
+            if (state.Center == null) return;
 
             double res = denom * 0.0254 / 96.0;
-            _mapResolution = res;
-            _mapWebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "syncCamera", center = _mapCenter, resolution = res }));
+            state.Resolution = res;
+            state.WebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { action = "syncCamera", center = state.Center, resolution = res }));
             RefreshDynamicElements();
-            if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(400);
+            RefreshAllExtentIndicators();
+            if (_activatedMapFrameId != mapFrame.Id) _ = ScheduleMapSnapshotCaptureAsync(state, 400);
+        }
+
+        private void BtnAddMapFrame_Click(object sender, RoutedEventArgs e)
+        {
+            int count = Elements.Count(el => el.Kind == LayoutItemKind.MapFrame);
+            double w = Math.Round(Math.Clamp(PageWidthMm * 0.28, 52.0, 96.0), 1);
+            double h = Math.Round(Math.Clamp(PageHeightMm * 0.30, 44.0, 84.0), 1);
+            double offset = (count % 4) * 6.0;
+            double x = Math.Max(MarginMm, PageWidthMm - MarginMm - w - 4 - offset);
+            double y = Math.Min(PageHeightMm - MarginMm - h, MarginMm + 18 + offset);
+
+            var primary = GetPrimaryMapFrame();
+            var model = new LayoutElementModel
+            {
+                Kind = LayoutItemKind.MapFrame,
+                Name = $"Map Frame {count + 1}",
+                XMm = x,
+                YMm = y,
+                WidthMm = w,
+                HeightMm = h,
+                BorderHex = "#334155",
+                BorderThickness = 1.0,
+                GridStyle = MapGridStyle.Graticule,
+                ShowGridLabels = true,
+                ShowGridLines = false,
+                GridFontSize = 7.0,
+                SyncLayersFromMainMap = true,
+                ExtentTargetMapFrameId = primary?.Id
+            };
+            AddAndSelect(model);
         }
 
         private void BtnAddText_Click(object sender, RoutedEventArgs e) => AddAndSelect(new LayoutElementModel
@@ -194,148 +255,37 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void BtnDeleteSelected_Click(object sender, RoutedEventArgs e)
         {
-            var toDelete = _selectedElements.Where(el => el.Kind != LayoutItemKind.MapFrame).ToList();
+            int mapCount = Elements.Count(el => el.Kind == LayoutItemKind.MapFrame);
+            var toDelete = new System.Collections.Generic.List<LayoutElementModel>();
+            foreach (var el in _selectedElements)
+            {
+                if (el.Kind == LayoutItemKind.MapFrame)
+                {
+                    if (mapCount > 1)
+                    {
+                        toDelete.Add(el);
+                        mapCount--;
+                    }
+                }
+                else
+                {
+                    toDelete.Add(el);
+                }
+            }
             if (toDelete.Count == 0) return;
             foreach (var el in toDelete)
+            {
+                if (el.Kind == LayoutItemKind.MapFrame)
+                {
+                    if (_activatedMapFrameId == el.Id) SetMapActivated(false);
+                    DisposeMapFrame(el.Id);
+                }
                 Elements.Remove(el);
+            }
             _selectedElement = null;
             _selectedElements.Clear();
             RebuildPageCanvas();
             SelectElement(null);
-        }
-
-        private void BtnGroupSelected_Click(object sender, RoutedEventArgs e)
-        {
-            var items = _selectedElements
-                .Where(el => el.Kind != LayoutItemKind.MapFrame)
-                .OrderBy(el => Elements.IndexOf(el))
-                .ToList();
-            if (items.Count < 2)
-            {
-                TxtStatusScale.Text = "Select 2 or more elements (Ctrl+Click) to group";
-                return;
-            }
-
-            double minX = items.Min(i => i.XMm);
-            double minY = items.Min(i => i.YMm);
-            double maxX = items.Max(i => i.XMm + i.WidthMm);
-            double maxY = items.Max(i => i.YMm + i.HeightMm);
-
-            var group = new LayoutElementModel
-            {
-                Kind = LayoutItemKind.Group,
-                Name = $"Group ({items.Count} items)",
-                XMm = minX,
-                YMm = minY,
-                WidthMm = Math.Max(5.0, maxX - minX),
-                HeightMm = Math.Max(2.0, maxY - minY)
-            };
-
-            int insertIdx = items.Select(i => Elements.IndexOf(i)).Where(idx => idx >= 0).DefaultIfEmpty(Elements.Count).Min();
-            foreach (var item in items)
-            {
-                Elements.Remove(item);
-                group.ChildElements.Add(item);
-            }
-
-            Elements.Insert(Math.Clamp(insertIdx, 0, Elements.Count), group);
-            RebuildPageCanvas();
-            SelectElement(group);
-        }
-
-        private void BtnUngroupSelected_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selectedElement == null) return;
-            if (_selectedElement.Kind == LayoutItemKind.Legend)
-            {
-                UngroupLegendToGraphics(_selectedElement);
-            }
-            else if (_selectedElement.Kind == LayoutItemKind.Group)
-            {
-                UngroupGroupElement(_selectedElement);
-            }
-        }
-
-        private void UngroupLegendToGraphics(LayoutElementModel legend)
-        {
-            var graphics = MapLayoutElementRenderer.ConvertLegendToGraphics(legend, _mainWindow.Layers);
-            if (graphics.Count == 0) return;
-
-            int idx = Elements.IndexOf(legend);
-            if (idx < 0) idx = Elements.Count;
-            Elements.Remove(legend);
-
-            for (int i = 0; i < graphics.Count; i++)
-                Elements.Insert(Math.Clamp(idx + i, 0, Elements.Count), graphics[i]);
-
-            RebuildPageCanvas();
-            _selectedElements.Clear();
-            _selectedElements.AddRange(graphics);
-            _selectedElement = graphics.FirstOrDefault();
-            SyncContentsSelection();
-            UpdateSelectionOverlay();
-            PopulatePropertyPanel();
-        }
-
-        private void UngroupGroupElement(LayoutElementModel group)
-        {
-            if (group.ChildElements.Count == 0) return;
-
-            double origMinX = group.ChildElements.Min(c => c.XMm);
-            double origMinY = group.ChildElements.Min(c => c.YMm);
-            double origMaxX = group.ChildElements.Max(c => c.XMm + c.WidthMm);
-            double origMaxY = group.ChildElements.Max(c => c.YMm + c.HeightMm);
-            double origW = Math.Max(0.1, origMaxX - origMinX);
-            double origH = Math.Max(0.1, origMaxY - origMinY);
-            double sx = group.WidthMm / origW;
-            double sy = group.HeightMm / origH;
-
-            int idx = Elements.IndexOf(group);
-            if (idx < 0) idx = Elements.Count;
-            Elements.Remove(group);
-
-            var ungrouped = new System.Collections.Generic.List<LayoutElementModel>();
-            for (int i = 0; i < group.ChildElements.Count; i++)
-            {
-                var child = group.ChildElements[i];
-                child.XMm = group.XMm + (child.XMm - origMinX) * sx;
-                child.YMm = group.YMm + (child.YMm - origMinY) * sy;
-                child.WidthMm = Math.Max(2.0, child.WidthMm * sx);
-                child.HeightMm = Math.Max(1.5, child.HeightMm * sy);
-                Elements.Insert(Math.Clamp(idx + i, 0, Elements.Count), child);
-                ungrouped.Add(child);
-            }
-
-            RebuildPageCanvas();
-            _selectedElements.Clear();
-            _selectedElements.AddRange(ungrouped);
-            _selectedElement = ungrouped.FirstOrDefault();
-            SyncContentsSelection();
-            UpdateSelectionOverlay();
-            PopulatePropertyPanel();
-        }
-
-        private void LstContents_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isUpdatingUi) return;
-            _selectedElements.Clear();
-            foreach (var item in LstContents.SelectedItems)
-            {
-                if (item is LayoutElementModel m)
-                    _selectedElements.Add(m);
-            }
-            _selectedElement = LstContents.SelectedItem as LayoutElementModel ?? _selectedElements.LastOrDefault();
-            UpdateSelectionOverlay();
-            PopulatePropertyPanel();
-        }
-
-        private void ElementVisibility_Changed(object sender, RoutedEventArgs e)
-        {
-            if (sender is CheckBox cb && cb.DataContext is LayoutElementModel model && _elementContainers.TryGetValue(model.Id, out var fe))
-            {
-                fe.Visibility = model.IsVisible ? Visibility.Visible : Visibility.Collapsed;
-                UpdateSelectionOverlay();
-            }
         }
     }
 }

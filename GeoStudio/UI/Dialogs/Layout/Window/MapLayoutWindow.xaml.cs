@@ -22,23 +22,32 @@ namespace GeoStudio.UI.Dialogs.Layout
         private string _currentTemplateName = "A4 Landscape Classic";
         private double _canvasZoom = 0.85;
         private bool _isUpdatingUi = false;
-        private bool _isMapActivated = false;
+        private string? _activatedMapFrameId;
+        private bool IsAnyMapActivated => _activatedMapFrameId != null;
 
         private LayoutElementModel? _selectedElement;
         private readonly List<LayoutElementModel> _selectedElements = new();
         private readonly Dictionary<string, FrameworkElement> _elementContainers = new();
 
-        // Live WebView2 Map Frame state
-        private WebView2? _mapWebView;
-        private System.Windows.Controls.Image? _mapSnapshotImage;
-        private Canvas? _mapGridOverlay;
-        private Grid? _mapInnerGrid;
-        private Border? _mapOverlayCatcher;
-        private Grid? _mapFrameContainer;
-        private bool _isMapWebViewReady = false;
-        private int _snapshotVersion = 0;
-        private double[]? _mapCenter;
-        private double? _mapResolution;
+        private sealed class MapFrameState
+        {
+            public required string ElementId { get; init; }
+            public WebView2? WebView { get; set; }
+            public System.Windows.Controls.Image? SnapshotImage { get; set; }
+            public Canvas? GridOverlay { get; set; }
+            public Canvas? ExtentOverlay { get; set; }
+            public Grid? InnerGrid { get; set; }
+            public Border? OverlayCatcher { get; set; }
+            public Grid? FrameContainer { get; set; }
+            public bool IsWebViewReady { get; set; }
+            public int SnapshotVersion { get; set; }
+            public double[]? Center { get; set; }
+            public double? Resolution { get; set; }
+        }
+
+        private readonly Dictionary<string, MapFrameState> _mapFrames = new();
+        private double[]? _defaultMapCenter;
+        private double? _defaultMapResolution;
         private string? _mapCrs;
 
         // Drag / Resize state
@@ -66,15 +75,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void MapLayoutWindow_Closed(object? sender, EventArgs e)
         {
-            if (_mapWebView != null)
-            {
-                if (_mapWebView.CoreWebView2 != null)
-                {
-                    _mapWebView.CoreWebView2.WebMessageReceived -= MapWebView_WebMessageReceived;
-                }
-                _mapWebView.Dispose();
-                _mapWebView = null;
-            }
+            DisposeAllMapFrames();
 
             if (_mainWindow.IsLoaded)
             {
@@ -82,11 +83,56 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
         }
 
+        private void DisposeAllMapFrames()
+        {
+            foreach (var id in _mapFrames.Keys.ToList())
+                DisposeMapFrame(id);
+        }
+
+        private void DisposeMapFrame(string elementId)
+        {
+            if (!_mapFrames.TryGetValue(elementId, out var state)) return;
+            if (state.WebView != null)
+            {
+                if (state.WebView.CoreWebView2 != null)
+                    state.WebView.CoreWebView2.WebMessageReceived -= MapWebView_WebMessageReceived;
+                if (state.WebView.Parent is Panel p)
+                    p.Children.Remove(state.WebView);
+                state.WebView.Dispose();
+                state.WebView = null;
+            }
+            _mapFrames.Remove(elementId);
+        }
+
+        private LayoutElementModel? GetPrimaryMapFrame()
+            => Elements.FirstOrDefault(e => e.Kind == LayoutItemKind.MapFrame);
+
+        private LayoutElementModel? GetActiveOrSelectedMapFrame()
+        {
+            if (_activatedMapFrameId != null)
+            {
+                var active = Elements.FirstOrDefault(e => e.Id == _activatedMapFrameId && e.Kind == LayoutItemKind.MapFrame);
+                if (active != null) return active;
+            }
+            if (_selectedElement?.Kind == LayoutItemKind.MapFrame)
+                return _selectedElement;
+            return GetPrimaryMapFrame();
+        }
+
+        private MapFrameState? GetMapFrameState(LayoutElementModel? model)
+            => model != null && _mapFrames.TryGetValue(model.Id, out var s) ? s : null;
+
+        private (double[]? Center, double? Resolution) GetMapCamera(LayoutElementModel? model)
+        {
+            var state = GetMapFrameState(model);
+            return (state?.Center ?? _defaultMapCenter, state?.Resolution ?? _defaultMapResolution);
+        }
+
         private void MapLayoutWindow_Loaded(object sender, RoutedEventArgs e)
         {
             var cam = _mainWindow.GetLastCameraState();
-            _mapCenter = cam.Center;
-            _mapResolution = cam.Resolution;
+            _defaultMapCenter = cam.Center;
+            _defaultMapResolution = cam.Resolution;
             _mapCrs = _mainWindow.GetActiveProjectCrsDisplay();
 
             ApplyTemplate("A4 Landscape Classic");
@@ -95,12 +141,12 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void MapLayoutWindow_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Escape && _isMapActivated)
+            if (e.Key == Key.Escape && IsAnyMapActivated)
             {
                 SetMapActivated(false);
                 e.Handled = true;
             }
-            else if (e.Key == Key.Delete && _selectedElement != null && !_isMapActivated &&
+            else if (e.Key == Key.Delete && _selectedElement != null && !IsAnyMapActivated &&
                      Keyboard.FocusedElement is not TextBox)
             {
                 BtnDeleteSelected_Click(this, new RoutedEventArgs());
@@ -126,24 +172,29 @@ namespace GeoStudio.UI.Dialogs.Layout
         public void SyncFromMainMap()
         {
             _mapCrs = _mainWindow.GetActiveProjectCrsDisplay();
+            var cam = _mainWindow.GetLastCameraState();
+            if (cam.Center != null) _defaultMapCenter = cam.Center;
+            if (cam.Resolution.HasValue) _defaultMapResolution = cam.Resolution;
 
-            var mapFrame = Elements.FirstOrDefault(e => e.Kind == LayoutItemKind.MapFrame);
-            if (mapFrame?.LockMapExtent == true)
+            foreach (var mapFrame in Elements.Where(e => e.Kind == LayoutItemKind.MapFrame))
             {
-                // Keep locked extent, but still sync layers/symbology and refresh legend/dynamic text
-                ReplayMapLayersOnly();
-                RefreshDynamicElements();
-                _ = ScheduleMapSnapshotCaptureAsync(350);
-                return;
+                var state = GetMapFrameState(mapFrame);
+                if (state == null) continue;
+
+                if (mapFrame.LockMapExtent)
+                {
+                    ReplayMapLayersOnly(mapFrame, state);
+                }
+                else
+                {
+                    if (cam.Center != null) state.Center = cam.Center;
+                    if (cam.Resolution.HasValue) state.Resolution = cam.Resolution;
+                    ReplayMapLayersAndCamera(mapFrame, state);
+                }
+                _ = ScheduleMapSnapshotCaptureAsync(state, 350);
             }
 
-            var cam = _mainWindow.GetLastCameraState();
-            if (cam.Center != null) _mapCenter = cam.Center;
-            if (cam.Resolution.HasValue) _mapResolution = cam.Resolution;
-
-            ReplayMapLayersAndCamera();
             RefreshDynamicElements();
-            _ = ScheduleMapSnapshotCaptureAsync(350);
         }
 
         private double PageWidthMm => _isLandscape ? Math.Max(_pagePreset.WidthMm, _pagePreset.HeightMm) : Math.Min(_pagePreset.WidthMm, _pagePreset.HeightMm);
@@ -184,7 +235,7 @@ namespace GeoStudio.UI.Dialogs.Layout
                 _isLandscape = false;
                 CmbOrientation.SelectedIndex = 1;
             }
-            else if (templateName == "A4 Landscape Classic" || templateName == "Clean Map + Legend")
+            else if (templateName == "A4 Landscape Classic" || templateName == "Clean Map + Legend" || templateName == "Main + Inset Overview")
             {
                 _pagePreset = PagePreset.All.First(p => p.Name == "A4");
                 CmbPageSize.SelectedItem = "A4";
@@ -193,6 +244,8 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
             _isUpdatingUi = false;
 
+            SetMapActivated(false);
+            DisposeAllMapFrames();
             UpdatePageGeometry();
             Elements.Clear();
             foreach (var el in LayoutTemplateFactory.CreateTemplate(templateName, PageWidthMm, PageHeightMm))

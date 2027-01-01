@@ -12,12 +12,13 @@ namespace GeoStudio.UI.Dialogs.Layout
     {
         private void MapOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            var mapModel = Elements.FirstOrDefault(x => x.Kind == LayoutItemKind.MapFrame);
+            var mapModel = (sender as FrameworkElement)?.Tag as LayoutElementModel
+                           ?? GetPrimaryMapFrame();
             if (mapModel == null) return;
 
             if (e.ClickCount >= 2)
             {
-                SetMapActivated(true);
+                SetMapActivated(true, mapModel);
                 e.Handled = true;
                 return;
             }
@@ -27,7 +28,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private void Element_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (_isMapActivated) return;
+            if (IsAnyMapActivated) return;
             if (sender is FrameworkElement fe && fe.Tag is LayoutElementModel model)
             {
                 StartElementDrag(model, e);
@@ -159,7 +160,7 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (_elementContainers.TryGetValue(_selectedElement.Id, out var fe))
                 PositionVisual(fe, _selectedElement);
             UpdateSelectionOverlay();
-            PopulatePropertyPanel();
+            PropsPanel.UpdateGeometryFields(_selectedElement);
         }
 
         private void PageCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -174,7 +175,10 @@ namespace GeoStudio.UI.Dialogs.Layout
             if (_selectedElement?.Kind == LayoutItemKind.MapFrame && wasResize)
             {
                 RefreshMapGridOverlay(_selectedElement);
-                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+                RefreshAllExtentIndicators();
+                var state = GetMapFrameState(_selectedElement);
+                if (state != null && _activatedMapFrameId != _selectedElement.Id)
+                    _ = ScheduleMapSnapshotCaptureAsync(state, 300);
             }
             else if (_selectedElement != null && wasResize &&
                      _selectedElement.Kind is LayoutItemKind.ScaleBar or LayoutItemKind.Legend or LayoutItemKind.Group)
@@ -234,6 +238,13 @@ namespace GeoStudio.UI.Dialogs.Layout
             SyncContentsSelection();
             UpdateSelectionOverlay();
             PopulatePropertyPanel();
+            if (model?.Kind == LayoutItemKind.MapFrame)
+            {
+                var (_, res) = GetMapCamera(model);
+                double scaleDenom = MapLayoutElementRenderer.ComputeScaleDenominator(res);
+                TxtStatusScale.Text = scaleDenom > 0 ? $"Map Scale: 1:{scaleDenom:N0}" : "Map Scale: Auto";
+                UpdateScaleComboText(scaleDenom);
+            }
         }
 
         private void ToggleElementSelection(LayoutElementModel model)
@@ -251,83 +262,6 @@ namespace GeoStudio.UI.Dialogs.Layout
             SyncContentsSelection();
             UpdateSelectionOverlay();
             PopulatePropertyPanel();
-        }
-
-        private void SyncContentsSelection()
-        {
-            _isUpdatingUi = true;
-            LstContents.SelectedItems.Clear();
-            foreach (var sel in _selectedElements)
-                LstContents.SelectedItems.Add(sel);
-            _isUpdatingUi = false;
-        }
-
-        private void UpdateSelectionOverlay()
-        {
-            SelectionOverlayCanvas.Children.Clear();
-            var visibleSelected = _selectedElements.Where(e => e.IsVisible).ToList();
-            if (visibleSelected.Count == 0 || _isMapActivated)
-            {
-                SelectionOverlayCanvas.IsHitTestVisible = false;
-                return;
-            }
-
-            SelectionOverlayCanvas.IsHitTestVisible = true;
-            foreach (var sel in visibleSelected)
-            {
-                double sx = sel.XMm * MmToPx;
-                double sy = sel.YMm * MmToPx;
-                double sw = sel.WidthMm * MmToPx;
-                double sh = sel.HeightMm * MmToPx;
-
-                var box = new Rectangle
-                {
-                    Width = sw, Height = sh,
-                    Stroke = MapLayoutElementRenderer.ColorBrush(2, 132, 199),
-                    StrokeThickness = ReferenceEquals(sel, _selectedElement) ? 1.4 : 1.0,
-                    StrokeDashArray = new DoubleCollection { 4, 2 },
-                    IsHitTestVisible = false
-                };
-                Canvas.SetLeft(box, sx);
-                Canvas.SetTop(box, sy);
-                SelectionOverlayCanvas.Children.Add(box);
-            }
-
-            if (visibleSelected.Count != 1 || _selectedElement == null || _selectedElement.IsLocked) return;
-
-            double x = _selectedElement.XMm * MmToPx;
-            double y = _selectedElement.YMm * MmToPx;
-            double w = _selectedElement.WidthMm * MmToPx;
-            double h = _selectedElement.HeightMm * MmToPx;
-
-            (string Tag, double Hx, double Hy, Cursor Cur)[] handles =
-            {
-                ("NW", x, y, Cursors.SizeNWSE),
-                ("N",  x + w / 2, y, Cursors.SizeNS),
-                ("NE", x + w, y, Cursors.SizeNESW),
-                ("W",  x, y + h / 2, Cursors.SizeWE),
-                ("E",  x + w, y + h / 2, Cursors.SizeWE),
-                ("SW", x, y + h, Cursors.SizeNESW),
-                ("S",  x + w / 2, y + h, Cursors.SizeNS),
-                ("SE", x + w, y + h, Cursors.SizeNWSE)
-            };
-
-            foreach (var hd in handles)
-            {
-                var rect = new Rectangle
-                {
-                    Width = 8, Height = 8,
-                    Fill = Brushes.White,
-                    Stroke = MapLayoutElementRenderer.ColorBrush(2, 132, 199),
-                    StrokeThickness = 1.2,
-                    Tag = hd.Tag,
-                    Cursor = hd.Cur
-                };
-                rect.MouseLeftButtonDown += ResizeHandle_MouseLeftButtonDown;
-                Canvas.SetLeft(rect, hd.Hx - 4);
-                Canvas.SetTop(rect, hd.Hy - 4);
-                SelectionOverlayCanvas.Children.Add(rect);
-            }
         }
     }
 }

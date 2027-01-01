@@ -161,6 +161,42 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
+
+                        <Separator Margin="0,4,0,8"/>
+                        <TextBlock Text="Map Frame Layers" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
+                        <CheckBox x:Name="PropMapSyncMainLayers" Content="Sync Layers with Main Map" FontSize="11.5" Margin="0,0,0,4" Checked="PropMapLayersSync_Changed" Unchecked="PropMapLayersSync_Changed"/>
+                        <Border x:Name="BorderMapFrameLayers" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="3" Padding="6,4" Background="#F8FAFC" Margin="0,0,0,8" Visibility="Collapsed">
+                            <StackPanel x:Name="PanelMapFrameLayers"/>
+                        </Border>
+
+                        <Separator Margin="0,4,0,8"/>
+                        <TextBlock Text="Extent Indicator (Inset / Overview)" FontSize="11.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,0,0,4"/>
+                        <CheckBox x:Name="PropShowExtentIndicator" Content="Show Extent Indicator Box" FontSize="11.5" Margin="0,0,0,4" Checked="PropMapExtent_Changed" Unchecked="PropMapExtent_Changed"/>
+                        <StackPanel x:Name="PanelExtentIndicatorOpts" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TextBlock Text="Target Map Frame" Style="{StaticResource PropLabel}"/>
+                            <ComboBox x:Name="PropExtentTargetFrame" FontSize="11.5" Margin="0,2,0,6" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="PropMapExtent_Changed"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Box Width" Style="{StaticResource PropLabel}"/>
+                                    <TextBox x:Name="PropExtentThickness" Style="{StaticResource PropBox}" LostFocus="PropMapExtent_LostFocus"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Box Color" Style="{StaticResource PropLabel}"/>
+                                    <Button x:Name="BtnExtentColor" Click="BtnColorPicker_Click" Tag="ExtentBox" Height="24" Padding="4,2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border x:Name="SwatchExtentColor" Grid.Column="0" Height="14" CornerRadius="2" Background="#DC2626" BorderBrush="#94A3B8" BorderThickness="0.6"/>
+                                            <TextBlock Grid.Column="1" Text="▾" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,1,0"/>
+                                        </Grid>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Text & Dynamic Text Properties -->

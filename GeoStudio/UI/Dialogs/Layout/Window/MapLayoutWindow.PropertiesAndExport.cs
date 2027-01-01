@@ -7,7 +7,7 @@ namespace GeoStudio.UI.Dialogs.Layout
 {
     public partial class MapLayoutWindow
     {
-        private void PopulatePropertyPanel() => PropsPanel.Populate(_selectedElement, _mainWindow.Layers);
+        private void PopulatePropertyPanel() => PropsPanel.Populate(_selectedElement, _mainWindow.Layers, Elements);
 
         private void PopulateLegendLayerControls(LayoutElementModel legendModel) =>
             PropsPanel.PopulateLegendLayerControls(legendModel, _mainWindow.Layers);
@@ -22,11 +22,30 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 RefreshMapGridOverlay(model);
                 RefreshDynamicElements();
-                if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+                RefreshAllExtentIndicators();
+                var state = GetMapFrameState(model);
+                if (state != null && _activatedMapFrameId != model.Id)
+                    _ = ScheduleMapSnapshotCaptureAsync(state, 300);
             }
         }
 
         private void PropsPanel_MapGridChanged(LayoutElementModel model) => RefreshMapGridOverlay(model);
+
+        private void PropsPanel_MapFrameLayersChanged(LayoutElementModel model)
+        {
+            var state = GetMapFrameState(model);
+            if (state == null) return;
+            ReplayMapLayersOnly(model, state);
+            if (_activatedMapFrameId != model.Id)
+                _ = ScheduleMapSnapshotCaptureAsync(state, 300);
+        }
+
+        private void PropsPanel_MapFrameExtentChanged(LayoutElementModel model)
+        {
+            var state = GetMapFrameState(model);
+            if (state != null)
+                RefreshExtentIndicator(model, state);
+        }
 
         private void PropsPanel_LegendUngroupRequested(LayoutElementModel model)
         {
@@ -121,7 +140,13 @@ namespace GeoStudio.UI.Dialogs.Layout
 
             UpdateSelectionOverlay();
             PopulatePropertyPanel();
-            if (!_isMapActivated) _ = ScheduleMapSnapshotCaptureAsync(300);
+            RefreshAllExtentIndicators();
+            foreach (var mf in Elements.Where(e => e.Kind == LayoutItemKind.MapFrame))
+            {
+                var st = GetMapFrameState(mf);
+                if (st != null && _activatedMapFrameId != mf.Id)
+                    _ = ScheduleMapSnapshotCaptureAsync(st, 300);
+            }
         }
 
         private static string? GetTemplateRole(LayoutElementModel el) => el.Kind switch
