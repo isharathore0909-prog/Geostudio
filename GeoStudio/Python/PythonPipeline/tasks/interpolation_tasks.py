@@ -22,7 +22,6 @@ Outputs:
 
 import os
 import math
-import json
 import numpy as np
 
 from common import report_progress, report_result, parse_json_param

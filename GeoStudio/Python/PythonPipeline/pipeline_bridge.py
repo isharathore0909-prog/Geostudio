@@ -14,7 +14,7 @@ import importlib
 import importlib.util
 
 import common
-from common import report_progress, report_result
+from common import report_result
 
 # Task mapping for lazy dynamic importing (avoids loading unneeded heavy ML/3D modules)
 TASK_MODULE_MAP = {

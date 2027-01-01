@@ -120,10 +120,18 @@ namespace GeoStudio.UI.Dialogs.Layout
 
         private static double MercatorToLon(double x) => x / 20037508.34 * 180.0;
         private static double MercatorToLat(double y) => 180.0 / Math.PI * (2.0 * Math.Atan(Math.Exp((y / 20037508.34 * 180.0) * Math.PI / 180.0)) - Math.PI / 2.0);
-        private static string FormatLon(double lon, LayoutLanguage lang = LayoutLanguage.English)
-            => $"{Math.Abs(lon):0.00}°{(lang == LayoutLanguage.Hindi ? (lon >= 0 ? "पू" : "प") : (lon >= 0 ? "E" : "W"))}";
-        private static string FormatLat(double lat, LayoutLanguage lang = LayoutLanguage.English)
-            => $"{Math.Abs(lat):0.00}°{(lang == LayoutLanguage.Hindi ? (lat >= 0 ? "उ" : "द") : (lat >= 0 ? "N" : "S"))}";
+        private static string FormatLon(double lon, LayoutLanguage lang = LayoutLanguage.English, int decimals = 2)
+        {
+            string fmt = decimals switch { 4 => "0.0000", 3 => "0.000", _ => "0.00" };
+            string hemi = lang == LayoutLanguage.Hindi ? (lon >= 0 ? "पू" : "प") : (lon >= 0 ? "E" : "W");
+            return $"{Math.Abs(lon).ToString(fmt)}°{hemi}";
+        }
+        private static string FormatLat(double lat, LayoutLanguage lang = LayoutLanguage.English, int decimals = 2)
+        {
+            string fmt = decimals switch { 4 => "0.0000", 3 => "0.000", _ => "0.00" };
+            string hemi = lang == LayoutLanguage.Hindi ? (lat >= 0 ? "उ" : "द") : (lat >= 0 ? "N" : "S");
+            return $"{Math.Abs(lat).ToString(fmt)}°{hemi}";
+        }
 
         internal static FontFamily ParseFontFamily(string? name)
         {

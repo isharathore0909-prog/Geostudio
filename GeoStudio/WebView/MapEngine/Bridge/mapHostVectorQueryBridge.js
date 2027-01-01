@@ -1,6 +1,6 @@
 // Host IPC Bridge Helpers: Vector Attribute Queries, Selection, and Camera/Crosshair Sync
 function isUserVectorLayer(l, includeIdFallback) {
-  if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer) return false;
+  if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer || (typeof clipMaskLayer !== 'undefined' && l === clipMaskLayer)) return false;
   if (l instanceof ol.layer.Vector) return true;
   if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
   if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
@@ -130,33 +130,4 @@ function handleSelectByAttribute(msg) {
     mapView.fit(selectionSource.getExtent(), { padding: [60, 60, 60, 60], duration: 500 });
   }
   postToHost({ action: 'selectByAttributeResult', count: matchedFeatures.length, key: key, value: rawVal });
-}
-
-function handleGetVectorFeatures() {
-  const featList = [];
-  const vLayers = map.getLayers().getArray().filter(l => isUserVectorLayer(l, false));
-  vLayers.forEach(l => {
-    const src = l.getSource();
-    const lName = (l.get && (l.get('name') || (l.get('properties') && l.get('properties').name))) || 'Vector Layer';
-    if (src && src.getFeatures) {
-      src.getFeatures().forEach((f, idx) => {
-        const p = Object.assign({}, f.getProperties());
-        delete p.geometry;
-        p['_id'] = idx + 1;
-        p['_layer'] = lName;
-        featList.push(p);
-      });
-    } else if (l.get) {
-      const rawFeats = l.get('rawGeoJsonFeatures');
-      if (Array.isArray(rawFeats)) {
-        rawFeats.forEach((feat, idx) => {
-          const p = Object.assign({}, (feat && feat.properties) || {});
-          p['_id'] = idx + 1;
-          p['_layer'] = lName;
-          featList.push(p);
-        });
-      }
-    }
-  });
-  postToHost({ action: 'vectorFeaturesData', features: featList });
 }

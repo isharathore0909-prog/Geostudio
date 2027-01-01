@@ -78,6 +78,9 @@ namespace GeoStudio.UI.Helpers
                 if (closeOnSuccess)
                 {
                     owner.Close();
+                    if (main.WindowState == WindowState.Minimized)
+                        main.WindowState = WindowState.Normal;
+                    main.Activate();
                 }
                 else
                 {

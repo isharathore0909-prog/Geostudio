@@ -37,22 +37,6 @@ def create_wgs84_transform(src_srs_or_wkt):
     return osr.CoordinateTransformation(src_srs, dst_srs)
 
 
-def write_geojson_features(
-    out_path: str,
-    features: list,
-    crs_name: str | None = "urn:ogc:def:crs:OGC:1.3:CRS84",
-):
-    """Write a GeoJSON FeatureCollection dict to disk."""
-    out_dir = os.path.dirname(os.path.abspath(out_path))
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-    fc = {"type": "FeatureCollection", "features": features}
-    if crs_name:
-        fc["crs"] = {"type": "name", "properties": {"name": crs_name}}
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(fc, f)
-
-
 def polygonize_binary_mask(
     mask_arr: np.ndarray,
     geo_transform,

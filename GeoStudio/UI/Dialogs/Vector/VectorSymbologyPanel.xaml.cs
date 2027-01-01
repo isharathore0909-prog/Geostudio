@@ -543,13 +543,14 @@ namespace GeoStudio.UI.Dialogs.Vector
         public void ApplySymbology()
         {
             if (_layer == null || _main == null) return;
-            bool noFill = ChkNoFill.IsChecked == true && _geometryType != "Line";
+            string mode = (ComboVectorRenderType.SelectedItem as ComboBoxItem)?.Tag as string ?? "single";
+            bool isMultiClassMode = mode is "categorized" or "graduated" or "rule";
+            bool noFill = !isMultiClassMode && ChkNoFill.IsChecked == true && _geometryType != "Line";
             double sw = SliderVectorStrokeWidth.Value;
-            double fo = noFill ? 0.0 : (SliderVectorFillOpacity.Value / 100.0);
+            double fo = isMultiClassMode ? 1.0 : (noFill ? 0.0 : (SliderVectorFillOpacity.Value / 100.0));
             double lo = SliderVectorLayerOpacity.Value / 100.0, pr = SliderVectorPointSize.Value;
             string dash = (ComboVectorDashStyle.SelectedItem as ComboBoxItem)?.Tag as string ?? "solid";
             string shape = (ComboVectorMarkerShape.SelectedItem as ComboBoxItem)?.Tag as string ?? "circle";
-            string mode = (ComboVectorRenderType.SelectedItem as ComboBoxItem)?.Tag as string ?? "single";
             string blend = (ComboVectorLayerBlend.SelectedItem as ComboBoxItem)?.Content as string ?? "Normal";
 
             _layer.ColorHex = _currentStrokeHex; _layer.FillColorHex = _currentFillHex; _layer.StrokeWidth = sw;

@@ -7,8 +7,6 @@ Calibrated to LULC_Intelligence.ipynb standards.
 """
 
 import os
-import sys
-import json
 import math
 import numpy as np
 from osgeo import gdal

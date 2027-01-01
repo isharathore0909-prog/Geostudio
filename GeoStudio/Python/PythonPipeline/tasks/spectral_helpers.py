@@ -51,12 +51,6 @@ def find_sibling_band(base_path: str, candidates: list) -> str | None:
 
     return None
 
-def align_shapes(arr, target_shape):
-    """Aligns 2D numpy array to target (height, width) if resolutions differ."""
-    from core.shared.raster_io import align_shapes as _shared_align_shapes
-    return _shared_align_shapes(arr, target_shape)
-
-
 def read_band_array(ds, band_idx: int, file_path: str | None = None):
     """Reads float32 numpy array from dataset or individual file."""
     from core.shared.raster_io import read_band_float32, load_external_raster

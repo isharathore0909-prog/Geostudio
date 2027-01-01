@@ -249,16 +249,6 @@ function updateRasterLayerStyle(data) {
   }
 }
 
-function applyTerrainShader(shaderMode) {
-  const mode = (shaderMode || 'atlas').toLowerCase();
-  const filters = {
-    'slope': 'hue-rotate(90deg) saturate(220%) contrast(140%)',
-    'aspect': 'invert(25%) hue-rotate(180deg) saturate(200%)',
-    'hypsometric': 'saturate(250%) contrast(120%)'
-  };
-  updateRasterLayerRendering({ filter: filters[mode] || '' });
-}
-
 // ── Layer Compositing, Filters & Blend Modes (QGIS Layer Rendering) ──
 function updateRasterLayerRendering(data) {
   if (!data) return;

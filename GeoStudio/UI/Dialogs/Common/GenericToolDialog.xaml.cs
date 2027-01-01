@@ -279,6 +279,57 @@ namespace GeoStudio.UI.Dialogs.Common
                         AddFieldElement(field, chk);
                         break;
                     }
+                    case ToolParamType.Crs:
+                    {
+                        var container = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+                        container.Children.Add(new TextBlock
+                        {
+                            Text = field.Label,
+                            Style = (Style)FindResource("DialogParamLabel")
+                        });
+
+                        var row = new Grid();
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                        var tb = new TextBox
+                        {
+                            Text = field.DefaultValue ?? "EPSG:4326",
+                            Style = (Style)FindResource("DialogTextBox")
+                        };
+                        tb.TextChanged += (_, _) => HandleFieldChanged(field);
+                        Grid.SetColumn(tb, 0);
+                        row.Children.Add(tb);
+
+                        var btnSelect = new Button
+                        {
+                            Content = "Select CRS...",
+                            Height = 26,
+                            Style = (Style)FindResource("DialogSecondaryButton"),
+                            Margin = new Thickness(6, 0, 0, 0),
+                            Padding = new Thickness(10, 0, 10, 0)
+                        };
+                        btnSelect.Click += (_, _) =>
+                        {
+                            var dlg = new UI.Dialogs.Layers.SetLayerCrsWindow(null, tb.Text, isProjectCrs: false)
+                            {
+                                Owner = this
+                            };
+                            if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.SelectedCrs))
+                            {
+                                tb.Text = dlg.SelectedCrs;
+                            }
+                            Activate();
+                        };
+                        Grid.SetColumn(btnSelect, 1);
+                        row.Children.Add(btnSelect);
+
+                        container.Children.Add(row);
+                        _controls[field.Key] = tb;
+                        _containers[field.Key] = container;
+                        AddFieldElement(field, container);
+                        break;
+                    }
                 }
             }
 

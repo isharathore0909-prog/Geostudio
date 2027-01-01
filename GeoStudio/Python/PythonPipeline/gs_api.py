@@ -6,7 +6,6 @@ layers, map view, and 100+ built-in geospatial algorithms.
 """
 
 import os
-import sys
 import json
 import types
 from typing import Any, Callable, Dict, List, Optional

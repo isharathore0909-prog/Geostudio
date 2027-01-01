@@ -56,9 +56,6 @@ function handleHostMessage(msg) {
     case 'updateRasterLayerRendering':
       if (typeof updateRasterLayerRendering === 'function') updateRasterLayerRendering(msg);
       break;
-    case 'setTerrainShader':
-      applyTerrainShader(msg.shader);
-      break;
     case 'toggleSwipe':
       if (typeof toggleSwipe === 'function') toggleSwipe(msg.active);
       break;
@@ -128,14 +125,6 @@ function handleHostMessage(msg) {
       renderPointCloud();
       if (typeof updateLidarLegendWidget === 'function') updateLidarLegendWidget(lidarColorMode);
       break;
-    case 'setPointSize':
-      userPointSize = parseFloat(msg.size) || 4.5;
-      renderPointCloud();
-      break;
-    case 'clearMeasurements':
-      measureSource.clear();
-      document.querySelectorAll('.ol-tooltip-static').forEach(el => el.remove());
-      break;
     case 'clearDigitized':
       vectorSource.clear();
       break;
@@ -144,13 +133,6 @@ function handleHostMessage(msg) {
       break;
     case 'setSnappingTolerance':
       if (typeof handleSetSnappingTolerance === 'function') handleSetSnappingTolerance(msg.tolerance);
-      break;
-    case 'getCanvasExtent':
-      if (map && map.getView) {
-        const curExt = map.getView().calculateExtent(map.getSize());
-        const curExt4326 = ol.proj.transformExtent(curExt, map.getView().getProjection(), 'EPSG:4326');
-        postToHost({ action: 'canvasExtentReady', bbox: curExt4326 });
-      }
       break;
     case 'clearClipMask':
       if (typeof clipMaskSource !== 'undefined') clipMaskSource.clear();
@@ -238,15 +220,8 @@ function handleHostMessage(msg) {
         mapView.fit(selectionSource.getExtent(), { padding: [60, 60, 60, 60], duration: 500 });
       }
       break;
-    case 'clearMarkers':
-      if (typeof markerSource !== 'undefined') markerSource.clear();
-      if (mapPopupOverlay) mapPopupOverlay.setPosition(undefined);
-      break;
     case 'selectByAttribute':
       handleSelectByAttribute(msg);
-      break;
-    case 'getVectorFeatures':
-      handleGetVectorFeatures();
       break;
   }
 }

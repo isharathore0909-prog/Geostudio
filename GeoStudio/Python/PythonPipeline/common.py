@@ -15,7 +15,7 @@ _search = CURRENT_DIR
 PYTHON_ENGINE_DIR = None
 for _ in range(6):
     _cand = os.path.join(_search, "PythonEngine")
-    if os.path.isdir(_cand) and os.path.isfile(os.path.join(_cand, "main.py")):
+    if os.path.isdir(_cand) and os.path.isdir(os.path.join(_cand, "core")):
         PYTHON_ENGINE_DIR = _cand
         break
     _search = os.path.dirname(_search)

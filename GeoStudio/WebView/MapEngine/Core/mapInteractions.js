@@ -26,12 +26,8 @@ function createMeasureTooltip() {
 
 function getInteractiveVectorLayers() {
   return map.getLayers().getArray().filter(l => {
-    if (!l || l === selectionLayer || l === markerLayer || l === measureLayer || l === profileLayer || (typeof clipMaskLayer !== 'undefined' && l === clipMaskLayer)) return false;
-    if (l.getVisible && !l.getVisible()) return false;
-    if (l instanceof ol.layer.Vector) return true;
-    if (typeof ol.layer.VectorImage === 'function' && l instanceof ol.layer.VectorImage) return true;
-    if (typeof ol.layer.BaseVector === 'function' && l instanceof ol.layer.BaseVector) return true;
-    return !!(l.get && (l.get('type') === 'Vector' || l.get('id')));
+    if (!l || (l.getVisible && !l.getVisible())) return false;
+    return isUserVectorLayer(l, true);
   });
 }
 

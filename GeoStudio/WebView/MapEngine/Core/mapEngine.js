@@ -42,8 +42,6 @@ if (mapPopupElement) {
   }
 }
 
-let webGlVectorLayer = null;
-
 let pointCloudOlLayer = null;
 if (typeof pcCanvas !== 'undefined' && pcCanvas) {
   pcCanvas.style.position = 'absolute';
@@ -67,9 +65,7 @@ if (typeof pcCanvas !== 'undefined' && pcCanvas) {
 const map = new ol.Map({
   target: 'map',
   layers: [
-    rasterLayer,
     vectorLayer,
-    ...(webGlVectorLayer ? [webGlVectorLayer] : []),
     ...(pointCloudOlLayer ? [pointCloudOlLayer] : []),
     measureLayer,
     profileLayer,
@@ -402,7 +398,6 @@ if (window.IS_MULTI_VIEWER_CHILD) {
         ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
 
         const canvases = document.querySelectorAll('#map .ol-layers canvas');
-        let drawn = 0;
         for (let i = 0; i < canvases.length; i++) {
           const c = canvases[i];
           if (c.width <= 0 || c.height <= 0) continue;
@@ -418,7 +413,6 @@ if (window.IS_MULTI_VIEWER_CHILD) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.drawImage(c, 0, 0, outCanvas.width, outCanvas.height);
           ctx.restore();
-          drawn++;
         }
         return outCanvas.toDataURL('image/png');
       } catch (e) {

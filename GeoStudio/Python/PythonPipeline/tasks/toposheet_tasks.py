@@ -4,20 +4,20 @@ GeoStudio Python Pipeline - Toposheet Georeferencer Task Runner.
 Bridges GDAL processing with SOI calculations.
 """
 
-import os, sys, json, tempfile
-from common import report_progress, report_result
+import os, json, tempfile
+from common import report_progress, report_result, parse_json_param
 from tasks.soi_grid_calc import calculate_soi_toposheet_bounds, parse_dms_or_dd
 
 def task_toposheet_georeference(args):
     report_progress(5, "Initializing SOI Toposheet Engine...")
-    from osgeo import gdal, osr, ogr
+    from osgeo import gdal, osr
     gdal.UseExceptions()
 
     in_file = args.input
     if not in_file or not os.path.exists(in_file):
         raise ValueError(f"Input scanned toposheet not found: {in_file}")
 
-    options = json.loads(args.param2) if args.param2 else {}
+    options = parse_json_param(args.param2)
     out_file = args.output or f"{os.path.splitext(in_file)[0]}_georef_cropped.tif"
     os.makedirs(os.path.dirname(os.path.abspath(out_file)), exist_ok=True)
 

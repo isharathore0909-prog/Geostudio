@@ -59,7 +59,16 @@ namespace GeoStudio.UI.Dialogs.Common
             }
             else if (mode == "export" || mode == "reproject")
             {
-                fields.Add(new() { Key = "target_crs", Label = "Target CRS (EPSG):", Type = ToolParamType.Text, DefaultValue = "EPSG:4326" });
+                fields.Add(new()
+                {
+                    Key = "source_crs",
+                    Label = "Source CRS (optional override):",
+                    Type = ToolParamType.Crs,
+                    Required = false,
+                    DefaultValue = string.Empty,
+                    HelperText = "Leave blank to auto-detect from file. Set this if the file has missing or wrong CRS."
+                });
+                fields.Add(new() { Key = "target_crs", Label = "Target CRS (EPSG):", Type = ToolParamType.Crs, DefaultValue = "EPSG:4326" });
             }
 
             fields.Add(new()
@@ -95,7 +104,10 @@ namespace GeoStudio.UI.Dialogs.Common
                         }),
                         "merge" => v.GetValueOrDefault("secondary"),
                         _ => v.GetValueOrDefault("target_crs") ?? "EPSG:4326"
-                    }),
+                    },
+                    Param2: mode is "export" or "reproject"
+                        ? v.GetValueOrDefault("source_crs")
+                        : null),
                 OnSuccessAsync = (res, _, _) =>
                 {
                     if (!string.IsNullOrEmpty(res.OutputFilePath) && File.Exists(res.OutputFilePath))

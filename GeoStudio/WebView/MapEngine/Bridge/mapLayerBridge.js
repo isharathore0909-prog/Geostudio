@@ -59,14 +59,10 @@ function handleClearAllLayers() {
   activeRasterInfo = null;
   clearTimeout(rasterDebounceTimer);
   if (hiresRasterLayer) { hiresRasterLayer.setVisible(false); hiresRasterLayer.setSource(null); }
-  rasterSource.clear();
   if (window.GeoStudioWebGLVector && typeof window.GeoStudioWebGLVector.clearAll === 'function') {
     window.GeoStudioWebGLVector.clearAll();
   }
   const keepLayers = new Set([
-    typeof cartoLayer !== 'undefined' ? cartoLayer : null,
-    typeof satelliteLayer !== 'undefined' ? satelliteLayer : null,
-    typeof rasterLayer !== 'undefined' ? rasterLayer : null,
     typeof hiresRasterLayer !== 'undefined' ? hiresRasterLayer : null,
     typeof vectorLayer !== 'undefined' ? vectorLayer : null,
     typeof measureLayer !== 'undefined' ? measureLayer : null,
@@ -103,7 +99,6 @@ function handleRemoveLayer(msg) {
     activeRasterInfo = null;
     clearTimeout(rasterDebounceTimer);
     if (hiresRasterLayer) { hiresRasterLayer.setVisible(false); hiresRasterLayer.setSource(null); }
-    rasterSource.clear();
     if (typeof hideShaderScaleWidget === 'function') hideShaderScaleWidget();
   }
   if (msg.id === 'vector_active' || msg.type === 'Vector') {
@@ -117,10 +112,7 @@ function handleRemoveLayer(msg) {
 
 function handleToggleLayer(msg) {
   const isVis = !!msg.visible;
-  if (msg.id === 'osm_basemap' || msg.type === 'Basemap') {
-    if (typeof cartoLayer !== 'undefined' && cartoLayer) cartoLayer.setVisible(isVis);
-    if (typeof satelliteLayer !== 'undefined' && satelliteLayer) satelliteLayer.setVisible(isVis);
-  } else if (msg.id === activePointCloudId || msg.type === 'PointCloud' || (msg.id && msg.id.startsWith('pc_'))) {
+  if (msg.id === activePointCloudId || msg.type === 'PointCloud' || (msg.id && msg.id.startsWith('pc_'))) {
     isPointCloudVisible = isVis;
     const lWidget = document.getElementById('lidarLegendWidget');
     if (!isPointCloudVisible) {

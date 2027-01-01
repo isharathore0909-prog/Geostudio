@@ -33,25 +33,31 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 double lonMin = MercatorToLon(cx - halfW), lonMax = MercatorToLon(cx + halfW);
                 double latMin = MercatorToLat(cy - halfH), latMax = MercatorToLat(cy + halfH);
+                double maxSpan = Math.Max(lonMax - lonMin, latMax - latMin);
                 double step = model.GridInterval > 0 ? model.GridInterval : 1.0;
 
+                // Auto-subdivide if interval is larger than the visible frame (e.g. zoomed-in LiDAR/drone views)
+                if (maxSpan > 0 && maxSpan / step < 1.5)
+                    step = PickNiceGridStep(maxSpan, 4);
+
                 // Safety cap: prevent UI freeze if user types a tiny interval on a huge extent
-                double maxSpan = Math.Max(lonMax - lonMin, latMax - latMin);
                 while (maxSpan / step > 18.0) step *= 2.0;
+
+                int decimals = step < 0.005 ? 4 : (step < 0.05 ? 3 : 2);
 
                 double startLon = Math.Ceiling(lonMin / step) * step;
                 for (double lon = startLon; lon <= lonMax + 1e-9; lon += step)
                 {
                     double xPx = ((lon - lonMin) / Math.Max(1e-9, lonMax - lonMin)) * w;
                     if (xPx > 2 && xPx < w - 2)
-                        AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon, model.Language), lineBrush, labelBrush, labelBg, dash);
+                        AddGridVertical(gridCanvas, model, xPx, h, FormatLon(lon, model.Language, decimals), lineBrush, labelBrush, labelBg, dash);
                 }
                 double startLat = Math.Ceiling(latMin / step) * step;
                 for (double lat = startLat; lat <= latMax + 1e-9; lat += step)
                 {
                     double yPx = ((latMax - lat) / Math.Max(1e-9, latMax - latMin)) * h;
                     if (yPx > 2 && yPx < h - 2)
-                        AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat, model.Language), lineBrush, labelBrush, labelBg, dash);
+                        AddGridHorizontal(gridCanvas, model, yPx, w, FormatLat(lat, model.Language, decimals), lineBrush, labelBrush, labelBg, dash);
                 }
                 return gridCanvas;
             }
@@ -59,9 +65,12 @@ namespace GeoStudio.UI.Dialogs.Layout
             {
                 double xMin = cx - halfW, xMax = cx + halfW;
                 double yMin = cy - halfH, yMax = cy + halfH;
+                double maxSpan = Math.Max(xMax - xMin, yMax - yMin);
                 double step = model.GridInterval > 0 ? model.GridInterval : 1000.0;
 
-                double maxSpan = Math.Max(xMax - xMin, yMax - yMin);
+                if (maxSpan > 0 && maxSpan / step < 1.5)
+                    step = PickNiceGridStep(maxSpan, 4);
+
                 while (maxSpan / step > 18.0) step *= 2.0;
 
                 string mUnit = model.Language == LayoutLanguage.Hindi ? "मी" : "m";
@@ -96,6 +105,16 @@ namespace GeoStudio.UI.Dialogs.Layout
             }
 
             return gridCanvas;
+        }
+
+        private static double PickNiceGridStep(double span, int targetLines)
+        {
+            if (span <= 0 || targetLines <= 0) return 1.0;
+            double raw = span / targetLines;
+            double mag = Math.Pow(10.0, Math.Floor(Math.Log10(raw)));
+            double norm = raw / mag;
+            double nice = norm < 1.5 ? 1.0 : (norm < 3.5 ? 2.0 : (norm < 7.5 ? 5.0 : 10.0));
+            return Math.Max(1e-5, nice * mag);
         }
 
         private static void AddGridVertical(Canvas canvas, LayoutElementModel model, double xPx, double h, string label, Brush lineBrush, Brush labelBrush, Brush labelBg, DoubleCollection? dash)

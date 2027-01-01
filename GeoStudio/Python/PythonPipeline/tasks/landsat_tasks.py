@@ -7,10 +7,7 @@ Calibrated to:
 """
 
 import os
-import sys
 import math
-import json
-from pathlib import Path
 
 def parse_mtl(mtl_path: str) -> dict:
     """Parses USGS Landsat *_MTL.txt metadata file into key-value dictionary."""

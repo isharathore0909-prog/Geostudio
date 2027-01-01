@@ -121,8 +121,18 @@ namespace GeoStudio.UI.Dialogs.Layout
 <html>
 <head>
 <meta charset='utf-8'/>
+<title>&#8203;</title>
 <style>
-  @page {{ size: {wMm}mm {hMm}mm; margin: 0; }}
+  @page {{
+    size: {wMm}mm {hMm}mm;
+    margin: 0;
+    @top-left {{ content: none; }}
+    @top-center {{ content: none; }}
+    @top-right {{ content: none; }}
+    @bottom-left {{ content: none; }}
+    @bottom-center {{ content: none; }}
+    @bottom-right {{ content: none; }}
+  }}
   html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #fff; overflow: hidden; }}
   img {{ width: 100%; height: 100%; object-fit: contain; display: block; }}
 </style>

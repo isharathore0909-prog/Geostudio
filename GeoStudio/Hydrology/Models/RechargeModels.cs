@@ -16,15 +16,6 @@ namespace GeoStudio.Hydrology.Models
         MacroStorageTank       // Large Valley Storage Reservoir
     }
 
-    public class SorRateItem
-    {
-        public string ItemCode { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public string Unit { get; set; } = "cum";
-        public double RateInr { get; set; }
-        public string Source { get; set; } = "Rajasthan WRD BSR 2023-24";
-    }
-
     public class BoqItemLine
     {
         public int ItemNo { get; set; }
@@ -49,16 +40,6 @@ namespace GeoStudio.Hydrology.Models
         public double SupervisionPercent { get; set; } = 2.0; // 2% quality control
         public double SubTotalInr { get; set; }
         public double TotalEstimatedCostInr { get; set; }
-    }
-
-    public class CropWaterRequirement
-    {
-        public string CropName { get; set; } = string.Empty;
-        public string Season { get; set; } = "Kharif"; // Kharif, Rabi, Zaid
-        public double WaterRequirementMm { get; set; }
-        public double CultivationCostPerHa { get; set; }
-        public double ExpectedNetProfitPerHa { get; set; }
-        public string IrrigationMethod { get; set; } = "Drip / Micro-irrigation";
     }
 }
 

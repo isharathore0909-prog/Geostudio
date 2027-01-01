@@ -2,13 +2,6 @@ using System.Collections.Generic;
 
 namespace GeoStudio.Routing.Models
 {
-    public class RoutingPoint
-    {
-        public double Longitude { get; set; }
-        public double Latitude { get; set; }
-        public string? Name { get; set; }
-    }
-
     public class ShortestPathResult
     {
         public bool Found { get; set; }

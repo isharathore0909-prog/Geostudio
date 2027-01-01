@@ -14,7 +14,8 @@ namespace GeoStudio.UI.Dialogs.Common
         Text,
         Number,
         Choice,
-        Bool
+        Bool,
+        Crs
     }
 
     public sealed class ToolParamField

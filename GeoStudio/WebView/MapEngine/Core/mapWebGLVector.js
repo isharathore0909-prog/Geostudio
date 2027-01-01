@@ -423,16 +423,6 @@
     return glCanvas;
   }
 
-  // Create native OpenLayers Layer wrapping the GPU WebGL renderer
-  function createOpenLayersWebGLLayer() {
-    return new ol.layer.Layer({
-      render: function (frameState) {
-        return renderWebGLVectorLayers(frameState);
-      },
-      zIndex: 15
-    });
-  }
-
   // Create a Multi-Viewer pane layer that reuses the single WebGL context and blits into a 2D canvas
   function createPaneWebGLLayer(getAllowedIdsSet) {
     const paneCanvas = document.createElement('canvas');
@@ -477,12 +467,9 @@
 
   // Public WebGL Vector API for MapEngine
   window.GeoStudioWebGLVector = {
-    init: initWebGL,
     upload: uploadGeoJsonToGpu,
-    createLayer: createOpenLayersWebGLLayer,
     createPaneLayer: createPaneWebGLLayer,
     hasLayer: (id) => webGlDatasets.has(id),
-    getLayerIds: () => Array.from(webGlDatasets.keys()),
     setLayerVisibility: (id, visible) => {
       const d = webGlDatasets.get(id);
       if (d) d.visible = !!visible;

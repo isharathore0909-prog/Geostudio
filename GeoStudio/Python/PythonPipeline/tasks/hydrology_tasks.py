@@ -9,7 +9,6 @@ using WhiteboxTools / QGIS hydrology algorithms.
 import os
 import sys
 import json
-import time
 import numpy as np
 
 from core.shared.geo_env import configure_gdal_environment, get_grass_root
@@ -583,7 +582,7 @@ def _execute_whitebox_hydrology(
 ):
     import whitebox_workflows as wbw
     from osgeo import gdal, osr, ogr
-    from shapely.geometry import Polygon, mapping
+    from shapely.geometry import mapping
     from shapely.ops import unary_union, transform
     from shapely import wkt as shp_wkt
 

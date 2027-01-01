@@ -40,7 +40,8 @@ def task_satellite_index(args):
         except Exception:
             pass
 
-    from tasks.spectral_helpers import find_sibling_band, read_band_array, align_shapes
+    from core.shared.raster_io import align_shapes
+    from tasks.spectral_helpers import find_sibling_band, read_band_array
 
     # Resolve individual band files if single-band raster or explicitly provided
     nir_file = band_map.get("nir_file") or (find_sibling_band(raster_path, ["B5", "B8", "B08", "5", "8"]) if band_count == 1 else None)

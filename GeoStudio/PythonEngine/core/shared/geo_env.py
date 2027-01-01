@@ -4,7 +4,6 @@ Centralized GeoStudio managed engine, GDAL, PROJ, PDAL, AI, and GRASS environmen
 Single source of truth for Python-side environment configuration without requiring QGIS.
 """
 
-import json
 import os
 import shutil
 import sys
@@ -133,31 +132,6 @@ def configure_gdal_environment(add_dll_dirs: bool = True) -> str | None:
             os.environ["GDAL_DATA"] = str(maxrev_gdal)
 
     return configured_root
-
-
-def configure_grass_environment(grass_root: Path | None = None) -> dict[str, str]:
-    """Return environment variables for running standalone GRASS GIS 8.4."""
-    root = grass_root or get_grass_root()
-    if root is None:
-        return {}
-
-    addon_base = Path(os.environ.get("APPDATA", os.path.expanduser("~"))) / "GRASS8" / "addons"
-    env_vars: dict[str, str] = {
-        "GISBASE": str(root),
-        "GRASS_ADDON_BASE": str(addon_base),
-        "GRASS_PYTHON": sys.executable,
-    }
-
-    proj_dir = root / "proj"
-    if proj_dir.is_dir():
-        env_vars["PROJ_DATA"] = str(proj_dir)
-        env_vars["PROJ_LIB"] = str(proj_dir)
-
-    gdal_dir = root / "gdal_data"
-    if gdal_dir.is_dir():
-        env_vars["GDAL_DATA"] = str(gdal_dir)
-
-    return env_vars
 
 
 def find_pdal_executable() -> str | None:

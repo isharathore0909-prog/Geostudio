@@ -72,8 +72,10 @@ function handleAddVectorLayer(msg) {
   );
   const layerZIndex = msg.zIndex !== undefined ? msg.zIndex : (isPointLayer ? 30 : (isStreamLayer ? 25 : 12));
 
+  const isLayoutMode = typeof IS_LAYOUT_MODE !== 'undefined' && IS_LAYOUT_MODE;
+
   let vLayer;
-  if (useWebGl) {
+  if (useWebGl && !isLayoutMode) {
     vLayer = new WebGLVectorLayer({
       source: vSource,
       style: {
@@ -90,7 +92,7 @@ function handleAddVectorLayer(msg) {
     });
     vLayer.set('gpuAccelerated', true);
     vLayer.set('renderMode', 'webgl');
-  } else if (isPointLayer) {
+  } else if (isPointLayer || isLayoutMode) {
     vLayer = new ol.layer.Vector({ source: vSource, style: styleFn, renderOrder: null, declutter: false, zIndex: layerZIndex });
     vLayer.set('gpuAccelerated', true);
     vLayer.set('renderMode', 'canvas');
@@ -211,7 +213,7 @@ function handleAddVectorLayer(msg) {
             map.render();
           }
         }).catch(err => console.warn('[WebGL Vector Upload Error]', err));
-      } else if (!vLayer.get('gpuAccelerated') && feats.length > 300) {
+      } else if (!isLayoutMode && !vLayer.get('gpuAccelerated') && feats.length > 300) {
         map.removeLayer(vLayer);
         vLayer = new ol.layer.VectorImage({
           source: vSource, style: styleFn, imageRatio: feats.length > 1000 ? 1.0 : 1.1,

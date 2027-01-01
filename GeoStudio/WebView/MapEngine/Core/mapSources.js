@@ -1,16 +1,3 @@
-// Base Map Sources & Map Layers Definitions (Removed)
-const cartoSource = null;
-const cartoLayer = null;
-const esriSatelliteSource = null;
-const satelliteLayer = null;
-
-const rasterSource = new ol.source.Vector({ wrapX: false });
-const rasterLayer = new ol.layer.Vector({
-  properties: { id: 'raster_layers', name: 'Raster Layers' },
-  source: rasterSource,
-  zIndex: 6
-});
-
 const vectorSource = new ol.source.Vector({ wrapX: false });
 const vectorLayer = new ol.layer.Vector({
   properties: { id: 'vector_active', name: 'Digitized Layer' },

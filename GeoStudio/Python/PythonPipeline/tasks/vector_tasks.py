@@ -6,7 +6,6 @@ buffer, convex hull, centroids, dissolve, Voronoi/Thiessen diagrams, and vector 
 """
 
 import os
-import sys
 import json
 
 from common import report_progress, report_result
@@ -18,7 +17,7 @@ def task_vector_geoprocessing(args):
     """
     mode = (args.mode or "buffer").lower()
     report_progress(10, f"Initializing Vector {mode.capitalize()}...")
-    from osgeo import ogr, osr
+    from osgeo import ogr
     import shapely
     import shapely.geometry
     import shapely.ops
@@ -381,6 +380,7 @@ def task_vector_io(args):
 
     if mode in ("export", "reproject"):
         target_crs = (args.param1 or "").strip()
+        src_crs = (args.param2 or "").strip()
         if mode == "reproject" and not target_crs:
             target_crs = "EPSG:4326"
         out_file = args.output or (os.path.splitext(in_file)[0] + f"_{mode}.geojson")
@@ -395,6 +395,8 @@ def task_vector_io(args):
         }.get(ext, "GeoJSON")
 
         kwargs = {"format": fmt}
+        if src_crs:
+            kwargs["srcSRS"] = src_crs
         if target_crs:
             kwargs["dstSRS"] = target_crs
             kwargs["reproject"] = True
