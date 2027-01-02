@@ -43,8 +43,3 @@ def _load_config() -> dict:
 
 
 _CFG = _load_config()
-
-# Compatibility exports for installed plugins (e.g. geostudio.hydrology_recharge)
-QGIS_PROJ_DIR = str(_CFG.get("qgis", {}).get("proj_dir", ""))
-QGIS_GRASS_DIR = str(_CFG.get("qgis", {}).get("grass_dir", ""))
-GRASS_GLOB_PATTERNS = list(_CFG.get("qgis", {}).get("grass_glob_patterns", []))

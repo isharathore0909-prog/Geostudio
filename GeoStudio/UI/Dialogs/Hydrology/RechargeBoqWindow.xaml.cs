@@ -24,6 +24,7 @@ namespace GeoStudio.UI.Dialogs.Hydrology
         {
             public string Name { get; set; } = string.Empty;
             public string FilePath { get; set; } = string.Empty;
+            public override string ToString() => Name;
         }
 
         public RechargeBoqWindow()
